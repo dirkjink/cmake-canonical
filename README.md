@@ -9,9 +9,12 @@ workspace/
 ├── CMakeLists.txt            # optional superbuild: add_subdirectory per package
 ├── CMakePresets.json         # build policy: warnings, -Werror, static/shared, tidy, asan
 ├── CONVENTION.md             # C and C++ coding conventions, with reasons
-├── TOOLSET.md                # supported and tested tool versions
-├── THIRD_PARTY.md            # choosing a dependency source; submodule inventory and rules
-├── VCPKG.md                  # vcpkg integration (enabled): setup, rules, recipes
+├── docs/                     # project documents, published to GitHub Pages (mkdocs.yml)
+│   ├── index.md              # start page of the site
+│   ├── TOOLSET.md            # supported and tested tool versions
+│   ├── THIRD_PARTY.md        # choosing a dependency source; submodule inventory and rules
+│   └── VCPKG.md              # vcpkg integration (enabled): setup, rules, recipes
+├── mkdocs.yml                # docs site: Zensical (MkDocs Material as a check), .github/workflows/docs.yml
 ├── vcpkg.json                # vcpkg manifest: the workspace's dependencies
 ├── vcpkg-configuration.json  # vcpkg registry, pinned to a commit
 ├── .clang-format             # formatting (Google preset + 3 changes), see CONVENTION.md
@@ -54,8 +57,8 @@ workspace/
 | Generated headers | Separate file set `generated` with `BASE_DIRS` = binary dir. Base dirs of one file set must not nest, and `build/` lives below the source dir. Build-time generation uses `add_custom_command(OUTPUT …)`: an `add_custom_target` recompiles every includer on every build, and without `BYPRODUCTS` Ninja fails as soon as another rule `DEPENDS` on the file. |
 | Private headers | `PRIVATE` file set: visible while building, never installed. Inside a workspace build they are still reachable from sibling packages; the standalone build against the installation (see Usage) is what catches such includes, so CI should run it. |
 | FetchContent | Declare with `SYSTEM` (dependency headers produce no compiler warnings and no clang-tidy findings in our code) and call `FetchContent_MakeAvailable` inside `block()` with `CMAKE_COMPILE_WARNING_AS_ERROR OFF`, ` -w` appended to `CMAKE_CXX_FLAGS` (dependency sources do not fail `-Werror`) and `CMAKE_CXX_CLANG_TIDY` set to `""` (the `tidy` preset does not analyze dependency sources). All three are needed. |
-| vcpkg | Enabled: the `base` preset inherits the `vcpkg` preset, so every preset needs `VCPKG_ROOT` from the environment. One manifest in the root, registry pinned in `vcpkg-configuration.json`, packages unchanged. Setup, rules, recipes and how to turn it off: `VCPKG.md`. |
-| Git submodules | Third-party sources live in `third_party/<name>`, pinned to a release tag, added only by the workspace root with the same `block()` as FetchContent plus `EXCLUDE_FROM_ALL SYSTEM`. Packages use only the export name. Inventory, rules and recipes: `THIRD_PARTY.md`. |
+| vcpkg | Enabled: the `base` preset inherits the `vcpkg` preset, so every preset needs `VCPKG_ROOT` from the environment. One manifest in the root, registry pinned in `vcpkg-configuration.json`, packages unchanged. Setup, rules, recipes and how to turn it off: `docs/VCPKG.md`. |
+| Git submodules | Third-party sources live in `third_party/<name>`, pinned to a release tag, added only by the workspace root with the same `block()` as FetchContent plus `EXCLUDE_FROM_ALL SYSTEM`. Packages use only the export name. Inventory, rules and recipes: `docs/THIRD_PARTY.md`. |
 | Subdirectories | Sources may live in subdirectories (`core/` → `<libhello/core/text.hpp>`, namespace `hello::core`); the package `CMakeLists.txt` lists them. A subdirectory gets its own `CMakeLists.txt` only when it is added conditionally (`posix/` or `generic/`), and that file only calls `target_sources` and `libhello_add_unit_test`. Target, file sets and properties stay in the package root: a file set first created in a subdirectory gets that directory as base dir and installs its headers without the prefix; source properties and directory commands set there do not reach the package target. |
 | Unit tests | `*.test.cpp` next to the code, one executable each, registered with `libhello_add_unit_test()` (name derived from the path, e.g. `libhello.posix.platform.test`). Libraries: run in static builds only (hidden visibility hides internals in shared builds). Programs: link the `OBJECT` library. |
 | Functional tests | `tests/` is its own `project()`. It uses `hello::hello` if the target exists, otherwise `find_package(libhello)`, so the same tests run in-tree and against an installation. |
@@ -120,7 +123,7 @@ The workspace is IDE-neutral: `CMakePresets.json`, `.clang-format` and
 - clang-tidy: CLion runs its bundled clang-tidy, usually newer than the one in
   CI. Checks from newer versions that contradict `CONVENTION.md` are excluded
   by name; the template is clean with every clang-tidy version listed in
-  `TOOLSET.md` (tested). To match CI exactly, point CLion to the CI's
+  `docs/TOOLSET.md` (tested). To match CI exactly, point CLion to the CI's
   clang-tidy binary.
 - C++20 modules: CLion reads module information only from `.ixx`, `.cppm` and
   `.mxx` files, hence `.cppm` for module interface units.
@@ -130,7 +133,7 @@ The workspace is IDE-neutral: `CMakePresets.json`, `.clang-format` and
 **vcpkg in any IDE**
 
 - The IDE needs `VCPKG_ROOT`. If it does not inherit the
-  shell environment, set it in a user preset's `environment` (`VCPKG.md`).
+  shell environment, set it in a user preset's `environment` (`docs/VCPKG.md`).
 
 **VS Code (CMake Tools)**
 
@@ -160,7 +163,7 @@ The presets stay at schema version 6 because CI runs workflow presets
 ## Usage
 
 Every preset uses the vcpkg toolchain; set `VCPKG_ROOT` first (setup in
-`VCPKG.md`).
+`docs/VCPKG.md`).
 
 ```sh
 export VCPKG_ROOT=~/vcpkg
@@ -193,4 +196,4 @@ CI runs all of these on every pull request (`.github/workflows/build.yml`).
 
 Supported and tested tool versions (CMake, Ninja, Git, vcpkg, compilers,
 clang-format, clang-tidy, codespell, IDEs, platforms) are listed in
-`TOOLSET.md`.
+`docs/TOOLSET.md`.

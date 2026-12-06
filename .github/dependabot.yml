@@ -1,6 +1,6 @@
 version: 2
 updates:
-  # vcpkg: the registry baseline in vcpkg-configuration.json (VCPKG.md,
+  # vcpkg: the registry baseline in vcpkg-configuration.json (docs/VCPKG.md,
   # rule V2). A baseline update is its own, traceable change.
   # The baseline is a master commit, which Dependabot takes for older than
   # any release tag: it proposes tags that are older than the baseline (a
@@ -24,9 +24,11 @@ updates:
       - /.github/actions/*
     schedule:
       interval: weekly
-  # The hash-pinned Python tools of the build workflow
-  # (.github/requirements.txt). Pinning keeps a compromised release out,
-  # Dependabot keeps the pins from going stale.
+  # The hash-pinned Python tools: codespell for the build workflow
+  # (.github/requirements.txt), Zensical and MkDocs Material for the docs
+  # workflow (.github/docs-requirements.txt, .github/mkdocs-requirements.txt).
+  # Pinning keeps a compromised release out, Dependabot keeps the pins from
+  # going stale.
   - package-ecosystem: pip
     directory: /.github
     schedule:

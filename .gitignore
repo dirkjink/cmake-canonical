@@ -6,7 +6,7 @@
 /CMakeUserPresets.json
 
 # Created by a manual "vcpkg install" in the workspace root; the presets
-# install into build/<preset>/vcpkg_installed/ instead (VCPKG.md).
+# install into build/<preset>/vcpkg_installed/ instead (docs/VCPKG.md).
 /vcpkg_installed/
 
 # Tool caches that insist on living in the source tree.
@@ -17,3 +17,7 @@
 # Build trees of IDE default profiles: CLion may add a "Debug" profile next
 # to the presets, building into cmake-build-debug/ in the source tree.
 /cmake-build-*/
+
+# Docs site output of "zensical build" and "mkdocs build" (mkdocs.yml);
+# Zensical's cache goes to /.cache/ above.
+/site/

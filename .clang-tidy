@@ -1,5 +1,5 @@
 ---
-# Checks from clang-tidy versions newer than the minimum in TOOLSET.md that
+# Checks from clang-tidy versions newer than the minimum in docs/TOOLSET.md that
 # contradict this convention are excluded by name: IDEs bundle newer
 # clang-tidy versions than CI.
 Checks: >
@@ -24,7 +24,7 @@ Checks: >
 WarningsAsErrors: '*'
 # P1204R0 layout: sources live in <pkg>/<pkg>/, generated headers in
 # <build>/<pkg>/<pkg>/. Headers in other layouts are not analyzed, nor are
-# third-party headers: they are included as SYSTEM (THIRD_PARTY.md).
+# third-party headers: they are included as SYSTEM (docs/THIRD_PARTY.md).
 HeaderFilterRegex: '.*/([a-z0-9_]+)/\1/.*'
 CheckOptions:
   readability-identifier-naming.NamespaceCase: lower_case

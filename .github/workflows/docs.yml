@@ -1,0 +1,131 @@
+# Copyright (c) 2026 dirkjink
+# Distributed under the terms of the MIT License.
+# SPDX-License-Identifier: MIT
+
+# Builds the docs site from docs/ (mkdocs.yml) with Zensical and publishes
+# it to GitHub Pages. MkDocs Material builds the same mkdocs.yml as a check
+# until its end of life (2027-05-05); its site is not published.
+#
+# Pull requests build the site without deploying it, so a change that breaks
+# the docs (a failing --strict build, a broken link) shows up before the
+# merge rather than as a stale site afterwards.
+
+name: Docs
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - docs/**
+      - mkdocs.yml
+      - .github/workflows/docs.yml
+      - .github/docs-requirements.txt
+      - .github/mkdocs-requirements.txt
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      # Installed from a fully resolved, hash-pinned requirements file: a
+      # compromised or yanked release cannot silently enter the docs build.
+      # How to regenerate it: see the file's header. Dependabot keeps the pins
+      # current (pip ecosystem, /.github).
+      - name: Install Zensical
+        run: pip install --require-hashes -r .github/docs-requirements.txt
+
+      # --strict fails on every warning, a link to a missing page included.
+      # --clean: no cache carried over; Zensical does not recommend caching
+      # on CI yet.
+      - name: Build site
+        run: |
+          zensical --version
+          zensical build --clean --strict
+
+      # A page left out of the build (a nav entry pointing at an excluded
+      # file) is not a warning. The pages are asserted by path.
+      - name: Assert the pages made it into the site
+        run: |
+          for page in TOOLSET THIRD_PARTY VCPKG; do
+            test -f "site/$page/index.html" || { echo "::error::missing page: $page"; exit 1; }
+          done
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+  # The same mkdocs.yml through MkDocs Material, so the configuration stays
+  # usable with both until MkDocs' end of life (2027-05-05). Then this job
+  # and .github/mkdocs-requirements.txt go.
+  mkdocs:
+    name: Build site (MkDocs)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install MkDocs Material
+        run: pip install --require-hashes -r .github/mkdocs-requirements.txt
+
+      # NO_MKDOCS_2_WARNING: silences MkDocs Material's end-of-life notice,
+      # which this workflow already acts on (Zensical publishes the site).
+      - name: Build site
+        env:
+          NO_MKDOCS_2_WARNING: "1"
+        run: |
+          mkdocs --version
+          mkdocs build --strict
+          for page in TOOLSET THIRD_PARTY VCPKG; do
+            test -f "site/$page/index.html" || { echo "::error::missing page: $page"; exit 1; }
+          done
+
+  deploy:
+    name: Deploy
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    # One deployment at a time, and a running one is never canceled.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

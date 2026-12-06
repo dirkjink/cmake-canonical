@@ -3,12 +3,12 @@
 # SPDX-License-Identifier: MIT
 
 # Runs every check of README, *Usage*: the workflow presets "ci" (on every
-# supported compiler, TOOLSET.md) and "multi", the presets "shared", "asan"
+# supported compiler, docs/TOOLSET.md) and "multi", the presets "shared", "asan"
 # and "tidy", the standalone build against an installation, the formatting
 # check and codespell. A further job checks that the build is reproducible.
 # The job "Build" summarizes all of them and is the required status check
 # for "main". Every job that configures gets vcpkg at the registry baseline
-# (.github/actions/setup-vcpkg, VCPKG.md).
+# (.github/actions/setup-vcpkg, docs/VCPKG.md).
 #
 # All actions are pinned to commit SHAs, not mutable tags: a moved tag would
 # otherwise run foreign code with this workflow's token. Dependabot keeps the
@@ -74,7 +74,7 @@ jobs:
         uses: ./.github/actions/save-vcpkg
 
   # The remaining presets of README, *Usage*, with the default compiler of
-  # TOOLSET.md (GCC 13). "tidy" needs CMake 3.30 or newer (TOOLSET.md); the
+  # docs/TOOLSET.md (GCC 13). "tidy" needs CMake 3.30 or newer (docs/TOOLSET.md); the
   # runner image's CMake is printed first.
   presets:
     name: Preset ${{ matrix.preset }} (gcc-13)
@@ -93,7 +93,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # clang-tidy 20 from the Ubuntu archive, as tested in TOOLSET.md; the
+      # clang-tidy 20 from the Ubuntu archive, as tested in docs/TOOLSET.md; the
       # preset calls the unversioned name, which the image may not provide.
       - name: Install clang-tidy
         if: matrix.preset == 'tidy'
@@ -131,7 +131,7 @@ jobs:
   # installation (README, *Usage*). Only this build catches a package that
   # includes a sibling's private headers (README, *Conventions*). Without the
   # presets, the vcpkg toolchain and the workspace manifest are passed
-  # explicitly (VCPKG.md, rule V1 and *Recipes*).
+  # explicitly (docs/VCPKG.md, rule V1 and *Recipes*).
   standalone:
     name: Standalone against an installation (gcc-13)
     runs-on: ubuntu-24.04
@@ -247,7 +247,7 @@ jobs:
           persist-credentials: false
 
       # clang-format 20 from the Ubuntu archive; every version from 15 on
-      # gives the same output (TOOLSET.md).
+      # gives the same output (docs/TOOLSET.md).
       - name: Install clang-format
         run: .github/scripts/apt-install.sh clang-format-20
 
