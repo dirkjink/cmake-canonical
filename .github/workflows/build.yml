@@ -346,22 +346,77 @@ jobs:
       - name: Check the rationale blocks
         run: python3 .github/scripts/generate-test-catalog.py --check
 
+  # template:begin
+  # The template's own check: docs/TEMPLATE.md's adoption script, run on this
+  # checkout with sample names, must leave no trace of the template's names
+  # and a workspace that builds and tests. Removed by the script itself.
+  template:
+    name: Template adoption
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CC: gcc-13
+      CXX: g++-13
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Adopt the template with sample names
+        run: |
+          python3 .github/scripts/adopt-template.py --owner Example-Org --repo sample-project \
+            --name widget --holder "Example Org" --description "A sample project made from the template"
+          git status --short | head -n 40
+
+      # Case-sensitive: the greeting "Hello, <World>!" is example output and
+      # stays. Corpus inputs are data, not names.
+      - name: Check that no template name is left
+        run: |
+          if grep -rnI -E 'hello|HELLO|dirkjink|cmake-canonical|template:(begin|end)' \
+               --exclude-dir=.git --exclude-dir=corpus .; then
+            echo "::error::template names left after adoption"
+            exit 1
+          fi
+
+      - name: Set up vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: gcc-13
+
+      - name: Configure, build and test the adopted workspace
+        run: |
+          cmake --workflow --preset ci
+          python3 .github/scripts/generate-test-catalog.py --check
+          test -f build/ci/libwidget/libwidget.a && test -x build/ci/widget/widget
+
+      # vcpkg's new packages for later runs, also when the step failed
+      - name: Keep the vcpkg packages
+        if: always()
+        uses: ./.github/actions/save-vcpkg
+
+  # template:end
+  # The required status check for "main": succeeds only if every job above
+  # succeeded (a skipped or canceled one fails it too).
   build:
     name: Build
     if: always()
-    needs: [linux, presets, standalone, reproducible, style, test-rationale]
+    needs:
+      - linux
+      - presets
+      - standalone
+      - reproducible
+      - style
+      - test-rationale
+      # template:begin
+      - template
+      # template:end
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Check results
         env:
-          LINUX: ${{ needs.linux.result }}
-          PRESETS: ${{ needs.presets.result }}
-          STANDALONE: ${{ needs.standalone.result }}
-          REPRODUCIBLE: ${{ needs.reproducible.result }}
-          STYLE: ${{ needs.style.result }}
-          TEST_RATIONALE: ${{ needs.test-rationale.result }}
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          echo "linux: $LINUX, presets: $PRESETS, standalone: $STANDALONE, reproducible: $REPRODUCIBLE, style: $STYLE, test-rationale: $TEST_RATIONALE"
-          test "$LINUX" = success && test "$PRESETS" = success && test "$STANDALONE" = success \
-            && test "$REPRODUCIBLE" = success && test "$STYLE" = success && test "$TEST_RATIONALE" = success
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          jq -e 'all(.[]; .result == "success")' <<<"$NEEDS" >/dev/null

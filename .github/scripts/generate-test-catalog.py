@@ -92,10 +92,11 @@ LABEL_LINE_RE = re.compile(r"^[A-Z][A-Za-z' ]{2,40}:(\s|$)")
 
 
 def tracked_files(*patterns: str) -> list[Path]:
-    """The repository's files, new ones not yet committed included."""
+    """The repository's files as they are on disk: new ones not yet committed
+    included, deleted or renamed ones (still in the index) left out."""
     out = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard",
                           "--", *patterns], check=True, capture_output=True, text=True).stdout.split()
-    return [Path(p) for p in out if not p.startswith(EXCLUDED_DIRS)]
+    return sorted({Path(p) for p in out if not p.startswith(EXCLUDED_DIRS) and Path(p).is_file()})
 
 
 def parse_block(comment: list[str], raw: list[str], reached_stage: bool,
