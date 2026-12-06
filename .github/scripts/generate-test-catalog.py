@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 dirkjink
+# Distributed under the terms of the MIT License.
+# SPDX-License-Identifier: MIT
+"""Generate the "Test evidence" docs page from the CTest results.
+
+Reads the JUnit report of the test run (<build>/test-results.xml, written by
+the test preset "docs") - the authoritative record of what actually ran -
+and enriches each test with its rationale block: the "What is tested /
+Success criteria / Why it matters" comment run that opens the test
+(CONVENTION.md, section 9). Writes docs/tests/test-evidence.md, which the
+Docs workflow feeds into the site.
+
+Where a test's rationale block lives:
+
+- a test executable (a *.test.cpp next to the code, a functional test
+  driver): at the top of main() in its source. The source is found through
+  the build: CTest names the executable a test runs, compile_commands.json
+  the sources compiled into it.
+- a GoogleTest test: at the top of the TEST(Suite, Name) body, matched by
+  "Suite.Name".
+- a test that runs a program with arguments (add_test in CMake, no test
+  source of its own): in the comment block directly above
+  add_test(NAME <name> ...).
+
+Every test needs a rationale block; the page generation fails on a test
+without one, so the page never certifies a test nobody explained.
+
+The page is GENERATED - it must never be checked in or edited by hand,
+otherwise it becomes a drifting mirror of the suite. The site's --strict
+build fails if this script did not run first, which is the intended guard.
+
+Usage: python3 .github/scripts/generate-test-catalog.py [build_dir] [output_md]
+       python3 .github/scripts/generate-test-catalog.py --check
+
+--check reads the sources only - no build needed - and fails on a rationale
+block that breaks the shape: a missing label, the labels out of order, a
+label of its own, or no bare `//` line between the block and a following
+Given/When/Then stage line. It also fails on a test source (*.test.cpp, a
+main() below a package's tests/ directory, a TEST() body) without a block.
+The Build workflow runs it on every pull request; the page generation
+applies the same checks.
+"""
+
+import html
+import json
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from collections import defaultdict
+from pathlib import Path, PurePosixPath
+
+CHECK_ONLY = sys.argv[1:] == ["--check"]
+ARGS = [] if CHECK_ONLY else sys.argv[1:]
+BUILD_DIR = Path(ARGS[0] if len(ARGS) > 0 else "build/docs")
+OUTPUT = Path(ARGS[1] if len(ARGS) > 1 else "docs/tests/test-evidence.md")
+JUNIT = BUILD_DIR / "test-results.xml"
+COMPILE_COMMANDS = BUILD_DIR / "compile_commands.json"
+REPO_URL = "https://github.com/dirkjink/cmake-canonical"
+SITE_URL = "https://dirkjink.github.io/cmake-canonical"
+# Code that is not ours: its tests, if any, are not part of the evidence.
+EXCLUDED_DIRS = ("third_party/",)
+
+# GoogleTest's test definitions; the body starts after the first "{".
+TEST_RE = re.compile(r"^\s*(?:TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\(\s*(\w+)\s*,\s*(\w+)\s*\)")
+MAIN_RE = re.compile(r"^\s*int\s+main\s*\(")
+ADD_TEST_RE = re.compile(r"^\s*add_test\(\s*NAME\s+([^\s$)]+)")
+# CTest names a GoogleTest test like GoogleTest does: "Suite.Name", with an
+# instance prefix and a parameter suffix for parameterized and typed tests
+# ("Prefix/Suite.Name/0", "Suite/0.Name").
+GTEST_NAME_RE = re.compile(r"^(?:\w+/)?(\w+)(?:/\w+)?\.(\w+)(?:/\w+)?$")
+QUESTIONS = [
+    ("What is tested?", re.compile(r"What is tested:")),
+    ("How is success measured?", re.compile(r"Success criteria:")),
+    ("Why does it matter?", re.compile(r"Why it matters:")),
+]
+# The rationale run may be followed by Given/When/Then comments; everything
+# from the first stage line on is test structure, not rationale. Matched per
+# comment line, so a rationale sentence that starts with "When ..." is never
+# mistaken for a stage label (it carries more words before any colon).
+STAGE_LABEL = r"(?:Given|When|Then|And)"
+STAGE_LINE_RE = re.compile(rf"^{STAGE_LABEL}(?:\s*/\s*{STAGE_LABEL})*\s*(?:\([^)]*\))?\s*(?::.*)?$")
+# A line that opens like a label of its own ("Why the second shape:") - the
+# three labels are the whole contract, a fourth one would vanish from the page.
+LABEL_LINE_RE = re.compile(r"^[A-Z][A-Za-z' ]{2,40}:(\s|$)")
+
+
+def tracked_files(*patterns: str) -> list[Path]:
+    out = subprocess.run(["git", "ls-files", "--", *patterns], check=True,
+                         capture_output=True, text=True).stdout.split()
+    return [Path(p) for p in out if not p.startswith(EXCLUDED_DIRS)]
+
+
+def parse_block(comment: list[str], raw: list[str], reached_stage: bool,
+                where: str, problems: list[str]) -> dict:
+    """The labeled answers of one comment run; shape problems are collected."""
+    text = " ".join(comment)
+    spans = [(q.search(text), label) for label, q in QUESTIONS]
+    spans = sorted((m.start(), m.end(), label) for m, label in spans if m)
+    parsed = {}
+    for idx, (_, end, label) in enumerate(spans):
+        stop = spans[idx + 1][0] if idx + 1 < len(spans) else len(text)
+        answer = text[end:stop].strip()
+        if answer:
+            parsed[label] = answer
+    if not parsed:
+        return {}
+    if len(parsed) < len(QUESTIONS):
+        missing = [q.pattern for label, q in QUESTIONS if label not in parsed]
+        problems.append(f"{where} lacks {', '.join(missing)}")
+    elif [label for _, _, label in spans] != [label for label, _ in QUESTIONS]:
+        problems.append(f"{where} has its labels out of order")
+    extra = [
+        part.strip()
+        for part in raw
+        if not part.startswith("   ")
+        and LABEL_LINE_RE.match(part.strip())
+        and not any(q.match(part.strip()) for _, q in QUESTIONS)
+    ]
+    if extra:
+        problems.append(f"{where} has a label of its own: {extra[0]!r}")
+    if reached_stage and comment and comment[-1] != "":
+        problems.append(f"{where} lacks the bare `//` line before its first stage line")
+    return parsed
+
+
+def body_comment(lines: list[str], start: int) -> tuple[list[str], list[str], bool]:
+    """The `//` run that opens the body beginning at or after line `start`."""
+    while "{" not in lines[start] and start + 1 < len(lines):
+        start += 1
+    comment, raw, reached_stage = [], [], False
+    for follow in lines[start + 1:]:
+        stripped = follow.strip()
+        if stripped.startswith("//"):
+            body = stripped[2:].strip()
+            if STAGE_LINE_RE.match(body):
+                reached_stage = True
+                break
+            comment.append(body)
+            raw.append(stripped[2:])
+        elif stripped == "" and not comment:
+            continue
+        else:
+            break
+    return comment, raw, reached_stage
+
+
+def is_test_source(source: Path) -> bool:
+    """A source whose main() is a test: *.test.cpp or below a tests/ dir."""
+    return source.name.endswith(".test.cpp") or "tests" in source.parts[:-1]
+
+
+def extract_rationales():
+    """Collect every rationale block.
+
+    Returns (by_name, by_source, gtest_files): rationales keyed by test name
+    (GoogleTest "Suite.Name", CMake add_test NAME) with their file, and the
+    main() rationales keyed by source file. A malformed block, or a test
+    source without one, fails the run with the exact place, so incomplete
+    evidence can never be published as documented.
+    """
+    by_name, by_source, problems = {}, {}, []
+    for source in tracked_files("*.cpp", "*.cc", "*.cxx", "*.mm"):
+        lines = source.read_text(encoding="utf-8").splitlines()
+        for i, line in enumerate(lines):
+            test = TEST_RE.match(line)
+            if not test and not (MAIN_RE.match(line) and is_test_source(source)):
+                continue
+            name = f"{test.group(1)}.{test.group(2)}" if test else "main()"
+            where = f"{source}:{i + 1}: {name}"
+            parsed = parse_block(*body_comment(lines, i), where, problems)
+            if not parsed:
+                problems.append(f"{where} has no rationale block")
+            elif test:
+                by_name[name] = (parsed, source)
+            else:
+                by_source[source] = parsed
+    # A pathspec "*" matches across "/", a bare "CMakeLists.txt" only the top.
+    cmake_files = [f for f in tracked_files("*CMakeLists.txt", "*.cmake")
+                   if f.name == "CMakeLists.txt" or f.suffix == ".cmake"]
+    for cmake in cmake_files:
+        lines = cmake.read_text(encoding="utf-8").splitlines()
+        for i, line in enumerate(lines):
+            m = ADD_TEST_RE.match(line)
+            if not m:
+                continue
+            comment, raw = [], []
+            j = i - 1
+            while j >= 0 and lines[j].lstrip().startswith("#"):
+                part = lines[j].lstrip()[1:]
+                comment.insert(0, part.strip())
+                raw.insert(0, part)
+                j -= 1
+            where = f"{cmake}:{i + 1}: add_test {m.group(1)}"
+            parsed = parse_block(comment, raw, False, where, problems)
+            if parsed:
+                by_name[m.group(1)] = (parsed, cmake)
+    if problems:
+        sys.exit(
+            "error: tests whose rationale block is missing or breaks the shape of"
+            " CONVENTION.md, section 9 (the three labels, in order, then a bare `//`"
+            " line before any stage line):\n  " + "\n  ".join(problems)
+        )
+    return by_name, by_source
+
+
+def executable_sources() -> dict[str, list[Path]]:
+    """Target name -> the sources compiled into it, from compile_commands.json."""
+    repo = Path.cwd().resolve()
+    targets = defaultdict(list)
+    for entry in json.loads(COMPILE_COMMANDS.read_text(encoding="utf-8")):
+        output = entry.get("output", "")
+        m = re.search(r"CMakeFiles/([^/]+)\.dir/", output.replace("\\", "/"))
+        if not m:
+            continue
+        source = Path(entry["directory"], entry["file"]).resolve()
+        if source.is_relative_to(repo):
+            targets[m.group(1)].append(source.relative_to(repo))
+    return targets
+
+
+def test_commands() -> dict[str, str]:
+    """Test name -> the name of the executable it runs, from CTest."""
+    out = subprocess.run(["ctest", "--test-dir", str(BUILD_DIR), "--show-only=json-v1"],
+                         check=True, capture_output=True, text=True).stdout
+    commands = {}
+    for test in json.loads(out)["tests"]:
+        command = test.get("command") or [""]
+        commands[test["name"]] = PurePosixPath(command[0].replace("\\", "/")).name.removesuffix(".exe")
+    return commands
+
+
+def load_results(junit: Path):
+    """The test cases in run order: [(name, status, seconds)], and the totals."""
+    root = ET.parse(junit).getroot()
+    cases = []
+    totals = {"tests": 0, "failures": 0, "skipped": 0, "time": 0.0}
+    for case in root.iter("testcase"):
+        if case.find("failure") is not None or case.find("error") is not None:
+            status = "failed"
+            totals["failures"] += 1
+        elif case.find("skipped") is not None or case.get("status") in ("notrun", "disabled"):
+            status = "skipped"
+            totals["skipped"] += 1
+        else:
+            status = ""
+        seconds = float(case.get("time", 0.0))
+        totals["tests"] += 1
+        totals["time"] += seconds
+        cases.append((case.get("name", ""), status, seconds))
+    return cases, totals
+
+
+def md_escape(text: str) -> str:
+    return html.escape(text, quote=False)
+
+
+def main() -> None:
+    by_name, by_source = extract_rationales()
+    if CHECK_ONLY:
+        print(f"test rationale blocks: ok ({len(by_name) + len(by_source)} tests)")
+        return
+    for needed in (JUNIT, COMPILE_COMMANDS):
+        if not needed.is_file():
+            sys.exit(f"error: {needed} not found - run `cmake --workflow --preset docs` first")
+    cases, totals = load_results(JUNIT)
+    commands = test_commands()
+    targets = executable_sources()
+
+    by_package = defaultdict(list)
+    missing = []
+    for name, status, seconds in cases:
+        rationale, source = None, None
+        gtest = GTEST_NAME_RE.match(name)
+        if name in by_name:
+            rationale, source = by_name[name]
+        elif gtest and f"{gtest.group(1)}.{gtest.group(2)}" in by_name:
+            rationale, source = by_name[f"{gtest.group(1)}.{gtest.group(2)}"]
+        else:
+            for candidate in targets.get(commands.get(name, ""), []):
+                if candidate in by_source:
+                    rationale, source = by_source[candidate], candidate
+                    break
+        if rationale is None:
+            missing.append(name)
+            continue
+        by_package[source.parts[0]].append((name, status, seconds, rationale, source))
+    if missing:
+        sys.exit(
+            "error: tests without a rationale block (CONVENTION.md, section 9):\n  "
+            + "\n  ".join(missing)
+        )
+
+    out = []
+    out.append("# Test evidence")
+    out.append("")
+    out.append(
+        "> Generated by the Docs workflow from the results of the test run and the"
+        " rationale blocks in the test sources. Do not edit by hand."
+    )
+    out.append("")
+    total = f"{totals['tests']} test" if totals["tests"] == 1 else f"{totals['tests']} tests"
+    out.append(
+        f"The run executed **{total}** ({totals['failures']} failed,"
+        f" {totals['skipped']} skipped) in {totals['time']:.2f} s, with GCC on Linux"
+        " (preset `docs`). How the rationale blocks are written:"
+        f" [`CONVENTION.md`, section 9]({REPO_URL}/blob/main/CONVENTION.md#9-tests)."
+        f" The coverage of the same run: [coverage report]({SITE_URL}/coverage/)."
+    )
+    out.append("")
+    out.append("| Package | Tests | Time |")
+    out.append("|---|---:|---:|")
+    for package in sorted(by_package):
+        tests = by_package[package]
+        out.append(f"| [`{package}`](#{package}) | {len(tests)} | {sum(t[2] for t in tests):.2f} s |")
+    out.append("")
+
+    for package in sorted(by_package):
+        out.append(f"## {package}")
+        out.append("")
+        for name, status, _, rationale, source in sorted(by_package[package]):
+            suffix = f" – **{status}**" if status else ""
+            out.append(f"**`{md_escape(name)}`**{suffix} – [`{source.as_posix()}`]"
+                       f"({REPO_URL}/blob/main/{source.as_posix()})")
+            out.append("")
+            out.append('??? quote "Rationale"')
+            for label, answer in rationale.items():
+                out.append(f"    **{label}** {md_escape(answer)}")
+                out.append("")
+            out.append("")
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT.write_text("\n".join(out) + "\n", encoding="utf-8")
+    print(f"wrote {OUTPUT}: {totals['tests']} tests in {len(by_package)} packages")
+
+
+if __name__ == "__main__":
+    main()

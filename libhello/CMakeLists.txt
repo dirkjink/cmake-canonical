@@ -8,7 +8,9 @@ if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
                       "and CMakeFiles/, then configure with -B <dir> or a preset.")
 endif()
 
-project(libhello VERSION 0.1.0 LANGUAGES CXX)
+project(libhello VERSION 0.1.0
+  DESCRIPTION "Greets by name; the library package of the template workspace"
+  LANGUAGES CXX)
 
 # Tests are on by default only when this package is the top-level project.
 # A workspace (superbuild) switches them on explicitly; a third-party
@@ -17,6 +19,7 @@ if(PROJECT_IS_TOP_LEVEL)
   include(CTest)
 endif()
 option(LIBHELLO_BUILD_TESTS "Build libhello unit and functional tests" ${PROJECT_IS_TOP_LEVEL})
+option(LIBHELLO_BUILD_API_DOCS "Add the target libhello_api_docs (requires Doxygen)" OFF)
 
 include(GenerateExportHeader)
 include(GNUInstallDirs)
@@ -127,6 +130,11 @@ else()
   message(FATAL_ERROR "LIBHELLO_PLATFORM must be auto, posix or generic, not '${LIBHELLO_PLATFORM}'")
 endif()
 add_subdirectory(libhello/${libhello_platform})
+
+# --- API reference ----------------------------------------------------------------
+if(LIBHELLO_BUILD_API_DOCS)
+  include(cmake/libhello-api-docs.cmake)
+endif()
 
 # --- Installation and package export -------------------------------------------
 install(TARGETS libhello EXPORT libhello-targets

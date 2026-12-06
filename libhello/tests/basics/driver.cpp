@@ -6,6 +6,13 @@
 #include <cstring>
 
 int main() {
+  // What is tested: the public API as a consumer sees it: greet(), enclose(),
+  //   platform() and the generated version header, linked as hello::hello.
+  // Success criteria: each call returns its documented result, and
+  //   LIBHELLO_VERSION_STR is not empty.
+  // Why it matters: it runs against the build tree and, in CI, against the
+  //   installation, so it catches what the package forgets to install or
+  //   export.
   if (hello::greet("CMake") != "Hello, <CMake>!") {
     return 1;
   }

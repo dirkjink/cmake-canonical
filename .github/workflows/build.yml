@@ -5,7 +5,8 @@
 # Runs every check of README, *Usage*: the workflow presets "ci" (on every
 # supported compiler, docs/TOOLSET.md) and "multi", the presets "shared", "asan"
 # and "tidy", the standalone build against an installation, the formatting
-# check and codespell. A further job checks that the build is reproducible.
+# check and codespell. Further jobs check that the build is reproducible and
+# that every test carries a well-formed rationale block.
 # The job "Build" summarizes all of them and is the required status check
 # for "main". Every job that configures gets vcpkg at the registry baseline
 # (.github/actions/setup-vcpkg, docs/VCPKG.md).
@@ -273,10 +274,26 @@ jobs:
           "$RUNNER_TEMP/venv/bin/codespell" --version
           "$RUNNER_TEMP/venv/bin/codespell"
 
+  # The rationale blocks of the tests feed the test-evidence page of the docs
+  # site (CONVENTION.md, section 9); a missing or malformed one fails here,
+  # before it can reach the page. Reads the sources only, no build needed.
+  test-rationale:
+    name: Test rationale
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the rationale blocks
+        run: python3 .github/scripts/generate-test-catalog.py --check
+
   build:
     name: Build
     if: always()
-    needs: [linux, presets, standalone, reproducible, style]
+    needs: [linux, presets, standalone, reproducible, style, test-rationale]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -287,7 +304,8 @@ jobs:
           STANDALONE: ${{ needs.standalone.result }}
           REPRODUCIBLE: ${{ needs.reproducible.result }}
           STYLE: ${{ needs.style.result }}
+          TEST_RATIONALE: ${{ needs.test-rationale.result }}
         run: |
-          echo "linux: $LINUX, presets: $PRESETS, standalone: $STANDALONE, reproducible: $REPRODUCIBLE, style: $STYLE"
+          echo "linux: $LINUX, presets: $PRESETS, standalone: $STANDALONE, reproducible: $REPRODUCIBLE, style: $STYLE, test-rationale: $TEST_RATIONALE"
           test "$LINUX" = success && test "$PRESETS" = success && test "$STANDALONE" = success \
-            && test "$REPRODUCIBLE" = success && test "$STYLE" = success
+            && test "$REPRODUCIBLE" = success && test "$STYLE" = success && test "$TEST_RATIONALE" = success
