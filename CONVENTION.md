@@ -281,6 +281,16 @@ where a check exists.
 - Comments say why, not what (NL.1, NL.2).
 - Public API in headers is documented with `///` comments (Doxygen-compatible).
   Implementation comments use `//`.
+- **API reference:** every element of a library package's public headers
+  gets a `///` comment: the header itself (`/// \file` with `\brief`),
+  functions with `\param` and `\return`, macros, types and their members.
+  Namespaces and the main page are documented in `<pkg>/docs/<pkg>.dox`.
+  Doxygen (target `<pkg>_api_docs`, preset `docs`) fails on an undocumented
+  element, so the reference on the docs site stays complete *(tested)*.
+  Internal headers (`private/`) and the public-facing details
+  (`hello::details`) are left out: they are not part of the supported API.
+  *Why:* a reference that silently skips what nobody documented looks
+  complete and is not.
 - `TODO(<issue or phase>): <next action>`. A TODO without a reference or a
   concrete next step is not accepted.
 - Suppressions name the check and give the reason:
@@ -303,6 +313,35 @@ Layout and CMake rules are in the CMake structure guide; for the code:
   used in C (13 %).
 - Tests are deterministic: no sleeps, no wall-clock time, no network; time and
   randomness are injected.
+- **Rationale block:** every test opens with three comments in exactly this
+  order: `What is tested:`, `Success criteria:`, `Why it matters:`. A label
+  may continue over several lines (indented continuation lines); there is
+  no fourth label. If Given/When/Then comments follow, a line holding only
+  `//` comes first.
+
+  ```cpp
+  int main() {
+    // What is tested: hello::greet() builds the greeting around the name.
+    // Success criteria: greet("World") returns exactly "Hello, <World>!".
+    // Why it matters: the greeting is the library's contract.
+    //
+    // When / Then
+    return hello::greet("World") == "Hello, <World>!" ? 0 : 1;
+  }
+  ```
+
+  Where it goes: at the top of `main()` of a test executable, at the top of
+  the body of a GoogleTest `TEST(Suite, Name)`, or, for a test that only runs
+  a program (`add_test` in CMake, no source of its own), as `#` comments
+  directly above `add_test(NAME <name> ...)`.
+- From the blocks and the test run, `.github/scripts/generate-test-catalog.py`
+  generates the **Test evidence** page of the docs site. The Build workflow
+  checks the blocks on every pull request (`--check`); a test without a block
+  fails it, as does a malformed block. *Why:* the page shows for every test
+  why it exists and what it proves, generated from the code and a real run,
+  so it cannot drift from the suite.
+- The generated pages (`docs/tests/`, `docs/project/`) are **not** checked in
+  and not edited by hand.
 
 ---
 
@@ -454,8 +493,21 @@ CheckOptions:
     "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address,undefined" } }
 ```
 
-`asan` repeats the warning flags because a preset cannot append to
-`CMAKE_CXX_FLAGS`, only replace it.
+```json
+{ "name": "docs", "inherits": ["dev"],
+  "cacheVariables": {
+    "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion --coverage -fprofile-update=atomic",
+    "CMAKE_EXE_LINKER_FLAGS": "--coverage",
+    "CMAKE_SHARED_LINKER_FLAGS": "--coverage",
+    "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
+    "LIBHELLO_BUILD_API_DOCS": "ON" } }
+```
+
+`asan` and `docs` repeat the warning flags because a preset cannot append to
+`CMAKE_CXX_FLAGS`, only replace it. `docs` is the coverage build of the docs
+site: `-fprofile-update=atomic` keeps the counters exact when tests run code
+on several threads; its test preset writes the JUnit report
+(`build/docs/test-results.xml`) the test-evidence page is generated from.
 
 ## Appendix D: `.codespellrc`
 

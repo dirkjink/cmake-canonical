@@ -1,0 +1,24 @@
+/// \mainpage libhello API reference
+///
+/// libhello greets by name. It is the library package of the cmake-canonical
+/// workspace, a template for C++ projects with the P1204R0 layout: a project
+/// built from the template replaces it with its own libraries and keeps the
+/// way they are documented.
+///
+/// Include the headers with the package prefix, as listed on each file's
+/// page: `#include <libhello/hello.hpp>`. In CMake:
+///
+/// \code{.cmake}
+/// find_package(libhello 0.1 CONFIG REQUIRED)
+/// target_link_libraries(app PRIVATE hello::hello)
+/// \endcode
+///
+/// The layout, the conventions and the test evidence are on the
+/// <a href="../../">documentation site</a>.
+
+/// \namespace hello
+/// \brief Everything libhello declares. Submodules are nested namespaces
+/// (hello::core).
+
+/// \namespace hello::core
+/// \brief Text building blocks that hello::greet() is made of.

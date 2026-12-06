@@ -1,3 +1,11 @@
 #include <libhello/details/format.hpp>
 
-int main() { return hello::details::decorate("x") == "<x>" ? 0 : 1; }
+int main() {
+  // What is tested: hello::details::decorate() wraps a name in angle
+  //   brackets.
+  // Success criteria: decorate("x") returns "<x>".
+  // Why it matters: it is the internal step that gives the greeting its
+  //   brackets; a unit test reaches it directly, which only a static build
+  //   allows (README, Conventions).
+  return hello::details::decorate("x") == "<x>" ? 0 : 1;
+}

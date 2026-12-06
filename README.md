@@ -3,6 +3,7 @@
 [![Build](https://github.com/dirkjink/cmake-canonical/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/dirkjink/cmake-canonical/actions/workflows/build.yml)
 [![CodeQL](https://github.com/dirkjink/cmake-canonical/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/dirkjink/cmake-canonical/actions/workflows/codeql.yml)
 [![Docs](https://github.com/dirkjink/cmake-canonical/actions/workflows/docs.yml/badge.svg?branch=main)](https://dirkjink.github.io/cmake-canonical/)
+[![Coverage](https://dirkjink.github.io/cmake-canonical/coverage/badge.svg)](https://dirkjink.github.io/cmake-canonical/coverage/)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/dirkjink/cmake-canonical/badge)](https://scorecard.dev/viewer/?uri=github.com/dirkjink/cmake-canonical)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)](https://en.cppreference.com/w/cpp/20)
@@ -14,11 +15,11 @@ composes them.
 ```
 workspace/
 ├── CMakeLists.txt            # optional superbuild: add_subdirectory per package
-├── CMakePresets.json         # build policy: warnings, -Werror, static/shared, tidy, asan
+├── CMakePresets.json         # build policy: warnings, -Werror, static/shared, tidy, asan, docs
 ├── CONVENTION.md             # C and C++ coding conventions, with reasons
 ├── SECURITY.md               # how to report a vulnerability; security measures in place
 ├── docs/                     # project documents, published to GitHub Pages (mkdocs.yml)
-│   ├── index.md              # start page of the site
+│   ├── index.md              # start page of the site (tests/, project/: generated, not checked in)
 │   ├── TOOLSET.md            # supported and tested tool versions
 │   ├── THIRD_PARTY.md        # choosing a dependency source; submodule inventory and rules
 │   └── VCPKG.md              # vcpkg integration (enabled): setup, rules, recipes
@@ -30,10 +31,13 @@ workspace/
 ├── .codespellrc              # US English spelling check, see CONVENTION.md
 ├── .editorconfig             # editor settings: UTF-8, LF, indentation as .clang-format
 ├── .gitattributes            # LF in every checkout
-├── .github/                  # CI workflows (Build, Docs, CodeQL, Scorecard), Dependabot, issue forms
+├── .github/                  # CI workflows (Build, Docs, CodeQL, Scorecard), Dependabot, issue forms,
+│                             # scripts that generate the docs site's pages
 ├── libhello/                 # library package
 │   ├── CMakeLists.txt
 │   ├── cmake/libhello-config.cmake.in
+│   ├── cmake/libhello-api-docs.cmake   # API reference with Doxygen (LIBHELLO_BUILD_API_DOCS)
+│   ├── docs/libhello.dox     # main page and namespaces of the API reference
 │   ├── libhello/             # sources + headers side by side
 │   │   ├── hello.hpp         # #include <libhello/hello.hpp>
 │   │   ├── hello.cpp
@@ -185,6 +189,15 @@ clang-format --dry-run --Werror $(git ls-files '*.hpp' '*.cpp')   # formatting c
 codespell                                         # US English spelling, settings in .codespellrc
 cmake --preset dev    && cmake --build --preset dev    && ctest --preset dev
 cmake --preset shared && cmake --build --preset shared && ctest --preset shared
+cmake --workflow --preset docs                    # coverage build, JUnit report, API reference (Doxygen)
+python3 .github/scripts/generate-test-catalog.py --check   # every test has a rationale block
+
+# Docs site locally, after the docs workflow preset; in a venv with
+# pip install --require-hashes -r .github/docs-requirements.txt
+gcovr --root . --filter 'libhello/libhello/' --filter 'hello/hello/' --exclude '.*\.test\.cpp$' \
+      --gcov-executable gcov-13 --html-details build/docs/coverage/index.html build/docs
+python3 .github/scripts/generate-test-catalog.py && python3 .github/scripts/generate-doc-pages.py
+zensical serve                                    # http://localhost:8000, links to coverage/API go to Pages
 
 # Ninja Multi-Config: one tree, configuration chosen at build/test/install time
 cmake --workflow --preset multi                   # configure, build + test Debug and Release
@@ -203,7 +216,8 @@ cmake -S libhello/tests -B build/libhello-tests -G Ninja --toolchain $TC \
 cmake --build build/libhello-tests && ctest --test-dir build/libhello-tests
 ```
 
-CI runs all of these on every pull request (`.github/workflows/build.yml`).
+CI runs all of these on every pull request (`.github/workflows/build.yml`;
+the docs preset and the site in `.github/workflows/docs.yml`).
 
 Supported and tested tool versions (CMake, Ninja, Git, vcpkg, compilers,
 clang-format, clang-tidy, codespell, IDEs, platforms) are listed in

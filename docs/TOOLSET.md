@@ -42,6 +42,19 @@ package version, not only `git --version`. Rules and recipes for submodules:
 | clangd | 18 | 18.1.3 | – |
 | ccache (optional) | – | 4.9.1 | Only used through a user preset |
 
+## Documentation tools
+
+The docs site (preset `docs`, `.github/workflows/docs.yml`). The Python tools
+are pinned by hash in `.github/docs-requirements.txt` and
+`.github/mkdocs-requirements.txt`; CI uses exactly those versions.
+
+| Tool | Supported | Tested | Lower bound because |
+| --- | --- | --- | --- |
+| Doxygen | 1.9.8 or newer | 1.9.8 | Not determined below; 1.9.8 is the Ubuntu 24.04 package CI uses, and `libhello/cmake/libhello-api-docs.cmake` asks for it |
+| gcovr | pinned version | 8.9 | Reads the coverage notes through the `gcov` of the compiler that wrote them (`gcov-13` for GCC 13) |
+| Zensical | pinned version | 0.1.5 | Builds and publishes the site from `mkdocs.yml` |
+| MkDocs Material | pinned version, until its end of life (2027-05-05) | 9.8.2 | Builds the same `mkdocs.yml` as a check only |
+
 ## IDEs
 
 Documented by the vendors, not tested here.
@@ -65,7 +78,7 @@ Details: README, *IDE notes*.
 ## Changing a version
 
 Run every check in README, *Usage* (presets `ci`, `multi`, `dev`, `shared`,
-`asan`, `tidy`, the formatting check and `codespell`) and the standalone build
+`asan`, `tidy`, `docs`, the formatting check and `codespell`) and the standalone build
 against an installation, then update this file. For Git, also run the recipes
 in [THIRD_PARTY.md](THIRD_PARTY.md) against a test server; for vcpkg, the
 recipes in [VCPKG.md](VCPKG.md).
