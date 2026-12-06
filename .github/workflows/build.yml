@@ -190,9 +190,11 @@ jobs:
         uses: ./.github/actions/save-vcpkg
 
   # The workspace is built twice from copies of the source at different
-  # paths; both builds must give the same bytes. Preset "ci" (Release,
-  # without debug information): debug information would record the source
-  # and build paths, which nothing in the presets maps away yet.
+  # paths; both builds must give the same bytes. This guards the preset
+  # "ci"'s -ffile-prefix-map and -Wdate-time (CONVENTION.md, section 2): a
+  # build that embeds its path or time fails here. With debug information
+  # (RelWithDebInfo), which records the source and build paths, and with the
+  # preset's build directory below the sources, which the map covers.
   reproducible:
     name: Reproducible (${{ matrix.compiler.name }})
     runs-on: ubuntu-24.04
@@ -228,12 +230,12 @@ jobs:
             mkdir -p "$dir/src"
             git archive HEAD | tar -x -C "$dir/src"
             (cd "$dir/src" \
-              && cmake --preset ci -B "$dir/build" -DBUILD_TESTING=OFF \
-              && cmake --build "$dir/build")
+              && cmake --preset ci -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=OFF \
+              && cmake --build --preset ci)
           done
           for file in libhello/libhello.a hello/hello; do
-            sha256sum "$RUNNER_TEMP"/a/build/$file \
-              "$RUNNER_TEMP"/b/other/place/build/$file | tee hashes.txt
+            sha256sum "$RUNNER_TEMP"/a/src/build/ci/$file \
+              "$RUNNER_TEMP"/b/other/place/src/build/ci/$file | tee hashes.txt
             test "$(cut -d' ' -f1 hashes.txt | sort -u | wc -l)" -eq 1
           done
 

@@ -81,7 +81,7 @@ workspace/
 | Unit tests | `*.test.cpp` next to the code, one executable each, registered with `libhello_add_unit_test()` (name derived from the path, e.g. `libhello.posix.platform.test`). Libraries: run in static builds only (hidden visibility hides internals in shared builds). Programs: link the `OBJECT` library. |
 | Functional tests | `tests/` is its own `project()`. It uses `hello::hello` if the target exists, otherwise `find_package(libhello)`, so the same tests run in-tree and against an installation. |
 | Test switch | `<PKG>_BUILD_TESTS` defaults to `PROJECT_IS_TOP_LEVEL`; the workspace turns it on. |
-| Build policy | Warnings and warnings-as-errors live in presets, not in package `CMakeLists.txt`. The base preset sets `CMAKE_CXX_EXTENSIONS=OFF` (`-std=c++20`, not `gnu++20`). |
+| Build policy | Warnings, warnings-as-errors and the flags for reproducible builds live in presets, not in package `CMakeLists.txt`. The base preset sets `CMAKE_CXX_EXTENSIONS=OFF` (`-std=c++20`, not `gnu++20`); `ci` maps the source directory out of the objects (CONVENTION.md, section 2). |
 | Code style | `CONVENTION.md`. Formatting is whatever `.clang-format` produces; naming and language rules are checked by `.clang-tidy` through the `tidy` preset. Comments and documentation are US English, checked by `codespell` (`.codespellrc`). |
 | Install | Relocatable: programs get `INSTALL_RPATH $ORIGIN/../lib`. |
 

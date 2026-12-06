@@ -4,7 +4,8 @@ The workspace takes third-party libraries from
 [vcpkg](https://learn.microsoft.com/vcpkg/) in manifest mode. vcpkg is
 enabled: the `base` preset inherits the `vcpkg` preset, so every preset gets
 the vcpkg toolchain, and `VCPKG_ROOT` must be set wherever the workspace is
-configured. The manifest `vcpkg.json` lists no dependency yet.
+configured. The manifest `vcpkg.json` names the workspace and lists no
+dependency yet.
 
 When to use vcpkg rather than installed packages or git submodules:
 [THIRD_PARTY.md](THIRD_PARTY.md), *Choosing a source*.
@@ -50,8 +51,12 @@ To turn vcpkg off again, remove that inheritance and the two files, the
 
 ## Rules
 
-**V1. One manifest, in the workspace root.** *Why:* the workspace then uses
-one version of each dependency, as with submodules (THIRD_PARTY.md, rule 1).
+**V1. One manifest, in the workspace root.** The packages have no manifest of
+their own. Besides the dependencies, the manifest names the workspace:
+`name`, `version-semver` (the release version, equal to the top-level
+`project()`, checked by the release workflow, RELEASE.md), `description`,
+`homepage` and `license`. *Why:* the workspace then uses one version of each
+dependency, as with submodules (THIRD_PARTY.md, rule 1).
 A package built on its own uses the same manifest through
 `-DVCPKG_MANIFEST_DIR=<workspace root>`; without it, `find_package` does not
 find the dependency *(tested)*.

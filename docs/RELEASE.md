@@ -9,8 +9,9 @@ package build downloads it.
 ## Making a release
 
 1. **Version commit** (by pull request): set the workspace version in the
-   top-level `CMakeLists.txt`, `project(hello-workspace VERSION X.Y.Z ...)`.
-   The release workflow stops if it does not match the tag; a pre-release
+   top-level `CMakeLists.txt`, `project(hello-workspace VERSION X.Y.Z ...)`,
+   and in `vcpkg.json` (`version-semver`). The release workflow stops if
+   either does not match the tag; a pre-release
    tag `vX.Y.Z-rc.N` releases the version `X.Y.Z`. The packages keep their
    own versions in their `project()` calls; raise them when their API
    changes (`SameMajorVersion` compatibility of the installed package

@@ -35,8 +35,8 @@ time for a fix before you disclose the vulnerability.
   SHA-pinned actions and the hash-pinned Python tools
   (`.github/dependabot.yml`).
 - **The build is reproducible.** The same commit with the same compiler gives
-  byte-identical artifacts, wherever the source is checked out. The Build
-  workflow checks this on every change.
+  byte-identical artifacts, wherever the source is checked out and with debug
+  information. The Build workflow checks this on every change.
 - **The repository setup is assessed publicly.** The OpenSSF Scorecard badge
   in the README links to the current result per check. It is an indicator,
   not a grade: some checks assume several maintainers and required reviews

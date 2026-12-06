@@ -46,8 +46,9 @@ clang-format and codespell skip it, sanitizers still instrument it; see
 | C standard | C17, requested with `target_compile_features(<t> PUBLIC c_std_17)` |
 | Extensions | Off: `CMAKE_CXX_EXTENSIONS=OFF` in the base preset, so the compiler gets `-std=c++20`, not `-std=gnu++20` *(tested)* |
 | Compilers | GCC and Clang on Linux, in the versions listed in [docs/TOOLSET.md](docs/TOOLSET.md#compilers); MSVC must stay possible (no GCC-only builtins without a fallback) |
-| Warnings | `-Wall -Wextra -Wpedantic -Wconversion` (GCC/Clang), set in presets. MSVC needs `/W4 /permissive-` in presets of its own; the template does not have them yet |
+| Warnings | `-Wall -Wextra -Wpedantic -Wconversion -Wdate-time` (GCC/Clang), set in presets. MSVC needs `/W4 /permissive-` in presets of its own; the template does not have them yet |
 | Warnings as errors | Only in CI, via `CMAKE_COMPILE_WARNING_AS_ERROR` in the `ci` preset |
+| Reproducible builds | The same commit and compiler give byte-identical objects, libraries and programs, wherever the source is checked out and with debug information *(tested)*. The `ci` preset maps the source directory away (`-ffile-prefix-map=${sourceDir}/=`; its build directory and vcpkg's headers lie below it), `-Wdate-time` rejects `__DATE__` and `__TIME__`. The Build workflow checks both (job "Reproducible") |
 
 **Why C++20:** in 2025, 43 % of C++ developers regularly use C++17, 34 %
 C++20 and 21 % C++23. C++20 is the newest standard in broad use and brings
@@ -61,6 +62,13 @@ defect fixes and is supported by every compiler we use. It gives
 **Why no GNU extensions:** code that compiles with `-std=c++20` compiles with
 every conforming compiler. POSIX APIs in C need an explicit feature macro
 (`target_compile_definitions(<t> PRIVATE _POSIX_C_SOURCE=200809L)`).
+
+**Why the prefix map only in `ci`:** with it, debug information holds
+relative paths, and a debugger started elsewhere than in the source directory
+no longer finds the sources. The development presets keep absolute paths;
+what ships is built like `ci`. A build directory outside the sources is not
+covered by the map; a project that builds that way adds
+`-ffile-prefix-map=<build dir>=build` *(tested)*.
 
 ---
 
@@ -510,7 +518,7 @@ CheckOptions:
   "cacheVariables": { "CMAKE_CXX_CLANG_TIDY": "clang-tidy" } },
 { "name": "asan", "inherits": ["dev"],
   "cacheVariables": {
-    "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined",
+    "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined",
     "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined",
     "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address,undefined" } }
 ```
@@ -518,7 +526,7 @@ CheckOptions:
 ```json
 { "name": "docs", "inherits": ["dev"],
   "cacheVariables": {
-    "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion --coverage -fprofile-update=atomic",
+    "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time --coverage -fprofile-update=atomic",
     "CMAKE_EXE_LINKER_FLAGS": "--coverage",
     "CMAKE_SHARED_LINKER_FLAGS": "--coverage",
     "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
@@ -528,15 +536,16 @@ CheckOptions:
 ```json
 { "name": "fuzz", "inherits": ["dev"],
   "cacheVariables": {
-    "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -fsanitize=address,undefined,fuzzer-no-link -fno-omit-frame-pointer -fno-sanitize-recover=undefined",
+    "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -fsanitize=address,undefined,fuzzer-no-link -fno-omit-frame-pointer -fno-sanitize-recover=undefined",
     "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined",
     "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address,undefined",
     "BUILD_TESTING": "OFF",
     "LIBHELLO_FUZZING": "ON" } }
 ```
 
-`asan`, `docs` and `fuzz` repeat the warning flags because a preset cannot
-append to `CMAKE_CXX_FLAGS`, only replace it. `fuzz` instruments all code
+`ci`, `asan`, `docs` and `fuzz` repeat the warning flags of the hidden preset
+`flags` because a preset cannot append to `CMAKE_CXX_FLAGS`, only replace
+it; `ci` adds the prefix map for reproducible builds (section 2). `fuzz` instruments all code
 for libFuzzer (`fuzzer-no-link`); only the fuzz targets link libFuzzer's
 `main` (`-fsanitize=fuzzer`, in `<pkg>_add_fuzz_target()`). `docs` is the coverage build of the docs
 site: `-fprofile-update=atomic` keeps the counters exact when tests run code
