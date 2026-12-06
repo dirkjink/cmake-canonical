@@ -1,8 +1,17 @@
 version: 2
 updates:
-  # The SHA-pinned actions of the workflows.
-  - package-ecosystem: github-actions
+  # vcpkg: the registry baseline in vcpkg-configuration.json (VCPKG.md,
+  # rule V2). A baseline update is its own, traceable change.
+  - package-ecosystem: vcpkg
     directory: /
+    schedule:
+      interval: weekly
+  # The SHA-pinned actions of the workflows and of the composite actions
+  # under .github/actions.
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
     schedule:
       interval: weekly
   # The hash-pinned Python tools of the build workflow

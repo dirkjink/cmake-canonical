@@ -15,7 +15,7 @@ showed for it.
 | CMake presets schema | 6 | 6 | Workflow presets (`cmake --workflow`) |
 | Ninja | 1.11 or newer | 1.11.1 | C++ module scanning needs Ninja 1.11 |
 | Git | 2.14 or newer, with current security fixes | 2.43.0 (Ubuntu package 1:2.43.0-1ubuntu7.4) | Release notes, not tested: `shallow` in `.gitmodules` since 2.10, `submodule.recurse` since 2.14 |
-| vcpkg (optional) | tested version only | tool 2026-11-30, registry commit `0e54c56` (2026-12-05) | Not determined; see [VCPKG.md](VCPKG.md) |
+| vcpkg | tested version only | tool 2026-11-30, registry commit `0e54c56` (2026-12-05) | Not determined; see [VCPKG.md](VCPKG.md) |
 
 Git and submodules: recursive clones had a critical vulnerability
 (CVE-2024-32002), fixed upstream in 2.39.4, 2.40.2, 2.41.1, 2.42.2, 2.43.4,
@@ -68,4 +68,4 @@ Run every check in README, *Usage* (presets `ci`, `multi`, `dev`, `shared`,
 `asan`, `tidy`, the formatting check and `codespell`) and the standalone build
 against an installation, then update this file. For Git, also run the recipes
 in [THIRD_PARTY.md](THIRD_PARTY.md) against a test server; for vcpkg, the
-presets and recipes in [VCPKG.md](VCPKG.md) with vcpkg enabled.
+recipes in [VCPKG.md](VCPKG.md).
