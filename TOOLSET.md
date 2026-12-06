@@ -10,8 +10,8 @@ showed for it.
 
 | Tool | Supported | Tested | Lower bound because |
 | --- | --- | --- | --- |
-| CMake | 3.28 or newer (policies up to 4.4) | 3.28.3, 3.30.0, 4.4.5 | `cmake_minimum_required(VERSION 3.28...4.4)`; C++ modules without experimental flags |
-| CMake for the `tidy` preset | 3.30 or newer | 3.28.3 (fails), 3.29.6 (fails), 3.30.0, 4.4.5 | Before 3.30, `GenerateExportHeader` writes `#if 0` without `NOLINT`, which clang-tidy reports |
+| CMake | 3.28 or newer (policies up to 4.4) | 3.28.3, 3.30.0, 4.4.5, 4.5.1 | `cmake_minimum_required(VERSION 3.28...4.4)`; C++ modules without experimental flags |
+| CMake for the `tidy` preset | 3.30 or newer | 3.28.3 (fails), 3.29.6 (fails), 3.30.0, 4.4.5, 4.5.1 | Before 3.30, `GenerateExportHeader` writes `#if 0` without `NOLINT`, which clang-tidy reports |
 | CMake presets schema | 6 | 6 | Workflow presets (`cmake --workflow`) |
 | Ninja | 1.11 or newer | 1.11.1 | C++ module scanning needs Ninja 1.11 |
 | Git | 2.14 or newer, with current security fixes | 2.43.0 (Ubuntu package 1:2.43.0-1ubuntu7.4) | Release notes, not tested: `shallow` in `.gitmodules` since 2.10, `submodule.recurse` since 2.14 |
@@ -29,7 +29,7 @@ package version, not only `git --version`. Rules and recipes for submodules:
 | Compiler | Supported | Tested | Notes |
 | --- | --- | --- | --- |
 | GCC | 13, 14 | 13.3.0, 14.2.0 | C++ modules need GCC 14; GCC 13 is rejected |
-| Clang | 18 | 18.1.3 | CMake supports modules from Clang 16; only 18 is tested |
+| Clang | 18, 20 | 18.1.3, 20.1.2 | CMake supports modules from Clang 16; only 18 and 20 are tested |
 | MSVC | not supported | – | Presets use GCC/Clang flags; see README, *IDE notes* |
 
 ## Code quality tools
