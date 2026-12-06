@@ -139,6 +139,9 @@ jobs:
           for page in TOOLSET THIRD_PARTY VCPKG RELEASE project/CONVENTION project/SECURITY tests/test-evidence; do
             test -f "site/$page/index.html" || { echo "::error::missing page: $page"; exit 1; }
           done
+          # template:begin
+          test -f site/TEMPLATE/index.html || { echo "::error::missing page: TEMPLATE"; exit 1; }
+          # template:end
 
       # One API reference per library package: site/api/<package>/.
       - name: Add API reference, coverage report and badge to site

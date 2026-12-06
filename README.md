@@ -12,6 +12,14 @@ A workspace of independent packages. Each package follows the P1204R0 layout
 and builds, tests and installs on its own; the top-level `CMakeLists.txt` only
 composes them.
 
+<!-- template:begin -->
+**A template repository.** Start a project with *Use this template*, then
+give it its names with `.github/scripts/adopt-template.py` and apply the
+repository settings with `.github/scripts/configure-repository.sh`:
+[docs/TEMPLATE.md](docs/TEMPLATE.md).
+
+<!-- template:end -->
+
 ```
 workspace/
 ├── CMakeLists.txt            # optional superbuild: add_subdirectory per package
@@ -23,7 +31,8 @@ workspace/
 │   ├── TOOLSET.md            # supported and tested tool versions
 │   ├── THIRD_PARTY.md        # choosing a dependency source; submodule inventory and rules
 │   ├── VCPKG.md              # vcpkg integration (enabled): setup, rules, recipes, SBOM and scan
-│   └── RELEASE.md            # releases: source archive, SBOM, SLSA provenance
+│   ├── RELEASE.md            # releases: source archive, SBOM, SLSA provenance
+│   └── TEMPLATE.md           # starting a project from this template (removed by the adoption)
 ├── mkdocs.yml                # docs site: Zensical (MkDocs Material as a check), .github/workflows/docs.yml
 ├── vcpkg.json                # vcpkg manifest: the workspace's dependencies
 ├── vcpkg-configuration.json  # vcpkg registry, pinned to a commit
@@ -34,7 +43,8 @@ workspace/
 ├── .editorconfig             # editor settings: UTF-8, LF, indentation as .clang-format
 ├── .gitattributes            # LF in every checkout
 ├── .github/                  # CI workflows (Build, Docs, CodeQL, Scorecard, Release, Fuzz), Dependabot,
-│                             # issue forms, scripts for the docs site, the SBOM and the scan
+│                             # issue forms, scripts for the docs site, the SBOM, the scan and the
+│                             # repository settings (configure-repository.sh)
 ├── libhello/                 # library package
 │   ├── CMakeLists.txt
 │   ├── cmake/libhello-config.cmake.in
