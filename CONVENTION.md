@@ -96,7 +96,9 @@ from a third-party one.
 ## 4. Formatting
 
 Formatting is entirely defined by `.clang-format` (Appendix A): the Google
-preset with three changes.
+preset with three changes. `.editorconfig` sets editors up the same way
+before the formatter runs (indentation, UTF-8, LF, final newline), and for
+the files clang-format does not touch.
 
 What this means in practice:
 
