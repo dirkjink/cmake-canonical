@@ -14,7 +14,7 @@ without touching a package *(tested with a submodule and with vcpkg)*.
 | Source | Use when | Rules |
 | --- | --- | --- |
 | Installed packages (distribution, SDK) | The platforms are known and their package versions fit | None: `find_package` finds them |
-| vcpkg (optional, off by default) | Several dependencies, transitive ones, several platforms, or exact versions | [VCPKG.md](VCPKG.md) |
+| vcpkg (enabled) | Several dependencies, transitive ones, several platforms, or exact versions | [VCPKG.md](VCPKG.md) |
 | Git submodule | Few dependencies that already have install rules, or code that must be built from a reviewed commit | This file |
 | FetchContent | Only where neither of the above fits | *When not to use a submodule*, below |
 

@@ -1,10 +1,10 @@
-# vcpkg (optional)
+# vcpkg
 
-The workspace can take third-party libraries from
-[vcpkg](https://learn.microsoft.com/vcpkg/) in manifest mode. The option is
-off in the template: nothing uses vcpkg, and no preset needs it. Once enabled,
-every preset gets the vcpkg toolchain, and `VCPKG_ROOT` must be set wherever
-the workspace is configured.
+The workspace takes third-party libraries from
+[vcpkg](https://learn.microsoft.com/vcpkg/) in manifest mode. vcpkg is
+enabled: the `base` preset inherits the `vcpkg` preset, so every preset gets
+the vcpkg toolchain, and `VCPKG_ROOT` must be set wherever the workspace is
+configured. The manifest `vcpkg.json` lists no dependency yet.
 
 When to use vcpkg rather than installed packages or git submodules:
 [THIRD_PARTY.md](THIRD_PARTY.md), *Choosing a source*.
@@ -13,19 +13,27 @@ Every statement marked *(tested)* was verified on a copy of this workspace
 with vcpkg 2026-11-30 and fmt 12.0.0 as the dependency
 ([TOOLSET.md](TOOLSET.md#build-tools)).
 
-## Enabling
+## Setup on a new machine
 
 ```sh
 git clone --filter=blob:none https://github.com/microsoft/vcpkg.git ~/vcpkg
 ~/vcpkg/bootstrap-vcpkg.sh -disableMetrics
 export VCPKG_ROOT=~/vcpkg PATH=~/vcpkg:$PATH
-
-vcpkg new --application   # in the workspace root
 ```
 
-`vcpkg new --application` writes an empty `vcpkg.json` and a
-`vcpkg-configuration.json` that pins the vcpkg registry to its current commit.
-Then let the `base` preset in `CMakePresets.json` inherit the `vcpkg` mixin:
+Keep `~/vcpkg` at the tool version of [TOOLSET.md](TOOLSET.md#build-tools):
+`git -C ~/vcpkg pull && ~/vcpkg/bootstrap-vcpkg.sh -disableMetrics`. The
+registry baseline does not depend on this checkout (rule V2).
+
+`-disableMetrics` turns off vcpkg's telemetry, which is on by default; in CI,
+the environment variable `VCPKG_DISABLE_METRICS` does the same
+([vcpkg privacy](https://learn.microsoft.com/vcpkg/about/privacy)).
+
+## How it was enabled
+
+`vcpkg new --application` in the workspace root wrote an empty `vcpkg.json`
+and a `vcpkg-configuration.json` that pins the vcpkg registry to a commit.
+The `base` preset in `CMakePresets.json` then inherits the `vcpkg` preset:
 
 ```json
 {
@@ -36,9 +44,9 @@ Then let the `base` preset in `CMakePresets.json` inherit the `vcpkg` mixin:
 }
 ```
 
-`-disableMetrics` turns off vcpkg's telemetry, which is on by default; in CI,
-the environment variable `VCPKG_DISABLE_METRICS` does the same
-([vcpkg privacy](https://learn.microsoft.com/vcpkg/about/privacy)).
+To turn vcpkg off again, remove that inheritance and the two files, the
+`setup-vcpkg` and `save-vcpkg` steps of `.github/workflows/build.yml` and the
+`vcpkg` entry of `.github/dependabot.yml`.
 
 ## Rules
 
@@ -162,6 +170,11 @@ cmake --build build/libhello-tests && ctest --test-dir build/libhello-tests
 export VCPKG_BINARY_SOURCES="clear;files,$HOME/.cache/vcpkg-ci,readwrite"
 cmake --workflow --preset ci
 ```
+
+In this repository, `.github/actions/setup-vcpkg` does this: it checks out
+vcpkg at the registry baseline of `vcpkg-configuration.json`, so CI uses the
+tool version that baseline pins, and restores the binary cache;
+`.github/actions/save-vcpkg` saves it. Dependabot proposes baseline updates.
 
 **`VCPKG_ROOT` for an IDE** (`CMakeUserPresets.json`, not committed):
 

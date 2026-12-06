@@ -9,6 +9,9 @@
     {
       "name": "base",
       "hidden": true,
+      "inherits": [
+        "vcpkg"
+      ],
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "installDir": "${sourceDir}/build/${presetName}-install",
@@ -20,7 +23,7 @@
     {
       "name": "vcpkg",
       "hidden": true,
-      "description": "Optional mixin: vcpkg toolchain in manifest mode. Off until base inherits it; see VCPKG.md.",
+      "description": "vcpkg toolchain in manifest mode, inherited by base. Needs VCPKG_ROOT; see VCPKG.md.",
       "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
     },
     {

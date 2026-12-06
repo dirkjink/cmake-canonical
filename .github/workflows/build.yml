@@ -7,7 +7,8 @@
 # and "tidy", the standalone build against an installation, the formatting
 # check and codespell. A further job checks that the build is reproducible.
 # The job "Build" summarizes all of them and is the required status check
-# for "main".
+# for "main". Every job that configures gets vcpkg at the registry baseline
+# (.github/actions/setup-vcpkg, VCPKG.md).
 #
 # All actions are pinned to commit SHAs, not mutable tags: a moved tag would
 # otherwise run foreign code with this workflow's token. Dependabot keeps the
@@ -59,8 +60,18 @@ jobs:
         if: matrix.compiler.packages
         run: command -v "$CXX" && command -v "clang-scan-deps-${CC#clang-}" || .github/scripts/apt-install.sh $PACKAGES
 
+      - name: Set up vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: ${{ matrix.compiler.name }}
+
       - name: Configure, build and test
         run: cmake --workflow --preset ci
+
+      # vcpkg's new packages for later runs, also when the step failed
+      - name: Keep the vcpkg packages
+        if: always()
+        uses: ./.github/actions/save-vcpkg
 
   # The remaining presets of README, *Usage*, with the default compiler of
   # TOOLSET.md (GCC 13). "tidy" needs CMake 3.30 or newer (TOOLSET.md); the
@@ -90,6 +101,11 @@ jobs:
           .github/scripts/apt-install.sh clang-tidy-20
           clang-tidy-20 --version
 
+      - name: Set up vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: ${{ matrix.preset }}-gcc-13
+
       - name: Configure, build and test
         env:
           PRESET: ${{ matrix.preset }}
@@ -106,9 +122,16 @@ jobs:
               ctest --preset "$PRESET" ;;
           esac
 
+      # vcpkg's new packages for later runs, also when the step failed
+      - name: Keep the vcpkg packages
+        if: always()
+        uses: ./.github/actions/save-vcpkg
+
   # Each package on its own, then its functional tests against the
   # installation (README, *Usage*). Only this build catches a package that
-  # includes a sibling's private headers (README, *Conventions*).
+  # includes a sibling's private headers (README, *Conventions*). Without the
+  # presets, the vcpkg toolchain and the workspace manifest are passed
+  # explicitly (VCPKG.md, rule V1 and *Recipes*).
   standalone:
     name: Standalone against an installation (gcc-13)
     runs-on: ubuntu-24.04
@@ -116,28 +139,34 @@ jobs:
     env:
       CC: gcc-13
       CXX: g++-13
+      VCPKG_ARGS: --toolchain ${{ github.workspace }}/vcpkg/scripts/buildsystems/vcpkg.cmake -DVCPKG_MANIFEST_DIR=${{ github.workspace }}
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      - name: Set up vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: standalone-gcc-13
+
       - name: Build, test and install libhello
         run: |
-          cmake -S libhello -B build/libhello -G Ninja
+          cmake -S libhello -B build/libhello -G Ninja $VCPKG_ARGS
           cmake --build build/libhello
           ctest --test-dir build/libhello --output-on-failure
           cmake --install build/libhello --prefix "$RUNNER_TEMP/prefix"
 
       - name: Test libhello against the installation
         run: |
-          cmake -S libhello/tests -B build/libhello-tests -G Ninja -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
+          cmake -S libhello/tests -B build/libhello-tests -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
           cmake --build build/libhello-tests
           ctest --test-dir build/libhello-tests --output-on-failure
 
       - name: Build, test and install hello against the installation
         run: |
-          cmake -S hello -B build/hello -G Ninja -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
+          cmake -S hello -B build/hello -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
           cmake --build build/hello
           ctest --test-dir build/hello --output-on-failure
           cmake --install build/hello --prefix "$RUNNER_TEMP/prefix"
@@ -146,6 +175,11 @@ jobs:
         run: |
           cmake -S hello/tests -B build/hello-tests -G Ninja -DCMAKE_PROGRAM_PATH="$RUNNER_TEMP/prefix/bin"
           ctest --test-dir build/hello-tests --output-on-failure
+
+      # vcpkg's new packages for later runs, also when the step failed
+      - name: Keep the vcpkg packages
+        if: always()
+        uses: ./.github/actions/save-vcpkg
 
   # The workspace is built twice from copies of the source at different
   # paths; both builds must give the same bytes. Preset "ci" (Release,
@@ -175,6 +209,11 @@ jobs:
         if: matrix.compiler.packages
         run: command -v "$CXX" && command -v "clang-scan-deps-${CC#clang-}" || .github/scripts/apt-install.sh $PACKAGES
 
+      - name: Set up vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: reproducible-${{ matrix.compiler.name }}
+
       - name: Build twice at different paths and compare
         run: |
           for dir in "$RUNNER_TEMP/a" "$RUNNER_TEMP/b/other/place"; do
@@ -189,6 +228,11 @@ jobs:
               "$RUNNER_TEMP"/b/other/place/build/$file | tee hashes.txt
             test "$(cut -d' ' -f1 hashes.txt | sort -u | wc -l)" -eq 1
           done
+
+      # vcpkg's new packages for later runs, also when the step failed
+      - name: Keep the vcpkg packages
+        if: always()
+        uses: ./.github/actions/save-vcpkg
 
   # Formatting (.clang-format) and spelling (.codespellrc). Reads the sources
   # only, no build needed.

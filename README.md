@@ -11,7 +11,9 @@ workspace/
 ├── CONVENTION.md             # C and C++ coding conventions, with reasons
 ├── TOOLSET.md                # supported and tested tool versions
 ├── THIRD_PARTY.md            # choosing a dependency source; submodule inventory and rules
-├── VCPKG.md                  # optional vcpkg integration (off by default)
+├── VCPKG.md                  # vcpkg integration (enabled): setup, rules, recipes
+├── vcpkg.json                # vcpkg manifest: the workspace's dependencies
+├── vcpkg-configuration.json  # vcpkg registry, pinned to a commit
 ├── .clang-format             # formatting (Google preset + 3 changes), see CONVENTION.md
 ├── .clang-tidy               # naming and language rules, see CONVENTION.md
 ├── .codespellrc              # US English spelling check, see CONVENTION.md
@@ -52,7 +54,7 @@ workspace/
 | Generated headers | Separate file set `generated` with `BASE_DIRS` = binary dir. Base dirs of one file set must not nest, and `build/` lives below the source dir. Build-time generation uses `add_custom_command(OUTPUT …)`: an `add_custom_target` recompiles every includer on every build, and without `BYPRODUCTS` Ninja fails as soon as another rule `DEPENDS` on the file. |
 | Private headers | `PRIVATE` file set: visible while building, never installed. Inside a workspace build they are still reachable from sibling packages; the standalone build against the installation (see Usage) is what catches such includes, so CI should run it. |
 | FetchContent | Declare with `SYSTEM` (dependency headers produce no compiler warnings and no clang-tidy findings in our code) and call `FetchContent_MakeAvailable` inside `block()` with `CMAKE_COMPILE_WARNING_AS_ERROR OFF`, ` -w` appended to `CMAKE_CXX_FLAGS` (dependency sources do not fail `-Werror`) and `CMAKE_CXX_CLANG_TIDY` set to `""` (the `tidy` preset does not analyze dependency sources). All three are needed. |
-| vcpkg (optional) | Off by default. Enabled by `vcpkg new --application` in the workspace root and `"inherits": ["vcpkg"]` in the `base` preset; then every preset needs `VCPKG_ROOT`. One manifest in the root, registry pinned in `vcpkg-configuration.json`, packages unchanged. Rules and recipes: `VCPKG.md`. |
+| vcpkg | Enabled: the `base` preset inherits the `vcpkg` preset, so every preset needs `VCPKG_ROOT` from the environment. One manifest in the root, registry pinned in `vcpkg-configuration.json`, packages unchanged. Setup, rules, recipes and how to turn it off: `VCPKG.md`. |
 | Git submodules | Third-party sources live in `third_party/<name>`, pinned to a release tag, added only by the workspace root with the same `block()` as FetchContent plus `EXCLUDE_FROM_ALL SYSTEM`. Packages use only the export name. Inventory, rules and recipes: `THIRD_PARTY.md`. |
 | Subdirectories | Sources may live in subdirectories (`core/` → `<libhello/core/text.hpp>`, namespace `hello::core`); the package `CMakeLists.txt` lists them. A subdirectory gets its own `CMakeLists.txt` only when it is added conditionally (`posix/` or `generic/`), and that file only calls `target_sources` and `libhello_add_unit_test`. Target, file sets and properties stay in the package root: a file set first created in a subdirectory gets that directory as base dir and installs its headers without the prefix; source properties and directory commands set there do not reach the package target. |
 | Unit tests | `*.test.cpp` next to the code, one executable each, registered with `libhello_add_unit_test()` (name derived from the path, e.g. `libhello.posix.platform.test`). Libraries: run in static builds only (hidden visibility hides internals in shared builds). Programs: link the `OBJECT` library. |
@@ -90,7 +92,7 @@ build/
   `.clangd` therefore points at the single-config `build/dev`.
 - Compiler caches (ccache, sccache) keep their default location outside the
   tree; enable them with `CMAKE_CXX_COMPILER_LAUNCHER` in a user preset.
-- With vcpkg enabled, each preset installs its dependencies into
+- With vcpkg, each preset installs its dependencies into
   `build/<preset>/vcpkg_installed/`; vcpkg's binary and registry caches stay
   in `~/.cache/vcpkg/`. `/vcpkg_installed/` is ignored because a manual
   `vcpkg install` in the workspace root creates it there.
@@ -127,7 +129,7 @@ The workspace is IDE-neutral: `CMakePresets.json`, `.clang-format` and
 
 **vcpkg in any IDE**
 
-- With vcpkg enabled, the IDE needs `VCPKG_ROOT`. If it does not inherit the
+- The IDE needs `VCPKG_ROOT`. If it does not inherit the
   shell environment, set it in a user preset's `environment` (`VCPKG.md`).
 
 **VS Code (CMake Tools)**
@@ -157,7 +159,11 @@ The presets stay at schema version 6 because CI runs workflow presets
 
 ## Usage
 
+Every preset uses the vcpkg toolchain; set `VCPKG_ROOT` first (setup in
+`VCPKG.md`).
+
 ```sh
+export VCPKG_ROOT=~/vcpkg
 cmake --workflow --preset ci                      # static, Release, -Werror, all tests
 cmake --preset tidy && cmake --build --preset tidy   # clang-tidy on every file, findings are errors
 cmake --preset asan && cmake --build --preset asan && ctest --preset asan   # ASan + UBSan
@@ -173,16 +179,17 @@ ctest --preset multi-debug                        # plain ctest needs -C <config
 cmake --install build/multi --config Debug        # install both into build/multi-install
 cmake --install build/multi --config Release
 
-# Package on its own, then its functional tests against the installation
-cmake -S libhello -B build/libhello -G Ninja
+# Package on its own, then its functional tests against the installation;
+# without a preset, pass the vcpkg toolchain and the workspace manifest
+TC=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake
+cmake -S libhello -B build/libhello -G Ninja --toolchain $TC -DVCPKG_MANIFEST_DIR=$PWD
 cmake --build build/libhello && cmake --install build/libhello --prefix /opt/hello
-cmake -S libhello/tests -B build/libhello-tests -DCMAKE_PREFIX_PATH=/opt/hello
+cmake -S libhello/tests -B build/libhello-tests -G Ninja --toolchain $TC \
+      -DVCPKG_MANIFEST_DIR=$PWD -DCMAKE_PREFIX_PATH=/opt/hello
 cmake --build build/libhello-tests && ctest --test-dir build/libhello-tests
 ```
 
-With vcpkg enabled, the standalone package build and its functional tests
-need the vcpkg toolchain and the workspace manifest; the commands are in
-`VCPKG.md`.
+CI runs all of these on every pull request (`.github/workflows/build.yml`).
 
 Supported and tested tool versions (CMake, Ninja, Git, vcpkg, compilers,
 clang-format, clang-tidy, codespell, IDEs, platforms) are listed in
