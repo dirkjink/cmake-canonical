@@ -29,7 +29,7 @@ package version, not only `git --version`. Rules and recipes for submodules:
 | Compiler | Supported | Tested | Notes |
 | --- | --- | --- | --- |
 | GCC | 13, 14 | 13.3.0, 14.2.0 | C++ modules need GCC 14; GCC 13 is rejected |
-| Clang | 18, 20 | 18.1.3, 20.1.2 | CMake supports modules from Clang 16; only 18 and 20 are tested |
+| Clang | 18, 20 | 18.1.3, 20.1.2 | CMake supports modules from Clang 16; only 18 and 20 are tested. Needs `clang-scan-deps` (Ubuntu: `clang-tools-<N>`): CMake scans C++20 sources for modules (CMP0155) |
 | MSVC | not supported | – | Presets use GCC/Clang flags; see README, *IDE notes* |
 
 ## Code quality tools

@@ -1,0 +1,244 @@
+# Copyright (c) 2026 dirkjink
+# Distributed under the terms of the MIT License.
+# SPDX-License-Identifier: MIT
+
+# Runs every check of README, *Usage*: the workflow presets "ci" (on every
+# supported compiler, TOOLSET.md) and "multi", the presets "shared", "asan"
+# and "tidy", the standalone build against an installation, the formatting
+# check and codespell. A further job checks that the build is reproducible.
+# The job "Build" summarizes all of them and is the required status check
+# for "main".
+#
+# All actions are pinned to commit SHAs, not mutable tags: a moved tag would
+# otherwise run foreign code with this workflow's token. Dependabot keeps the
+# pins current.
+
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  linux:
+    name: Linux (${{ matrix.compiler.name }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler:
+          - { name: gcc-13, cc: gcc-13, cxx: g++-13 }
+          - { name: gcc-14, cc: gcc-14, cxx: g++-14 }
+          - { name: clang-18, cc: clang-18, cxx: clang++-18, packages: clang-18 clang-tools-18 }
+          - { name: clang-20, cc: clang-20, cxx: clang++-20, packages: clang-20 clang-tools-20 }
+    env:
+      CC: ${{ matrix.compiler.cc }}
+      CXX: ${{ matrix.compiler.cxx }}
+      PACKAGES: ${{ matrix.compiler.packages }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The runner image ships Clang 16 to 18 only; 20 comes from the Ubuntu
+      # archive. With C++20, CMake scans the sources for modules (CMP0155);
+      # with Clang that needs clang-scan-deps from clang-tools-<N>, which
+      # --no-install-recommends leaves out. GCC needs nothing extra.
+      - name: Install the compiler
+        if: matrix.compiler.packages
+        run: command -v "$CXX" && command -v "clang-scan-deps-${CC#clang-}" || .github/scripts/apt-install.sh $PACKAGES
+
+      - name: Configure, build and test
+        run: cmake --workflow --preset ci
+
+  # The remaining presets of README, *Usage*, with the default compiler of
+  # TOOLSET.md (GCC 13). "tidy" needs CMake 3.30 or newer (TOOLSET.md); the
+  # runner image's CMake is printed first.
+  presets:
+    name: Preset ${{ matrix.preset }} (gcc-13)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [multi, shared, asan, tidy]
+    env:
+      CC: gcc-13
+      CXX: g++-13
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # clang-tidy 20 from the Ubuntu archive, as tested in TOOLSET.md; the
+      # preset calls the unversioned name, which the image may not provide.
+      - name: Install clang-tidy
+        if: matrix.preset == 'tidy'
+        run: |
+          .github/scripts/apt-install.sh clang-tidy-20
+          clang-tidy-20 --version
+
+      - name: Configure, build and test
+        env:
+          PRESET: ${{ matrix.preset }}
+        run: |
+          cmake --version
+          case "$PRESET" in
+            multi) cmake --workflow --preset multi ;;
+            tidy)
+              cmake --preset tidy -DCMAKE_CXX_CLANG_TIDY=clang-tidy-20
+              cmake --build --preset tidy ;;
+            *)
+              cmake --preset "$PRESET"
+              cmake --build --preset "$PRESET"
+              ctest --preset "$PRESET" ;;
+          esac
+
+  # Each package on its own, then its functional tests against the
+  # installation (README, *Usage*). Only this build catches a package that
+  # includes a sibling's private headers (README, *Conventions*).
+  standalone:
+    name: Standalone against an installation (gcc-13)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CC: gcc-13
+      CXX: g++-13
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build, test and install libhello
+        run: |
+          cmake -S libhello -B build/libhello -G Ninja
+          cmake --build build/libhello
+          ctest --test-dir build/libhello --output-on-failure
+          cmake --install build/libhello --prefix "$RUNNER_TEMP/prefix"
+
+      - name: Test libhello against the installation
+        run: |
+          cmake -S libhello/tests -B build/libhello-tests -G Ninja -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
+          cmake --build build/libhello-tests
+          ctest --test-dir build/libhello-tests --output-on-failure
+
+      - name: Build, test and install hello against the installation
+        run: |
+          cmake -S hello -B build/hello -G Ninja -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
+          cmake --build build/hello
+          ctest --test-dir build/hello --output-on-failure
+          cmake --install build/hello --prefix "$RUNNER_TEMP/prefix"
+
+      - name: Test the installed hello
+        run: |
+          cmake -S hello/tests -B build/hello-tests -G Ninja -DCMAKE_PROGRAM_PATH="$RUNNER_TEMP/prefix/bin"
+          ctest --test-dir build/hello-tests --output-on-failure
+
+  # The workspace is built twice from copies of the source at different
+  # paths; both builds must give the same bytes. Preset "ci" (Release,
+  # without debug information): debug information would record the source
+  # and build paths, which nothing in the presets maps away yet.
+  reproducible:
+    name: Reproducible (${{ matrix.compiler.name }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler:
+          - { name: gcc-13, cc: gcc-13, cxx: g++-13 }
+          - { name: clang-20, cc: clang-20, cxx: clang++-20, packages: clang-20 clang-tools-20 }
+    env:
+      CC: ${{ matrix.compiler.cc }}
+      CXX: ${{ matrix.compiler.cxx }}
+      PACKAGES: ${{ matrix.compiler.packages }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the compiler
+        if: matrix.compiler.packages
+        run: command -v "$CXX" && command -v "clang-scan-deps-${CC#clang-}" || .github/scripts/apt-install.sh $PACKAGES
+
+      - name: Build twice at different paths and compare
+        run: |
+          for dir in "$RUNNER_TEMP/a" "$RUNNER_TEMP/b/other/place"; do
+            mkdir -p "$dir/src"
+            git archive HEAD | tar -x -C "$dir/src"
+            (cd "$dir/src" \
+              && cmake --preset ci -B "$dir/build" -DBUILD_TESTING=OFF \
+              && cmake --build "$dir/build")
+          done
+          for file in libhello/libhello.a hello/hello; do
+            sha256sum "$RUNNER_TEMP"/a/build/$file \
+              "$RUNNER_TEMP"/b/other/place/build/$file | tee hashes.txt
+            test "$(cut -d' ' -f1 hashes.txt | sort -u | wc -l)" -eq 1
+          done
+
+  # Formatting (.clang-format) and spelling (.codespellrc). Reads the sources
+  # only, no build needed.
+  style:
+    name: Format and spelling
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # clang-format 20 from the Ubuntu archive; every version from 15 on
+      # gives the same output (TOOLSET.md).
+      - name: Install clang-format
+        run: .github/scripts/apt-install.sh clang-format-20
+
+      - name: Check the formatting
+        run: |
+          clang-format-20 --version
+          git ls-files -z '*.hpp' '*.cpp' | xargs -0 clang-format-20 --dry-run --Werror
+
+      # In a virtual environment: the runner's Python is externally managed
+      # (PEP 668). Hash-pinned, see .github/requirements.txt.
+      - name: Install codespell
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --require-hashes -r .github/requirements.txt
+
+      - name: Check the spelling
+        run: |
+          "$RUNNER_TEMP/venv/bin/codespell" --version
+          "$RUNNER_TEMP/venv/bin/codespell"
+
+  build:
+    name: Build
+    if: always()
+    needs: [linux, presets, standalone, reproducible, style]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check results
+        env:
+          LINUX: ${{ needs.linux.result }}
+          PRESETS: ${{ needs.presets.result }}
+          STANDALONE: ${{ needs.standalone.result }}
+          REPRODUCIBLE: ${{ needs.reproducible.result }}
+          STYLE: ${{ needs.style.result }}
+        run: |
+          echo "linux: $LINUX, presets: $PRESETS, standalone: $STANDALONE, reproducible: $REPRODUCIBLE, style: $STYLE"
+          test "$LINUX" = success && test "$PRESETS" = success && test "$STANDALONE" = success \
+            && test "$REPRODUCIBLE" = success && test "$STYLE" = success
