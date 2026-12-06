@@ -18,8 +18,6 @@
 # to the presets, building into cmake-build-debug/ in the source tree.
 /cmake-build-*/
 
-# MkDocs output of "mkdocs build" (mkdocs.yml).
+# Docs site output of "zensical build" and "mkdocs build" (mkdocs.yml);
+# Zensical's cache goes to /.cache/ above.
 /site/
-
-# Python bytecode, written when MkDocs loads .github/scripts/mkdocs_links.py.
-__pycache__/

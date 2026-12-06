@@ -2,8 +2,9 @@
 # Distributed under the terms of the MIT License.
 # SPDX-License-Identifier: MIT
 
-# Builds the docs site from docs/ (mkdocs.yml) and publishes it to GitHub
-# Pages.
+# Builds the docs site from docs/ (mkdocs.yml) with Zensical and publishes
+# it to GitHub Pages. MkDocs Material builds the same mkdocs.yml as a check
+# until its end of life (2027-05-05); its site is not published.
 #
 # Pull requests build the site without deploying it, so a change that breaks
 # the docs (a failing --strict build, a broken link) shows up before the
@@ -18,8 +19,8 @@ on:
       - docs/**
       - mkdocs.yml
       - .github/workflows/docs.yml
-      - .github/scripts/mkdocs_links.py
       - .github/docs-requirements.txt
+      - .github/mkdocs-requirements.txt
   pull_request:
     paths: *paths
   workflow_dispatch:
@@ -51,15 +52,19 @@ jobs:
       # compromised or yanked release cannot silently enter the docs build.
       # How to regenerate it: see the file's header. Dependabot keeps the pins
       # current (pip ecosystem, /.github).
-      - name: Install MkDocs Material
+      - name: Install Zensical
         run: pip install --require-hashes -r .github/docs-requirements.txt
 
+      # --strict fails on every warning, a link to a missing page included.
+      # --clean: no cache carried over; Zensical does not recommend caching
+      # on CI yet.
       - name: Build site
-        run: mkdocs build --strict
+        run: |
+          zensical --version
+          zensical build --clean --strict
 
-      # --strict does not fail when a nav entry points at an excluded file -
-      # MkDocs only logs an INFO line and drops the page. The pages are
-      # asserted by path.
+      # A page left out of the build (a nav entry pointing at an excluded
+      # file) is not a warning. The pages are asserted by path.
       - name: Assert the pages made it into the site
         run: |
           for page in TOOLSET THIRD_PARTY VCPKG; do
@@ -70,6 +75,39 @@ jobs:
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site
+
+  # The same mkdocs.yml through MkDocs Material, so the configuration stays
+  # usable with both until MkDocs' end of life (2027-05-05). Then this job
+  # and .github/mkdocs-requirements.txt go.
+  mkdocs:
+    name: Build site (MkDocs)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install MkDocs Material
+        run: pip install --require-hashes -r .github/mkdocs-requirements.txt
+
+      # NO_MKDOCS_2_WARNING: silences MkDocs Material's end-of-life notice,
+      # which this workflow already acts on (Zensical publishes the site).
+      - name: Build site
+        env:
+          NO_MKDOCS_2_WARNING: "1"
+        run: |
+          mkdocs --version
+          mkdocs build --strict
+          for page in TOOLSET THIRD_PARTY VCPKG; do
+            test -f "site/$page/index.html" || { echo "::error::missing page: $page"; exit 1; }
+          done
 
   deploy:
     name: Deploy

@@ -12,4 +12,4 @@ that build, test and install on their own or together.
 
 Layout, conventions and usage:
 [README](https://github.com/dirkjink/cmake-canonical#readme);
-coding conventions: [CONVENTION.md](../CONVENTION.md).
+coding conventions: [CONVENTION.md](https://github.com/dirkjink/cmake-canonical/blob/main/CONVENTION.md).

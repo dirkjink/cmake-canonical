@@ -14,7 +14,7 @@ workspace/
 │   ├── TOOLSET.md            # supported and tested tool versions
 │   ├── THIRD_PARTY.md        # choosing a dependency source; submodule inventory and rules
 │   └── VCPKG.md              # vcpkg integration (enabled): setup, rules, recipes
-├── mkdocs.yml                # docs site: MkDocs Material, built by .github/workflows/docs.yml
+├── mkdocs.yml                # docs site: Zensical (MkDocs Material as a check), .github/workflows/docs.yml
 ├── vcpkg.json                # vcpkg manifest: the workspace's dependencies
 ├── vcpkg-configuration.json  # vcpkg registry, pinned to a commit
 ├── .clang-format             # formatting (Google preset + 3 changes), see CONVENTION.md

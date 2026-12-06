@@ -1,3 +1,8 @@
+# Built by Zensical (.github/workflows/docs.yml), which reads this file as is.
+# MkDocs Material builds it as well, as a check until its end of life
+# (2027-05-05): use only settings both understand. Zensical ignores MkDocs
+# hooks and plugins it does not reimplement, without an error. Links that
+# leave docs/ are therefore written as GitHub URLs in the documents.
 site_name: cmake-canonical
 site_description: CMake workspace layout based on P1204R0 (Canonical Project Structure)
 site_url: https://dirkjink.github.io/cmake-canonical/
@@ -27,12 +32,6 @@ theme:
     - navigation.sections
     - navigation.top
     - content.code.copy
-
-# The documents in docs/ link as they read on GitHub (../CONVENTION.md); the
-# hook points links that leave docs/ at their GitHub URLs while the site is
-# built.
-hooks:
-  - .github/scripts/mkdocs_links.py
 
 markdown_extensions:
   - tables

@@ -25,9 +25,10 @@ updates:
     schedule:
       interval: weekly
   # The hash-pinned Python tools: codespell for the build workflow
-  # (.github/requirements.txt) and MkDocs Material for the docs workflow
-  # (.github/docs-requirements.txt). Pinning keeps a compromised release out,
-  # Dependabot keeps the pins from going stale.
+  # (.github/requirements.txt), Zensical and MkDocs Material for the docs
+  # workflow (.github/docs-requirements.txt, .github/mkdocs-requirements.txt).
+  # Pinning keeps a compromised release out, Dependabot keeps the pins from
+  # going stale.
   - package-ecosystem: pip
     directory: /.github
     schedule:
