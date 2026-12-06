@@ -1,68 +1,19 @@
-# Prerequisites
-*.d
+# Everything transient lives below build/: one directory per preset
+# (binaryDir) plus its install staging area (installDir).
+/build/
 
-# Compiled Object files
-*.slo
-*.lo
-*.o
-*.obj
+# Local, per-developer presets (may include CMakePresets.json).
+/CMakeUserPresets.json
 
-# Precompiled Headers
-*.gch
-*.pch
+# Created by a manual "vcpkg install" in the workspace root; the presets
+# install into build/<preset>/vcpkg_installed/ instead (VCPKG.md).
+/vcpkg_installed/
 
-# Linker files
-*.ilk
+# Tool caches that insist on living in the source tree.
+/.cache/
+/.idea/
+/.vs/
 
-# Debugger Files
-*.pdb
-
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
-*.so.*
-
-# Fortran module files
-*.mod
-*.smod
-
-# Compiled Static libraries
-*.lai
-*.la
-*.a
-*.lib
-
-# Executables
-*.exe
-*.out
-*.app
-
-# Build directories
-[Bb]uild/
-[Bb]uild-*/
-cmake-build-*/
-
-# CMake generated files
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-Makefile
-install_manifest.txt
-compile_commands.json
-
-# Temporary files
-*.tmp
-*.log
-*.bak
-*.swp
-
-# vcpkg
-vcpkg_installed/
-
-# debug information files
-*.dwo
-
-# test output & cache
-Testing/
-.cache/
+# Build trees of IDE default profiles: CLion may add a "Debug" profile next
+# to the presets, building into cmake-build-debug/ in the source tree.
+/cmake-build-*/

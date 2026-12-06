@@ -1,0 +1,9 @@
+#pragma once
+
+// Version macros stay macros on purpose: consumers test them with #if.
+// NOLINTBEGIN(cppcoreguidelines-macro-usage,cppcoreguidelines-macro-to-enum,modernize-macro-to-enum)
+#define LIBHELLO_VERSION_MAJOR @PROJECT_VERSION_MAJOR@
+#define LIBHELLO_VERSION_MINOR @PROJECT_VERSION_MINOR@
+#define LIBHELLO_VERSION_PATCH @PROJECT_VERSION_PATCH@
+#define LIBHELLO_VERSION_STR "@PROJECT_VERSION@"
+// NOLINTEND(cppcoreguidelines-macro-usage,cppcoreguidelines-macro-to-enum,modernize-macro-to-enum)
