@@ -15,36 +15,39 @@ composes them.
 ```
 workspace/
 ├── CMakeLists.txt            # optional superbuild: add_subdirectory per package
-├── CMakePresets.json         # build policy: warnings, -Werror, static/shared, tidy, asan, docs
+├── CMakePresets.json         # build policy: warnings, -Werror, static/shared, tidy, asan, docs, fuzz
 ├── CONVENTION.md             # C and C++ coding conventions, with reasons
 ├── SECURITY.md               # how to report a vulnerability; security measures in place
 ├── docs/                     # project documents, published to GitHub Pages (mkdocs.yml)
 │   ├── index.md              # start page of the site (tests/, project/: generated, not checked in)
 │   ├── TOOLSET.md            # supported and tested tool versions
 │   ├── THIRD_PARTY.md        # choosing a dependency source; submodule inventory and rules
-│   └── VCPKG.md              # vcpkg integration (enabled): setup, rules, recipes
+│   ├── VCPKG.md              # vcpkg integration (enabled): setup, rules, recipes, SBOM and scan
+│   └── RELEASE.md            # releases: source archive, SBOM, SLSA provenance
 ├── mkdocs.yml                # docs site: Zensical (MkDocs Material as a check), .github/workflows/docs.yml
 ├── vcpkg.json                # vcpkg manifest: the workspace's dependencies
 ├── vcpkg-configuration.json  # vcpkg registry, pinned to a commit
+├── osv-scanner.toml          # exceptions of the dependency scan, with reason and expiry date
 ├── .clang-format             # formatting (Google preset + 3 changes), see CONVENTION.md
 ├── .clang-tidy               # naming and language rules, see CONVENTION.md
 ├── .codespellrc              # US English spelling check, see CONVENTION.md
 ├── .editorconfig             # editor settings: UTF-8, LF, indentation as .clang-format
 ├── .gitattributes            # LF in every checkout
-├── .github/                  # CI workflows (Build, Docs, CodeQL, Scorecard), Dependabot, issue forms,
-│                             # scripts that generate the docs site's pages
+├── .github/                  # CI workflows (Build, Docs, CodeQL, Scorecard, Release, Fuzz), Dependabot,
+│                             # issue forms, scripts for the docs site, the SBOM and the scan
 ├── libhello/                 # library package
 │   ├── CMakeLists.txt
 │   ├── cmake/libhello-config.cmake.in
 │   ├── cmake/libhello-api-docs.cmake   # API reference with Doxygen (LIBHELLO_BUILD_API_DOCS)
 │   ├── docs/libhello.dox     # main page and namespaces of the API reference
+│   ├── fuzz/                 # regression_main.cpp (replays the corpus), corpus/<target>/
 │   ├── libhello/             # sources + headers side by side
 │   │   ├── hello.hpp         # #include <libhello/hello.hpp>
 │   │   ├── hello.cpp
 │   │   ├── hello.test.cpp    # unit test, own executable
 │   │   ├── version.hpp.in    # generated into the binary dir, same prefix
 │   │   ├── core/             # sub-namespace hello::core, listed in the package CMakeLists.txt
-│   │   │   └── text.hpp/.cpp, text.test.cpp   # #include <libhello/core/text.hpp>
+│   │   │   └── text.hpp/.cpp, text.test.cpp, text.fuzz.cpp   # #include <libhello/core/text.hpp>
 │   │   ├── details/          # public-facing implementation details
 │   │   ├── private/          # never installed (PRIVATE file set): platform.hpp
 │   │   ├── posix/            # added conditionally -> own CMakeLists.txt
@@ -192,9 +195,13 @@ cmake --preset shared && cmake --build --preset shared && ctest --preset shared
 cmake --workflow --preset docs                    # coverage build, JUnit report, API reference (Doxygen)
 python3 .github/scripts/generate-test-catalog.py --check   # every test has a rationale block
 
+# Fuzzing (Clang only): libFuzzer + ASan + UBSan; every test run replays the corpus anyway
+CXX=clang++-20 cmake --preset fuzz && cmake --build --preset fuzz
+build/fuzz/libhello/libhello.core.text.fuzz -max_total_time=60 /tmp/corpus libhello/fuzz/corpus/libhello.core.text.fuzz
+
 # Docs site locally, after the docs workflow preset; in a venv with
 # pip install --require-hashes -r .github/docs-requirements.txt
-gcovr --root . --filter 'libhello/libhello/' --filter 'hello/hello/' --exclude '.*\.test\.cpp$' \
+gcovr --root . --filter 'libhello/libhello/' --filter 'hello/hello/' --exclude '.*\.test\.cpp$' --exclude '.*\.fuzz\.cpp$' \
       --gcov-executable gcov-13 --html-details build/docs/coverage/index.html build/docs
 python3 .github/scripts/generate-test-catalog.py && python3 .github/scripts/generate-doc-pages.py
 zensical serve                                    # http://localhost:8000, links to coverage/API go to Pages

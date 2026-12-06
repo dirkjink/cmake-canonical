@@ -7,3 +7,6 @@
 # Windows batch files need CRLF to run.
 *.bat text eol=crlf
 *.cmd text eol=crlf
+
+# Fuzz corpus files are inputs, exact to the byte: no line-ending conversion.
+**/fuzz/corpus/** binary

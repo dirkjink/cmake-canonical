@@ -26,8 +26,13 @@ time for a fix before you disclose the vulnerability.
   (`.github/workflows/codeql.yml`) analyzes the C++ code and the workflow
   definitions on every change and weekly. Results are listed under
   Security → Code scanning.
-- **Dependencies stay current.** Dependabot proposes updates of the vcpkg
-  registry baseline, the SHA-pinned actions and the hash-pinned Python tools
+- **Dependencies are checked continuously.** The Build workflow generates an
+  SBOM (SPDX 2.3) of the workspace and its shipped vcpkg dependencies and
+  fails when one of them is affected by an advisory known to
+  [OSV](https://osv.dev/), on every change and weekly. The SBOM is attached
+  to every run as an artifact (`docs/VCPKG.md`, "SBOM and vulnerability
+  scan"). Dependabot proposes updates of the vcpkg registry baseline, the
+  SHA-pinned actions and the hash-pinned Python tools
   (`.github/dependabot.yml`).
 - **The build is reproducible.** The same commit with the same compiler gives
   byte-identical artifacts, wherever the source is checked out. The Build
@@ -38,3 +43,15 @@ time for a fix before you disclose the vulnerability.
   and score low for a single maintainer. Deductions accepted on purpose are
   explained where the decision is made, see the comment on `repo_token` in
   `.github/workflows/scorecard.yml`.
+- **Release assets carry SLSA provenance.** The Release workflow builds the
+  source archive and the SBOM from the release tag, attaches them to the
+  GitHub release and adds an SLSA provenance signed via Sigstore
+  (`*.intoto.jsonl`), verifiable with
+  [slsa-verifier](https://github.com/slsa-framework/slsa-verifier). The
+  source archive is reproducible, so the provenance holds for every rebuilt
+  copy (`docs/RELEASE.md`).
+- **Code that processes outside data is fuzzed.** Such code gets a libFuzzer
+  target with its invariants (`CONVENTION.md`, section 9). The Fuzz workflow
+  explores every target nightly with AddressSanitizer and
+  UndefinedBehaviorSanitizer; every test run replays the checked-in
+  findings.

@@ -29,3 +29,10 @@ indent_size = 2
 [*.py]
 indent_style = space
 indent_size = 4
+
+# Fuzz corpus files are inputs, exact to the byte (CONVENTION.md, section 9).
+[**/fuzz/corpus/**]
+charset = unset
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset

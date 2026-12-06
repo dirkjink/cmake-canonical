@@ -11,7 +11,8 @@ conventions included.
 | [Conventions](project/CONVENTION.md) | C and C++ coding conventions, with reasons |
 | [Toolset](TOOLSET.md) | supported and tested versions of CMake, compilers and code quality tools |
 | [Third-party code](THIRD_PARTY.md) | choosing a dependency source; git submodules: inventory, rules, recipes |
-| [vcpkg](VCPKG.md) | the vcpkg integration: setup, rules, recipes |
+| [vcpkg](VCPKG.md) | the vcpkg integration: setup, rules, recipes; SBOM and vulnerability scan |
+| [Releases](RELEASE.md) | how to make a release; reproducible source archive, SBOM and SLSA provenance |
 | [Security policy](project/SECURITY.md) | how to report a vulnerability; security measures in place |
 | [Test evidence](tests/test-evidence.md) | every test of the latest run on `main`, with its rationale |
 | [Coverage report](https://dirkjink.github.io/cmake-canonical/coverage/) | line and branch coverage of the packages' code |

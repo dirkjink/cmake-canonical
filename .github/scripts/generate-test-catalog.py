@@ -17,6 +17,9 @@ Where a test's rationale block lives:
   driver): at the top of main() in its source. The source is found through
   the build: CTest names the executable a test runs, compile_commands.json
   the sources compiled into it.
+- a fuzz target (a *.fuzz.cpp next to the code): at the top of
+  LLVMFuzzerTestOneInput(), found the same way; its regression test replays
+  the corpus.
 - a GoogleTest test: at the top of the TEST(Suite, Name) body, matched by
   "Suite.Name".
 - a test that runs a program with arguments (add_test in CMake, no test
@@ -37,7 +40,8 @@ Usage: python3 .github/scripts/generate-test-catalog.py [build_dir] [output_md]
 block that breaks the shape: a missing label, the labels out of order, a
 label of its own, or no bare `//` line between the block and a following
 Given/When/Then stage line. It also fails on a test source (*.test.cpp, a
-main() below a package's tests/ directory, a TEST() body) without a block.
+main() below a package's tests/ directory, a TEST() body, a fuzz target's
+LLVMFuzzerTestOneInput()) without a block.
 The Build workflow runs it on every pull request; the page generation
 applies the same checks.
 """
@@ -65,6 +69,7 @@ EXCLUDED_DIRS = ("third_party/",)
 # GoogleTest's test definitions; the body starts after the first "{".
 TEST_RE = re.compile(r"^\s*(?:TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\(\s*(\w+)\s*,\s*(\w+)\s*\)")
 MAIN_RE = re.compile(r"^\s*int\s+main\s*\(")
+FUZZ_RE = re.compile(r'^\s*extern\s+"C"\s+int\s+LLVMFuzzerTestOneInput\s*\(')
 ADD_TEST_RE = re.compile(r"^\s*add_test\(\s*NAME\s+([^\s$)]+)")
 # CTest names a GoogleTest test like GoogleTest does: "Suite.Name", with an
 # instance prefix and a parameter suffix for parameterized and typed tests
@@ -87,8 +92,9 @@ LABEL_LINE_RE = re.compile(r"^[A-Z][A-Za-z' ]{2,40}:(\s|$)")
 
 
 def tracked_files(*patterns: str) -> list[Path]:
-    out = subprocess.run(["git", "ls-files", "--", *patterns], check=True,
-                         capture_output=True, text=True).stdout.split()
+    """The repository's files, new ones not yet committed included."""
+    out = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard",
+                          "--", *patterns], check=True, capture_output=True, text=True).stdout.split()
     return [Path(p) for p in out if not p.startswith(EXCLUDED_DIRS)]
 
 
@@ -151,6 +157,11 @@ def is_test_source(source: Path) -> bool:
     return source.name.endswith(".test.cpp") or "tests" in source.parts[:-1]
 
 
+def is_fuzz_target(source: Path) -> bool:
+    """A fuzz target: *.fuzz.cpp next to the code."""
+    return source.name.endswith(".fuzz.cpp")
+
+
 def extract_rationales():
     """Collect every rationale block.
 
@@ -165,9 +176,13 @@ def extract_rationales():
         lines = source.read_text(encoding="utf-8").splitlines()
         for i, line in enumerate(lines):
             test = TEST_RE.match(line)
-            if not test and not (MAIN_RE.match(line) and is_test_source(source)):
+            fuzz = FUZZ_RE.match(line) and is_fuzz_target(source)
+            if not test and not fuzz and not (MAIN_RE.match(line) and is_test_source(source)):
                 continue
-            name = f"{test.group(1)}.{test.group(2)}" if test else "main()"
+            if test:
+                name = f"{test.group(1)}.{test.group(2)}"
+            else:
+                name = "LLVMFuzzerTestOneInput()" if fuzz else "main()"
             where = f"{source}:{i + 1}: {name}"
             parsed = parse_block(*body_comment(lines, i), where, problems)
             if not parsed:

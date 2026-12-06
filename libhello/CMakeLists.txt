@@ -20,6 +20,10 @@ if(PROJECT_IS_TOP_LEVEL)
 endif()
 option(LIBHELLO_BUILD_TESTS "Build libhello unit and functional tests" ${PROJECT_IS_TOP_LEVEL})
 option(LIBHELLO_BUILD_API_DOCS "Add the target libhello_api_docs (requires Doxygen)" OFF)
+option(LIBHELLO_FUZZING "Build the fuzz targets as libFuzzer executables (Clang)" OFF)
+if(LIBHELLO_FUZZING AND NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  message(FATAL_ERROR "LIBHELLO_FUZZING requires Clang (libFuzzer); use the preset fuzz with CXX=clang++")
+endif()
 
 include(GenerateExportHeader)
 include(GNUInstallDirs)
@@ -111,6 +115,34 @@ endfunction()
 libhello_add_unit_test(libhello/hello.test.cpp)
 libhello_add_unit_test(libhello/core/text.test.cpp)
 libhello_add_unit_test(libhello/details/format.test.cpp)
+
+# --- Fuzz targets -------------------------------------------------------------------
+# A fuzz target (*.fuzz.cpp next to the code, like a unit test) defines
+# libFuzzer's entry point LLVMFuzzerTestOneInput and checks the invariants
+# of the code under test (CONVENTION.md, section 9). It is built one of two
+# ways:
+# - regression, in every test run and with any compiler: linked with
+#   fuzz/regression_main.cpp, it replays the empty input and its corpus
+#   fuzz/corpus/<target>/ (static configurations only, as unit tests);
+# - with LIBHELLO_FUZZING (Clang, preset "fuzz"): a libFuzzer executable,
+#   run by the nightly Fuzz workflow.
+# libhello/core/text.fuzz.cpp -> target libhello.core.text.fuzz
+function(libhello_add_fuzz_target source)
+  file(RELATIVE_PATH name ${PROJECT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/${source})
+  string(REGEX REPLACE "\\.cpp$" "" name "${name}")
+  string(REPLACE "/" "." name "${name}")
+  if(LIBHELLO_FUZZING)
+    add_executable(${name} ${source})
+    target_link_libraries(${name} PRIVATE libhello)
+    target_link_options(${name} PRIVATE -fsanitize=fuzzer)
+  elseif(libhello_unit_tests)
+    add_executable(${name} ${source} ${PROJECT_SOURCE_DIR}/fuzz/regression_main.cpp)
+    target_link_libraries(${name} PRIVATE libhello)
+    add_test(NAME ${name} COMMAND ${name} ${PROJECT_SOURCE_DIR}/fuzz/corpus/${name})
+  endif()
+endfunction()
+
+libhello_add_fuzz_target(libhello/core/text.fuzz.cpp)
 
 # --- Platform-specific implementation ---------------------------------------------
 # The one place where a subdirectory gets its own CMakeLists.txt: it is added
