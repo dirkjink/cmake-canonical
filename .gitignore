@@ -20,3 +20,6 @@
 
 # MkDocs output of "mkdocs build" (mkdocs.yml).
 /site/
+
+# Python bytecode, written when MkDocs loads .github/scripts/mkdocs_links.py.
+__pycache__/
