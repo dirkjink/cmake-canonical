@@ -39,11 +39,12 @@ jobs:
         compiler:
           - { name: gcc-13, cc: gcc-13, cxx: g++-13 }
           - { name: gcc-14, cc: gcc-14, cxx: g++-14 }
-          - { name: clang-18, cc: clang-18, cxx: clang++-18 }
-          - { name: clang-20, cc: clang-20, cxx: clang++-20 }
+          - { name: clang-18, cc: clang-18, cxx: clang++-18, packages: clang-18 clang-tools-18 }
+          - { name: clang-20, cc: clang-20, cxx: clang++-20, packages: clang-20 clang-tools-20 }
     env:
       CC: ${{ matrix.compiler.cc }}
       CXX: ${{ matrix.compiler.cxx }}
+      PACKAGES: ${{ matrix.compiler.packages }}
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,9 +52,12 @@ jobs:
           persist-credentials: false
 
       # The runner image ships Clang 16 to 18 only; 20 comes from the Ubuntu
-      # archive.
+      # archive. With C++20, CMake scans the sources for modules (CMP0155);
+      # with Clang that needs clang-scan-deps from clang-tools-<N>, which
+      # --no-install-recommends leaves out. GCC needs nothing extra.
       - name: Install the compiler
-        run: command -v "$CXX" || .github/scripts/apt-install.sh "$CC"
+        if: matrix.compiler.packages
+        run: command -v "$CXX" && command -v "clang-scan-deps-${CC#clang-}" || .github/scripts/apt-install.sh $PACKAGES
 
       - name: Configure, build and test
         run: cmake --workflow --preset ci
@@ -156,10 +160,11 @@ jobs:
       matrix:
         compiler:
           - { name: gcc-13, cc: gcc-13, cxx: g++-13 }
-          - { name: clang-20, cc: clang-20, cxx: clang++-20 }
+          - { name: clang-20, cc: clang-20, cxx: clang++-20, packages: clang-20 clang-tools-20 }
     env:
       CC: ${{ matrix.compiler.cc }}
       CXX: ${{ matrix.compiler.cxx }}
+      PACKAGES: ${{ matrix.compiler.packages }}
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -167,7 +172,8 @@ jobs:
           persist-credentials: false
 
       - name: Install the compiler
-        run: command -v "$CXX" || .github/scripts/apt-install.sh "$CC"
+        if: matrix.compiler.packages
+        run: command -v "$CXX" && command -v "clang-scan-deps-${CC#clang-}" || .github/scripts/apt-install.sh $PACKAGES
 
       - name: Build twice at different paths and compare
         run: |
