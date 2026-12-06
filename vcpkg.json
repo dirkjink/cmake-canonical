@@ -1,1 +1,8 @@
-{}
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "cmake-canonical",
+  "version-semver": "0.1.0",
+  "description": "CMake workspace layout based on P1204R0 (Canonical Project Structure), a template for C++ projects",
+  "homepage": "https://github.com/dirkjink/cmake-canonical",
+  "license": "MIT"
+}
