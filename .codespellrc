@@ -2,3 +2,4 @@
 builtin = clear,rare,en-GB_to_en-US
 check-hidden = true
 skip = ./build,./site,./.git,./.cache,./third_party
+ignore-words-list = intoto

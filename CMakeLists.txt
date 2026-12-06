@@ -5,7 +5,10 @@ if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
   message(FATAL_ERROR "In-source builds are not supported. Remove CMakeCache.txt "
                       "and CMakeFiles/, then use a preset: cmake --preset dev")
 endif()
-project(hello-workspace LANGUAGES CXX)
+# The workspace version is the release version: the tag vX.Y.Z must match it
+# (.github/workflows/release.yml, docs/RELEASE.md). The packages keep their
+# own versions in their project() calls.
+project(hello-workspace VERSION 0.1.0 LANGUAGES CXX)
 
 include(CTest)
 

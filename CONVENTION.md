@@ -342,6 +342,28 @@ Layout and CMake rules are in the CMake structure guide; for the code:
   so it cannot drift from the suite.
 - The generated pages (`docs/tests/`, `docs/project/`) are **not** checked in
   and not edited by hand.
+- **Fuzzing:** code that processes data from outside or computes bounds gets a
+  fuzz target: `*.fuzz.cpp` next to the code, like a unit test, registered
+  with `<pkg>_add_fuzz_target()`. It defines libFuzzer's entry point
+  `LLVMFuzzerTestOneInput`, checks the invariants of the code under test,
+  calls `std::abort()` when one breaks, and carries the same rationale block
+  as a test. A target runs two ways:
+  - **regression, in every test run** and with every compiler, as the test
+    `<pkg>.<path>.fuzz`: linked with `<pkg>/fuzz/regression_main.cpp`, it
+    replays the empty input and every file in `<pkg>/fuzz/corpus/<target>/`
+    *(tested)*;
+  - **fuzzing, nightly** in the workflow `fuzz.yml`: libFuzzer with
+    AddressSanitizer and UndefinedBehaviorSanitizer (preset `fuzz`, Clang
+    only), one job per target *(tested)*. Locally:
+    `CXX=clang++-20 cmake --preset fuzz && cmake --build --preset fuzz`, then
+    `build/fuzz/<pkg>/<target> <work dir> <pkg>/fuzz/corpus/<target>`.
+
+  A finding (artifact `fuzz-finding-<target>`) goes into the target's corpus
+  and is a permanent regression input from then on; then the code is fixed.
+  The targets are found by their file name; there is no list of them.
+  *Why:* the standard entry point needs no framework, OSS-Fuzz and the
+  OpenSSF Scorecard recognize it, and the regression mode keeps every
+  finding fixed with any compiler.
 
 ---
 
@@ -503,8 +525,20 @@ CheckOptions:
     "LIBHELLO_BUILD_API_DOCS": "ON" } }
 ```
 
-`asan` and `docs` repeat the warning flags because a preset cannot append to
-`CMAKE_CXX_FLAGS`, only replace it. `docs` is the coverage build of the docs
+```json
+{ "name": "fuzz", "inherits": ["dev"],
+  "cacheVariables": {
+    "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -fsanitize=address,undefined,fuzzer-no-link -fno-omit-frame-pointer -fno-sanitize-recover=undefined",
+    "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined",
+    "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address,undefined",
+    "BUILD_TESTING": "OFF",
+    "LIBHELLO_FUZZING": "ON" } }
+```
+
+`asan`, `docs` and `fuzz` repeat the warning flags because a preset cannot
+append to `CMAKE_CXX_FLAGS`, only replace it. `fuzz` instruments all code
+for libFuzzer (`fuzzer-no-link`); only the fuzz targets link libFuzzer's
+`main` (`-fsanitize=fuzzer`, in `<pkg>_add_fuzz_target()`). `docs` is the coverage build of the docs
 site: `-fprofile-update=atomic` keeps the counters exact when tests run code
 on several threads; its test preset writes the JUnit report
 (`build/docs/test-results.xml`) the test-evidence page is generated from.
@@ -515,13 +549,16 @@ on several threads; its test preset writes the JUnit report
 [codespell]
 builtin = clear,rare,en-GB_to_en-US
 check-hidden = true
-skip = ./build,./.git,./.cache,./third_party
+skip = ./build,./site,./.git,./.cache,./third_party
+ignore-words-list = intoto
 ```
 
 `check-hidden` is needed because codespell skips dot files such as
 `.clang-tidy` otherwise *(tested)*. `./third_party` is skipped because
 third-party code keeps its upstream spelling; codespell does not stop at
-submodule boundaries *(tested)*.
+submodule boundaries *(tested)*. `./site` is the locally built docs site,
+whose bundled JavaScript is not ours. `intoto` is the file suffix of in-toto
+attestations, the format of the SLSA provenance (`docs/RELEASE.md`).
 
 ---
 

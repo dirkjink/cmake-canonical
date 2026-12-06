@@ -95,13 +95,13 @@ jobs:
         if: always()
         uses: ./.github/actions/save-vcpkg
 
-      # The packages' code only: the tests and the headers generated into the
-      # build directory are not what the coverage is about.
+      # The packages' code only: the tests, the fuzz targets and the headers
+      # generated into the build directory are not what the coverage is about.
       - name: Coverage report
         run: |
           mkdir -p build/docs/coverage
           gcovr --root . --filter 'libhello/libhello/' --filter 'hello/hello/' \
-            --exclude '.*\.test\.cpp$' \
+            --exclude '.*\.test\.cpp$' --exclude '.*\.fuzz\.cpp$' \
             --gcov-executable gcov-13 \
             --html-details build/docs/coverage/index.html --html-title "cmake-canonical – Coverage" \
             --json-summary build/docs/coverage-summary.json \
@@ -136,7 +136,7 @@ jobs:
       # file) is not a warning. The pages are asserted by path.
       - name: Assert the pages made it into the site
         run: |
-          for page in TOOLSET THIRD_PARTY VCPKG project/CONVENTION project/SECURITY tests/test-evidence; do
+          for page in TOOLSET THIRD_PARTY VCPKG RELEASE project/CONVENTION project/SECURITY tests/test-evidence; do
             test -f "site/$page/index.html" || { echo "::error::missing page: $page"; exit 1; }
           done
 
@@ -191,7 +191,7 @@ jobs:
         run: |
           mkdocs --version
           mkdocs build --strict
-          for page in TOOLSET THIRD_PARTY VCPKG project/CONVENTION project/SECURITY tests/test-evidence; do
+          for page in TOOLSET THIRD_PARTY VCPKG RELEASE project/CONVENTION project/SECURITY tests/test-evidence; do
             test -f "site/$page/index.html" || { echo "::error::missing page: $page"; exit 1; }
           done
 

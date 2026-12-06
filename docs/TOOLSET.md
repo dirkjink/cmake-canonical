@@ -41,6 +41,7 @@ package version, not only `git --version`. Rules and recipes for submodules:
 | codespell | 2.3 or newer | 2.3.0, 2.4.3 | 2.2.6 does not know the inline `codespell:ignore` comment |
 | clangd | 18 | 18.1.3 | – |
 | ccache (optional) | – | 4.9.1 | Only used through a user preset |
+| libFuzzer (preset `fuzz`) | Clang 20 | 20.1.2 (Ubuntu: `libclang-rt-20-dev`) | The version the Fuzz workflow uses; GCC has no libFuzzer, its test runs replay the corpus instead |
 
 ## Documentation tools
 
@@ -78,7 +79,7 @@ Details: README, *IDE notes*.
 ## Changing a version
 
 Run every check in README, *Usage* (presets `ci`, `multi`, `dev`, `shared`,
-`asan`, `tidy`, `docs`, the formatting check and `codespell`) and the standalone build
+`asan`, `tidy`, `docs`, `fuzz`, the formatting check and `codespell`) and the standalone build
 against an installation, then update this file. For Git, also run the recipes
 in [THIRD_PARTY.md](THIRD_PARTY.md) against a test server; for vcpkg, the
 recipes in [VCPKG.md](VCPKG.md).
