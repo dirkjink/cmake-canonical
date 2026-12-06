@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 # Check out vcpkg at exactly the registry baseline of vcpkg-configuration.json
-# (VCPKG.md, rule V2), bootstrap it, make sure Ninja is present and restore
+# (docs/VCPKG.md, rule V2), bootstrap it, make sure Ninja is present and restore
 # the binary cache (rule V7). The job saves the packages it built with
 # ../save-vcpkg.
 #
@@ -13,7 +13,7 @@
 # cache of their own (step "Restore vcpkg and its tools").
 # Sets VCPKG_ROOT, VCPKG_BINARY_SOURCES and VCPKG_DISABLE_METRICS for the
 # following steps. The repository itself must already be checked out.
-# Linux only: the workspace supports no other platform (TOOLSET.md).
+# Linux only: the workspace supports no other platform (docs/TOOLSET.md).
 
 name: Set up vcpkg
 description: vcpkg at the registry baseline, with a binary cache
@@ -38,7 +38,7 @@ runs:
         echo "VCPKG_FORCE_DOWNLOADED_BINARIES=1" >> "$GITHUB_ENV"
 
     # Shallow: with a git default registry, vcpkg fetches the registry itself
-    # and needs no history of this checkout (VCPKG.md, rule V2).
+    # and needs no history of this checkout (docs/VCPKG.md, rule V2).
     - name: Check out vcpkg at the baseline
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:

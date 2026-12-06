@@ -13,13 +13,13 @@ three rules of decision:
    whitespace.
 
 Each rule states why it exists. Rules marked *(tested)* were verified on the
-workspace template with the tool versions listed in [TOOLSET.md](TOOLSET.md).
+workspace template with the tool versions listed in [docs/TOOLSET.md](docs/TOOLSET.md).
 
 Project structure, CMake and test layout are covered by the CMake structure
 guide (P1204R0 layout); this document covers the code itself. Code under
 `third_party/` keeps its upstream style: compiler warnings, clang-tidy,
 clang-format and codespell skip it, sanitizers still instrument it; see
-[THIRD_PARTY.md](THIRD_PARTY.md).
+[docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
 
 ---
 
@@ -45,7 +45,7 @@ clang-format and codespell skip it, sanitizers still instrument it; see
 | C++ standard | C++20, requested per target with `target_compile_features(<t> PUBLIC cxx_std_20)` |
 | C standard | C17, requested with `target_compile_features(<t> PUBLIC c_std_17)` |
 | Extensions | Off: `CMAKE_CXX_EXTENSIONS=OFF` in the base preset, so the compiler gets `-std=c++20`, not `-std=gnu++20` *(tested)* |
-| Compilers | GCC and Clang on Linux, in the versions listed in [TOOLSET.md](TOOLSET.md#compilers); MSVC must stay possible (no GCC-only builtins without a fallback) |
+| Compilers | GCC and Clang on Linux, in the versions listed in [docs/TOOLSET.md](docs/TOOLSET.md#compilers); MSVC must stay possible (no GCC-only builtins without a fallback) |
 | Warnings | `-Wall -Wextra -Wpedantic -Wconversion` (GCC/Clang), set in presets. MSVC needs `/W4 /permissive-` in presets of its own; the template does not have them yet |
 | Warnings as errors | Only in CI, via `CMAKE_COMPILE_WARNING_AS_ERROR` in the `ci` preset |
 
@@ -69,7 +69,7 @@ every conforming compiler. POSIX APIs in C need an explicit feature macro
 | Rule | Why |
 | --- | --- |
 | Extensions `.hpp`, `.cpp`, `.test.cpp` (unit test); `.h` and `.c` for C | P1204R0 convention; `.h` signals "C or C-compatible" |
-| Module interface units end in `.cppm`, not in P1204R0's `.mpp` | CLion reads module information only from `.ixx`, `.cppm` and `.mxx` files; CMake recognizes `.cppm`, and [GCC 14 and Clang 18](TOOLSET.md#compilers) build and test such a module *(tested)* |
+| Module interface units end in `.cppm`, not in P1204R0's `.mpp` | CLion reads module information only from `.ixx`, `.cppm` and `.mxx` files; CMake recognizes `.cppm`, and [GCC 14 and Clang 18](docs/TOOLSET.md#compilers) build and test such a module *(tested)* |
 | File names `lower_case` with `_` | Matches identifiers; no case clashes on case-insensitive file systems |
 | `#pragma once` in every header | Supported by GCC, Clang and MSVC; no guard names that can collide |
 | Every header compiles on its own (Core Guidelines SF.11) | Include order must never matter |
@@ -270,7 +270,7 @@ where a check exists.
   *Why:* the C and C++ standards and the standard library already spell this
   way (`std::initializer_list`, "undefined behavior"); a code base that mixes
   both spellings cannot be searched reliably.
-- Spelling is checked by codespell ([2.3 or newer](TOOLSET.md#code-quality-tools))
+- Spelling is checked by codespell ([2.3 or newer](docs/TOOLSET.md#code-quality-tools))
   with the workspace `.codespellrc` (Appendix D). It flags British spellings in comments, documentation and
   standalone identifiers (`colour`), but not inside compound identifiers <!-- codespell:ignore colour -->
   such as `text_colour` or `textColour` *(tested)*; those remain a review
@@ -330,14 +330,14 @@ Disabled clang-tidy checks and why:
 | `modernize-use-trailing-return-type` | Rewrites every function to `auto f() -> T`; not common practice |
 | `readability-identifier-length` | Forbids `i`, `x`, `n` even in tiny scopes; NL.7 is applied in review |
 | `misc-/cppcoreguidelines-non-private-member-variables-in-classes` | Flags public members of plain structs |
-| `portability-avoid-pragma-once` ([clang-tidy 21+](TOOLSET.md#code-quality-tools)) | Contradicts Section 3; flagged every header with clang-tidy 21 *(tested)* |
-| `cppcoreguidelines-pro-bounds-avoid-unchecked-container-access` ([clang-tidy 23+](TOOLSET.md#code-quality-tools)) | Flags every `operator[]`, also after an explicit size check *(tested)* |
+| `portability-avoid-pragma-once` ([clang-tidy 21+](docs/TOOLSET.md#code-quality-tools)) | Contradicts Section 3; flagged every header with clang-tidy 21 *(tested)* |
+| `cppcoreguidelines-pro-bounds-avoid-unchecked-container-access` ([clang-tidy 23+](docs/TOOLSET.md#code-quality-tools)) | Flags every `operator[]`, also after an explicit size check *(tested)* |
 
 **Tool versions.** IDEs bundle their own clang-tidy, usually newer than the
 one in CI, and the wildcard check groups grow with every release. Checks that
 contradict this convention are therefore excluded by name; with that, the
 template is clean under every clang-tidy version listed in
-[TOOLSET.md](TOOLSET.md#code-quality-tools), and every listed clang-format
+[docs/TOOLSET.md](docs/TOOLSET.md#code-quality-tools), and every listed clang-format
 version produces identical output *(tested)*. Where IDE and CI must agree
 exactly, point the IDE to the CI's clang-tidy binary. `clang-tidy
 --verify-config` warns about excluded checks an older version does not know
@@ -374,7 +374,7 @@ Workspace root:
 
 ```yaml
 ---
-# Checks from clang-tidy versions newer than the minimum in TOOLSET.md that
+# Checks from clang-tidy versions newer than the minimum in docs/TOOLSET.md that
 # contradict this convention are excluded by name: IDEs bundle newer
 # clang-tidy versions than CI.
 Checks: >
@@ -399,7 +399,7 @@ Checks: >
 WarningsAsErrors: '*'
 # P1204R0 layout: sources live in <pkg>/<pkg>/, generated headers in
 # <build>/<pkg>/<pkg>/. Headers in other layouts are not analyzed, nor are
-# third-party headers: they are included as SYSTEM (THIRD_PARTY.md).
+# third-party headers: they are included as SYSTEM (docs/THIRD_PARTY.md).
 HeaderFilterRegex: '.*/([a-z0-9_]+)/\1/.*'
 CheckOptions:
   readability-identifier-naming.NamespaceCase: lower_case

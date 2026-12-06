@@ -1,0 +1,47 @@
+site_name: cmake-canonical
+site_description: CMake workspace layout based on P1204R0 (Canonical Project Structure)
+site_url: https://dirkjink.github.io/cmake-canonical/
+repo_url: https://github.com/dirkjink/cmake-canonical
+repo_name: dirkjink/cmake-canonical
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  language: en
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: blue grey  # codespell:ignore grey (Material palette name)
+      accent: amber
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: blue grey  # codespell:ignore grey (Material palette name)
+      accent: amber
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+
+# The documents in docs/ link as they read on GitHub (../CONVENTION.md); the
+# hook points links that leave docs/ at their GitHub URLs while the site is
+# built.
+hooks:
+  - .github/scripts/mkdocs_links.py
+
+markdown_extensions:
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+
+nav:
+  - Start: index.md
+  - Toolset: TOOLSET.md
+  - Third-party code: THIRD_PARTY.md
+  - vcpkg: VCPKG.md

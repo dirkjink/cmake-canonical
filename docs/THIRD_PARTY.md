@@ -19,7 +19,7 @@ without touching a package *(tested with a submodule and with vcpkg)*.
 | FetchContent | Only where neither of the above fits | *When not to use a submodule*, below |
 
 **Submodule code and the conventions.** The conventions in
-[CONVENTION.md](CONVENTION.md) do not apply to `third_party/`. Compiler warnings and clang-tidy skip it (rule 7), codespell
+[CONVENTION.md](../CONVENTION.md) do not apply to `third_party/`. Compiler warnings and clang-tidy skip it (rule 7), codespell
 through `.codespellrc`, and the formatting check because `git ls-files` does
 not list files inside submodules *(all tested)*. Sanitizers still instrument
 it: the `asan` preset compiles its sources with `-fsanitize` *(tested)*.
