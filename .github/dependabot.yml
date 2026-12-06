@@ -2,10 +2,20 @@ version: 2
 updates:
   # vcpkg: the registry baseline in vcpkg-configuration.json (VCPKG.md,
   # rule V2). A baseline update is its own, traceable change.
+  # The baseline is a master commit, which Dependabot takes for older than
+  # any release tag: it proposes tags that are older than the baseline (a
+  # step back, see #4). All tags up to the newest one older than the
+  # baseline are ignored; when the baseline moves past a newer tag by hand,
+  # raise the bound to that tag.
   - package-ecosystem: vcpkg
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "https://github.com/microsoft/vcpkg"
+        # every tag up to 2026.10.16 is older than the baseline 0e54c56 of
+        # 2026-12-05
+        versions: ["<= 2026.10.16"]
   # The SHA-pinned actions of the workflows and of the composite actions
   # under .github/actions.
   - package-ecosystem: github-actions
