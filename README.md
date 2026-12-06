@@ -1,5 +1,12 @@
 # CMake layout based on P1204R0 (Canonical Project Structure)
 
+[![Build](https://github.com/dirkjink/cmake-canonical/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/dirkjink/cmake-canonical/actions/workflows/build.yml)
+[![CodeQL](https://github.com/dirkjink/cmake-canonical/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/dirkjink/cmake-canonical/actions/workflows/codeql.yml)
+[![Docs](https://github.com/dirkjink/cmake-canonical/actions/workflows/docs.yml/badge.svg?branch=main)](https://dirkjink.github.io/cmake-canonical/)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/dirkjink/cmake-canonical/badge)](https://scorecard.dev/viewer/?uri=github.com/dirkjink/cmake-canonical)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)](https://en.cppreference.com/w/cpp/20)
+
 A workspace of independent packages. Each package follows the P1204R0 layout
 and builds, tests and installs on its own; the top-level `CMakeLists.txt` only
 composes them.
@@ -9,6 +16,7 @@ workspace/
 ├── CMakeLists.txt            # optional superbuild: add_subdirectory per package
 ├── CMakePresets.json         # build policy: warnings, -Werror, static/shared, tidy, asan
 ├── CONVENTION.md             # C and C++ coding conventions, with reasons
+├── SECURITY.md               # how to report a vulnerability; security measures in place
 ├── docs/                     # project documents, published to GitHub Pages (mkdocs.yml)
 │   ├── index.md              # start page of the site
 │   ├── TOOLSET.md            # supported and tested tool versions
@@ -20,6 +28,9 @@ workspace/
 ├── .clang-format             # formatting (Google preset + 3 changes), see CONVENTION.md
 ├── .clang-tidy               # naming and language rules, see CONVENTION.md
 ├── .codespellrc              # US English spelling check, see CONVENTION.md
+├── .editorconfig             # editor settings: UTF-8, LF, indentation as .clang-format
+├── .gitattributes            # LF in every checkout
+├── .github/                  # CI workflows (Build, Docs, CodeQL, Scorecard), Dependabot, issue forms
 ├── libhello/                 # library package
 │   ├── CMakeLists.txt
 │   ├── cmake/libhello-config.cmake.in

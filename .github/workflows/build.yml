@@ -20,6 +20,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Weekly, so that a change outside the repository surfaces even when
+  # nothing was committed: a new runner image, compiler or CMake release, or
+  # a vcpkg package that no longer builds from the binary cache.
+  schedule:
+    - cron: "17 4 * * 1"
   workflow_dispatch:
 
 permissions:
