@@ -1,0 +1,234 @@
+# Migrating an existing project
+
+How an existing C++ project with CMake takes over the layout and the
+infrastructure of this template while keeping its git history. A new
+project starts from the template instead: [TEMPLATE.md](TEMPLATE.md). This
+page is removed from a project by the adoption script.
+
+Every statement marked *(tested)* was verified on a sample project: a
+library, a program and a unit test in the layout `include/`, `src/`,
+`tests/`, `app/`, with two commits of history, migrated with the tools in
+[TOOLSET.md](TOOLSET.md).
+
+## The approach
+
+The migration happens in the existing repository, on one branch, in four
+commits, merged with a merge commit:
+
+| Commit | Content | Why on its own |
+| --- | --- | --- |
+| 1. Move | `git mv` into the P1204R0 layout, no content change | git finds a moved file by its content; moved and rewritten in one commit, it is a new file without history |
+| 2. Infrastructure | the template's files with the project's names, CMake per package, includes, versions | builds green with preset `ci` |
+| 3. Formatting | `clang-format` only | listed in `.git-blame-ignore-revs`, so blame skips it |
+| 4. Conventions | fixes for warnings and clang-tidy, rationale blocks, API comments | the review sees real code changes only |
+
+**Merge with a merge commit (or rebase), never squash.** Squashed, the
+commits become one, and the moved files lose their history
+*(tested: with a merge commit `git log --follow` shows every old commit of
+a moved file; squashed, it shows only the squash)*.
+
+The template's infrastructure is not copied by hand: a scratch copy of the
+template is adopted with the project's names first, and the files are taken
+from there (step 1). The adoption script knows every place that names the
+project; a hand copy misses some.
+
+## Before you start
+
+- **Build system:** the project builds with CMake. A project on another build
+  system moves to CMake first, in a migration of its own.
+- **Language:** the packages request C++20 (`cxx_std_20`). Build the project
+  once with `-std=c++20` and the compilers in [TOOLSET.md](TOOLSET.md)
+  before migrating; what breaks there is a separate change.
+- **Inventory:** write down, from the existing project:
+  - every library and program target, and which libraries each program links;
+  - the public headers, i.e. the ones a user of the library includes;
+  - the tests and their framework;
+  - the dependencies and where they come from;
+  - the current version and the existing tags;
+  - the existing CI workflows and docs;
+  - the repository settings, the required status checks above all.
+- **Packages:** each library becomes a library package `lib<name>`, each
+  program a program package `<name>`. The adoption script names one pair. A
+  project with more packages adds them after the migration, as
+  [TEMPLATE.md](TEMPLATE.md#replacing-the-example-code) describes.
+
+## Step 1: The infrastructure with the project's names
+
+Adopt a copy of the template outside the project, with the names the
+project will have:
+
+```sh
+git clone https://github.com/dirkjink/cmake-canonical.git /tmp/template
+cd /tmp/template
+python3 .github/scripts/adopt-template.py --owner <owner> --repo <repo> \
+  --name <name> --holder "<copyright holder>" --description "<one sentence>"
+```
+
+`<owner>/<repo>` is the existing repository. `<name>` is the package name: a
+library `libgreeter` with the namespace `greeter` gets `--name greeter`.
+The copy builds as it is *(tested)*. Its example code (`lib<name>/lib<name>/`,
+`<name>/<name>/`, the packages' `tests/` and the fuzz corpus) is not used;
+everything else is.
+
+## Step 2: Move the sources (commit 1)
+
+On a branch of the existing repository, move every file to its place in the
+layout, with `git mv` and without changing it:
+
+| Typical place before | Place in the layout |
+| --- | --- |
+| `include/<name>/x.hpp` (public) | `lib<name>/lib<name>/x.hpp` |
+| `src/x.cpp` | `lib<name>/lib<name>/x.cpp`, next to its header |
+| internal headers in `src/` | `lib<name>/lib<name>/private/` (never installed) |
+| unit test `tests/test_x.cpp` | `lib<name>/lib<name>/x.test.cpp`, next to the code |
+| test that uses only the public API | `lib<name>/tests/<group>/` (functional test) |
+| `app/main.cpp` | `<name>/<name>/<name>.cpp` |
+| copied third-party code | a submodule under `third_party/` or a vcpkg port ([THIRD_PARTY.md](THIRD_PARTY.md)) |
+
+```sh
+git switch -c migrate/template
+mkdir -p lib<name>/lib<name> <name>/<name>
+git mv include/<name>/<name>.hpp lib<name>/lib<name>/<name>.hpp
+git mv src/<name>.cpp lib<name>/lib<name>/<name>.cpp
+git mv tests/test_<name>.cpp lib<name>/lib<name>/<name>.test.cpp
+git mv app/main.cpp <name>/<name>/<name>.cpp
+git commit -m "Move the sources into the P1204R0 layout (no content change)"
+git log --oneline --follow -- lib<name>/lib<name>/<name>.cpp   # shows the old commits
+```
+
+The project does not build after this commit; it does again after the next.
+
+## Step 3: Infrastructure and CMake (commit 2)
+
+**Copy the infrastructure** from the adopted copy, without its example
+code:
+
+```sh
+tar -C /tmp/template --exclude=.git \
+  --exclude='./lib<name>/lib<name>' --exclude='./<name>/<name>' \
+  --exclude='./lib<name>/tests' --exclude='./<name>/tests' \
+  --exclude='./lib<name>/fuzz/corpus' -cf - . | tar -xf -
+cp /tmp/template/lib<name>/lib<name>/version.hpp.in lib<name>/lib<name>/
+git status
+```
+
+`git status` shows which of the project's files the copy has overwritten.
+Merge these by hand:
+
+- **`README.md`:** keep the project's text and take over the badges, the
+  layout and *Usage*.
+- **`.gitignore`:** combine both.
+- **`LICENSE`:** keep the project's license. If it is not MIT, adapt
+  `"license"` in `vcpkg.json` and the SPDX lines in the copied files.
+- **Existing CI workflows:** remove those the template's workflows replace;
+  keep the others.
+- **The top-level `CMakeLists.txt`:** it becomes the template's workspace
+  file. The old one moves into the package `CMakeLists.txt` files.
+
+**Adapt the package `CMakeLists.txt`** of `lib<name>` to the real sources.
+The `CMakeLists.txt` of the template's `libhello` explains every part:
+
+- `target_sources`: the sources (`PRIVATE`), the public headers
+  (`FILE_SET HEADERS`) and the internal ones (`FILE_SET private`);
+- one `lib<name>_add_unit_test()` per unit test, and
+  `lib<name>_add_fuzz_target()` per fuzz target (none at first);
+- remove the platform section (`posix/`, `generic/`) unless the project
+  needs one;
+- remove the functional tests (`add_subdirectory(tests)`) until the package
+  has some.
+
+The program package keeps `add_executable`, the link to
+`<name>::<name>` and the install rules. It also keeps the object library
+`<name>_objects`, if its internals have unit tests.
+
+**Adapt the code** to the layout:
+
+- **Includes:** `#include "x.hpp"` becomes `#include <lib<name>/x.hpp>`
+  (CONVENTION.md, section 3).
+- **Exports:** the library builds with hidden visibility. Every function and
+  class of the public API needs `LIB<NAME>_EXPORT` from
+  `<lib<name>/export.hpp>`, or the program does not link in preset `shared`
+  *(tested)*.
+
+**Versions:** carry the project's current version over into the top-level
+`project()`, the packages' `project()` calls and `"version-semver"` in
+`vcpkg.json`. The release workflow checks the tag against the first and
+the last (RELEASE.md).
+
+**Dependencies:** list them in `vcpkg.json` ([VCPKG.md](VCPKG.md)). Look them
+up with `if(NOT TARGET <ns>::<lib>) find_package(...)`
+([THIRD_PARTY.md](THIRD_PARTY.md), rule 8).
+
+```sh
+export VCPKG_ROOT=~/vcpkg
+cmake --workflow --preset ci
+git add -A && git commit -m "Adopt the cmake-canonical infrastructure"
+```
+
+## Step 4: Formatting (commit 3)
+
+```sh
+clang-format -i $(git ls-files '*.cpp' '*.hpp' '*.h' '*.c')
+git commit -am "Format with clang-format (no other change)"
+git rev-parse HEAD >> .git-blame-ignore-revs
+git add .git-blame-ignore-revs && git commit -m "Let blame skip the formatting commit"
+```
+
+GitHub's blame view skips the commits listed in `.git-blame-ignore-revs`
+by itself; locally, run `git config blame.ignoreRevsFile
+.git-blame-ignore-revs` once.
+
+## Step 5: The conventions (commit 4)
+
+Each check runs in CI as part of the required check "Build" and fails on
+its first finding. Work through them in this order, each until it passes:
+
+| Check | Locally | What old code typically hits |
+| --- | --- | --- |
+| Warnings | `cmake --workflow --preset ci` (warnings are errors) | `-Wconversion`, `-Wpedantic` |
+| clang-tidy | `cmake --preset tidy && cmake --build --preset tidy` | missing includes (`misc-include-cleaner`), pointer arithmetic on `argv` *(both tested)* |
+| Rationale blocks | `python3 .github/scripts/generate-test-catalog.py --check` | every test lacks its block (CONVENTION.md, section 9) |
+| API reference | `cmake --workflow --preset docs` | undocumented public API: Doxygen fails *(tested)* |
+| Sanitizers | `cmake --preset asan && cmake --build --preset asan && ctest --preset asan` | memory errors and undefined behavior the tests never showed |
+| Spelling | `codespell` | comments and strings |
+
+- **Fix rather than suppress.** Where a fix has to wait, use
+  `NOLINT(<check>)` with the reason next to it (CONVENTION.md, section 1).
+  Do not switch a check off in `.clang-tidy` for the whole project.
+- **Test frameworks:** the rationale check recognizes test executables
+  with their own `main()`, GoogleTest's `TEST()` family, and `add_test` in
+  CMake. Tests in another framework (Catch2, doctest) move to GoogleTest
+  (CONVENTION.md, section 9), or the check learns their form.
+- **Fuzz targets:** code that reads input from outside gets fuzz targets
+  (CONVENTION.md, section 9). They can follow later: without any, the Fuzz
+  workflow has nothing to run and skips its job.
+
+## Step 6: Pull request and merge
+
+Push the branch and open the pull request. The Build workflow now runs
+every check of the template, the job "Reproducible" included. Once it is
+green, merge **with a merge commit**.
+
+## Step 7: Repository settings
+
+```sh
+gh api repos/<owner>/<repo>/branches/main/protection > protection-before.json
+gh api repos/<owner>/<repo>/rulesets > rulesets-before.json
+.github/scripts/configure-repository.sh
+```
+
+The script **replaces** the branch protection of `main` and the ruleset
+`protect-main`; required checks other than "Build" are dropped. Add again
+what the project still needs, and save the old settings first, as above.
+GitHub Pages switches to the Docs workflow. A site published from a
+`gh-pages` branch is replaced by the template's docs site at the same
+address.
+
+## Afterwards
+
+- **Releases:** the next release goes through the template's release
+  workflow ([RELEASE.md](RELEASE.md)). Existing tags and releases stay as
+  they are.
+- **First runs:** check the Build, Docs, CodeQL and Scorecard workflows on
+  `main`, and the docs site.
+- **Delete** the old branches and the template's scratch copy.

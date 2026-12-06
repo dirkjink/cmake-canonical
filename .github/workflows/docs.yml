@@ -140,7 +140,9 @@ jobs:
             test -f "site/$page/index.html" || { echo "::error::missing page: $page"; exit 1; }
           done
           # template:begin
-          test -f site/TEMPLATE/index.html || { echo "::error::missing page: TEMPLATE"; exit 1; }
+          for page in TEMPLATE MIGRATION; do
+            test -f "site/$page/index.html" || { echo "::error::missing page: $page"; exit 1; }
+          done
           # template:end
 
       # One API reference per library package: site/api/<package>/.

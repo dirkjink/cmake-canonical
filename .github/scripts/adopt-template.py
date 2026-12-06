@@ -19,7 +19,8 @@ Run once, in the root of a repository created from the template
 Then it removes what only the template needs: every block between a line
 containing "template:begin" and one containing "template:end" (the template
 check in build.yml, the template page in the site's navigation and start
-page, the README section), docs/TEMPLATE.md and this script.
+page, the README section), docs/TEMPLATE.md, docs/MIGRATION.md and this
+script.
 
 Binary files (fuzz corpus inputs with zero bytes) are left as they are.
 Nothing is committed: review with `git status` and `git diff`, build with
@@ -46,7 +47,7 @@ OLD_DESCRIPTION = (
     "a template for C++ projects"
 )
 SELF = Path(".github/scripts/adopt-template.py")
-TEMPLATE_ONLY = [Path("docs/TEMPLATE.md"), SELF]
+TEMPLATE_ONLY = [Path("docs/TEMPLATE.md"), Path("docs/MIGRATION.md"), SELF]
 BEGIN, END = "template:begin", "template:end"
 # A package name is a C++ namespace, a CMake target and a file name at once.
 NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")

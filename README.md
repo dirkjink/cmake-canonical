@@ -16,7 +16,8 @@ composes them.
 **A template repository.** Start a project with *Use this template*, then
 give it its names with `.github/scripts/adopt-template.py` and apply the
 repository settings with `.github/scripts/configure-repository.sh`:
-[docs/TEMPLATE.md](docs/TEMPLATE.md).
+[docs/TEMPLATE.md](docs/TEMPLATE.md). An existing project takes over layout
+and infrastructure with its history: [docs/MIGRATION.md](docs/MIGRATION.md).
 
 <!-- template:end -->
 
@@ -32,7 +33,8 @@ workspace/
 │   ├── THIRD_PARTY.md        # choosing a dependency source; submodule inventory and rules
 │   ├── VCPKG.md              # vcpkg integration (enabled): setup, rules, recipes, SBOM and scan
 │   ├── RELEASE.md            # releases: source archive, SBOM, SLSA provenance
-│   └── TEMPLATE.md           # starting a project from this template (removed by the adoption)
+│   ├── TEMPLATE.md           # starting a project from this template (removed by the adoption)
+│   └── MIGRATION.md          # moving an existing project onto the template (removed likewise)
 ├── mkdocs.yml                # docs site: Zensical (MkDocs Material as a check), .github/workflows/docs.yml
 ├── vcpkg.json                # vcpkg manifest: the workspace's dependencies
 ├── vcpkg-configuration.json  # vcpkg registry, pinned to a commit

@@ -3,7 +3,8 @@
 cmake-canonical is a GitHub template repository: a new project starts from
 a copy of it, with CI, documentation, security checks and conventions in
 place, and one script gives the copy its own names. This page is removed
-from the copy by that script.
+from the copy by that script. An existing project takes over the layout and
+the infrastructure instead: [MIGRATION.md](MIGRATION.md).
 
 ## Starting a project
 
