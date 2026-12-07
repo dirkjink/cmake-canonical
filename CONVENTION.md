@@ -150,8 +150,9 @@ the check flagged all 13 deliberately wrong names in a test file *(tested)*.
 
 | Entity | Convention | Example | Google, for comparison |
 | --- | --- | --- | --- |
-| Namespace | `lower_case`, short | `hello`, `hello::core` | same |
-| Internal namespace | `details` (P1204R0) | `hello::details` | – |
+| Namespace | `lower_case`, short; package name without `lib` | `hello`, `hello::core` | same |
+| Internal namespace | `details` | `hello::details` | `internal_<file>`, e.g. `gshoe::internal_widget` |
+| Program namespace | program package name + `_app` | `hello_app` | – |
 | Class, struct, enum, union, type alias | `PascalCase` | `TextBuffer` | same |
 | Type template parameter | `PascalCase` | `T`, `Allocator` | same |
 | Concept | `lower_case` | `sortable_range` (like `std::integral`) | – |
@@ -162,6 +163,43 @@ the check flagged all 13 deliberately wrong names in a test file *(tested)*.
 | Enumerator (`enum class`) | `lower_case` | `Color::dark_red` (like `std::errc::invalid_argument`) | `kDarkRed` |
 | Constant (`constexpr`, `const` global) | `lower_case` | `max_items` (like `std::dynamic_extent`) | `kMaxItems` |
 | Macro | `UPPER_CASE` with package prefix | `LIBHELLO_EXPORT` | same |
+
+### Namespaces and directories
+
+The rule runs from namespace to directory: every namespace has one place in
+the tree, but not every directory opens a namespace.
+
+1. **The top-level namespace is the package name without `lib`:** `hello` for
+   `libhello`, for public and internal names alike. *Why:* P1204R0 asks that
+   a library's namespaces, public and implementation detail, start with the
+   library name without the `lib` prefix.
+2. **A nested namespace exists only for a public part of the API, one level
+   deep, and lives in the subdirectory of the same name:** `hello::core` in
+   `libhello/core/`, included as `<libhello/core/text.hpp>`. *Why:* the
+   include then shows where a declaration lives. One level is the limit
+   because unqualified lookup searches every enclosing namespace, so each
+   level adds names that a later header can capture (Abseil, Tip of the Week
+   #130).
+3. **Directories that only sort files open no namespace:** `details/`,
+   `private/` and platform directories such as `posix/` and `generic/` use
+   `hello::details`. *Why:* they separate by visibility or platform, not by
+   API. `private` cannot be mirrored anyway: it is a keyword, and
+   `namespace hello::private` does not compile *(tested)*. P1204R0 names the
+   `details/` and `private/` directories, but no namespace for them; the
+   namespace `details` is this convention's choice.
+4. **No nested namespace takes the name of a well-known top-level one:** no
+   `hello::std`, `hello::testing`, `hello::util`, `hello::fmt`. *Why:*
+   inside `hello`, unqualified `testing::` finds `hello::testing` first and
+   stops there *(tested)* (Google C++ Style Guide, Namespace Names).
+5. **Programs use a top-level namespace of their own,** the program package
+   name plus `_app` (`hello_app`), never the namespace of a library they
+   link. *Why:* P1204R0 would allow `hello`, but a function that the program
+   and a shared library both define in one namespace silently replaces the
+   library's own: in the test, the library's `greet()` called the program's
+   `hello::helper()`. A static build stops with "multiple definition"
+   instead *(both tested)*.
+
+No tool checks these rules; they are review rules.
 
 ### C
 
@@ -582,11 +620,13 @@ attestations, the format of the SLSA provenance (`docs/RELEASE.md`).
 - [The State of C 2025](https://lp.jetbrains.com/the-state-of-c-2025/),
   JetBrains: C standards, tools, test frameworks (almost 900 respondents)
 - [Google C++ Style Guide](https://google.github.io/styleguide/cppguide.html):
-  formatting preset and the naming column above
+  formatting preset, the naming column above, namespace names
 - [LLVM Coding Standards](https://llvm.org/docs/CodingStandards.html):
   `camelBack` alternative
 - [P1204R0 Canonical Project Structure](https://open-std.org/JTC1/SC22/WG21/docs/papers/2018/p1204r0.html):
-  file extensions, include prefix, macro prefix
+  file extensions, include prefix, macro prefix, namespace prefix
+- [Abseil Tip of the Week #130: Namespace Naming](https://abseil.io/tips/130):
+  why namespaces should not mirror deep directory hierarchies
 - [CLion: Support for C++20 Modules](https://www.jetbrains.com/help/clion/support-for-c-20-modules.html):
   module file extensions recognized by the IDE
 - [codespell](https://github.com/codespell-project/codespell): spelling check,
