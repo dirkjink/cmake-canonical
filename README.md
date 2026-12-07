@@ -171,6 +171,15 @@ The workspace is IDE-neutral: `CMakePresets.json`, `.clang-format` and
 - The IDE needs `VCPKG_ROOT`. If it does not inherit the
   shell environment, set it in a user preset's `environment` (`docs/VCPKG.md`).
 
+**clang-tidy by hand**
+
+- Run it from the build directory, as the `tidy` preset does through
+  `CMAKE_CXX_CLANG_TIDY`: `cd build/<preset> && run-clang-tidy -p .`. Started
+  from the source root (or from outside the tree), clang-tidy 20 ignores the
+  `HeaderFilterRegex` of `.clang-tidy` altogether, even `.*`, and reports no
+  finding in a header, silently *(tested)*. `--config-file=.clang-tidy` or
+  `--header-filter=` on the command line work from anywhere.
+
 **VS Code (CMake Tools)**
 
 - CMake Tools 1.17 and later support preset version 6 including workflow
