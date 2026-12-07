@@ -1,16 +1,14 @@
 # CMake Project Structure after P1204R0 – Guide
 
-Nov 24, 2026 · @Dirk
-
 ## Purpose and scope
 
 This guide describes a CMake structure that adopts the package layout of P1204R0 (Canonical Project Structure) and resolves its friction with CMake. Every rule comes with its reason. Where a statement rests on a test of our own, it says "tested"; where it rests on the CMake documentation, the page is linked.
 
 **Reference implementation:** the template `cmake-canonical`, a workspace with the library `libhello` and the program `hello`. All code excerpts come from it.
 
-**Test basis:** CMake 4.4.5 with the generators Ninja, Ninja Multi-Config and Unix Makefiles; GCC 13.3, GCC 14.2 and Clang 18.1 on Linux. macOS and Windows are not tested (section "Known limits").
+**Test basis:** CMake 4.4.5 with the generators Ninja, Ninja Multi-Config and Unix Makefiles; GCC 13.3, GCC 14.2 and Clang 18.1 on Linux. macOS and Windows are not tested (section "Known limits"). The versions the template supports and tests today are listed in [TOOLSET.md](TOOLSET.md).
 
-**Minimum version CMake 3.28.** Reason: the structure uses file sets (3.23), `PROJECT_IS_TOP_LEVEL` (3.21), `CMAKE_COMPILE_WARNING_AS_ERROR` (3.24), `block()` and presets from version 6 on (3.25). C++20 modules are no longer experimental from 3.28 on.
+**Minimum version CMake 3.28.** Reason: the structure uses file sets (3.23), `PROJECT_IS_TOP_LEVEL` (3.21), `CMAKE_COMPILE_WARNING_AS_ERROR` (3.24), `block()` and presets from version 6 on (3.25). C++20 modules are no longer experimental from 3.28 on. The preset `tidy` needs CMake 3.30 ([TOOLSET.md](TOOLSET.md#build-tools)).
 
 **Terms:**
 
@@ -37,30 +35,37 @@ Five principles carry all further rules. Where a detailed rule is unclear, the p
 
 The workspace contains self-contained packages, a shared `CMakePresets.json` and a single transient directory `build/`. Between the packages there is exactly one kind of connection: the export name.
 
-&#91;embedded content: workspace, two packages, presets and build/\]
-
 The program package uses the library exclusively through `hello::hello`; this name is the same in the workspace and after installation. The files in the workspace root:
 
 ```
 workspace/
-├── CMakeLists.txt        # superbuild: add_subdirectory per package, test switches
-├── CMakePresets.json     # build policy, optional vcpkg building block
-├── CONVENTION.md         # coding conventions for C and C++
-├── TOOLSET.md            # supported and tested tool versions
-├── THIRD_PARTY.md        # choice of source; submodules: inventory, rules, command sequences
-├── VCPKG.md              # vcpkg as an option (switched off)
-├── .clang-format         # formatting
-├── .clang-tidy           # naming and language rules
-├── .codespellrc          # spelling (US English)
-├── .clangd               # CompilationDatabase: build/dev
-├── .gitignore            # /build/, /CMakeUserPresets.json, /vcpkg_installed/, …
-├── .gitmodules           # only with submodules
-├── vcpkg.json            # only with vcpkg
-├── vcpkg-configuration.json   # only with vcpkg: registry baseline, overlay ports
-├── libhello/             # library package (section "Package layout")
-├── hello/                # program package
-├── third_party/          # Git submodules, one directory per dependency
-└── build/                # transient, ignored
+├── CMakeLists.txt            # superbuild: add_subdirectory per package, test switches
+├── CMakePresets.json         # build policy; every preset inherits the vcpkg toolchain
+├── CONVENTION.md             # coding conventions for C and C++
+├── SECURITY.md               # vulnerability reports; security measures in place
+├── docs/                     # project documents, published as the docs site (mkdocs.yml)
+│   ├── TOOLSET.md            # supported and tested tool versions
+│   ├── THIRD_PARTY.md        # choice of source; submodules: inventory, rules, command sequences
+│   ├── VCPKG.md              # vcpkg (enabled): setup, rules, recipes, SBOM and scan
+│   ├── RELEASE.md            # releases: source archive, SBOM, SLSA provenance
+│   └── cmake-project-structure-p1204r0-guide.md   # this guide
+├── mkdocs.yml                # docs site
+├── vcpkg.json                # vcpkg manifest: the workspace's dependencies
+├── vcpkg-configuration.json  # vcpkg registry, pinned to a commit; overlay ports
+├── osv-scanner.toml          # exceptions of the dependency scan
+├── .clang-format             # formatting
+├── .clang-tidy               # naming and language rules
+├── .codespellrc              # spelling (US English)
+├── .clangd                   # CompilationDatabase: build/dev
+├── .editorconfig             # editor settings matching .clang-format
+├── .gitattributes            # LF in every checkout
+├── .gitignore                # /build/, /CMakeUserPresets.json, /vcpkg_installed/, …
+├── .gitmodules               # only with submodules
+├── .github/                  # CI workflows, Dependabot, issue forms, scripts
+├── libhello/                 # library package (section "Package layout")
+├── hello/                    # program package
+├── third_party/              # only with submodules: one directory per dependency
+└── build/                    # transient, ignored
 ```
 
 ## Package layout after P1204R0
@@ -71,12 +76,19 @@ Every package follows the layout of [P1204R0](https://open-std.org/JTC1/SC22/WG2
 libhello/                       # package root: only build and project metadata
 ├── CMakeLists.txt
 ├── cmake/
-│   └── libhello-config.cmake.in
+│   ├── libhello-config.cmake.in
+│   └── libhello-api-docs.cmake # API reference with Doxygen
+├── docs/
+│   └── libhello.dox            # main page and namespaces of the API reference
+├── fuzz/
+│   ├── regression_main.cpp     # replays a fuzz target's corpus in every test run
+│   └── corpus/<target>/
 ├── libhello/                   # source directory = include prefix
 │   ├── hello.hpp               # #include <libhello/hello.hpp>
 │   ├── hello.cpp
 │   ├── hello.test.cpp          # unit test, its own executable
 │   ├── version.hpp.in          # generated into the binary dir
+│   ├── core/                   # section "Subdirectories"
 │   ├── details/                # publicly visible details, installed
 │   │   ├── format.hpp
 │   │   ├── format.cpp
@@ -98,9 +110,9 @@ libhello/                       # package root: only build and project metadata
 
 **`private/` for true internals.** These headers go into a `PRIVATE` file set and are never installed. *Reason:* proprietary or platform-specific code must not leak out. A `PRIVATE` file set is not installed even when `install()` names it (tested).
 
-**File extensions:** `.hpp` for headers, `.cpp` for sources, `.cppm` for module interfaces and `.test.cpp` for unit tests. File names consist only of ASCII letters, digits, `_` and `-`. *Reason:* apart from the module extension, this is the P1204R0 convention. P1204R0 suggests `.mpp`, but CLion reads module information only from `.ixx`, `.cppm` and `.mxx` files ([CLion documentation](https://www.jetbrains.com/help/clion/support-for-c-20-modules.html)). CMake 4.4.5 lists `.cppm` in `CMAKE_CXX_SOURCE_FILE_EXTENSIONS`, so a `LANGUAGE` property is unnecessary; GCC 14 and Clang 18 build and test such a module (tested). The pattern `*.test.cpp` is unambiguous; `*-test.cpp` would also match `midterm-test.cpp`.
+**File extensions:** `.hpp` for headers, `.cpp` for sources, `.cppm` for module interfaces, `.test.cpp` for unit tests and `.fuzz.cpp` for fuzz targets. File names are `lower_case` with `_` (CONVENTION.md, section 3). *Reason:* apart from the module extension, this is the P1204R0 convention. P1204R0 suggests `.mpp`, but CLion reads module information only from `.ixx`, `.cppm` and `.mxx` files ([CLion documentation](https://www.jetbrains.com/help/clion/support-for-c-20-modules.html)). CMake 4.4.5 lists `.cppm` in `CMAKE_CXX_SOURCE_FILE_EXTENSIONS`, so a `LANGUAGE` property is unnecessary; GCC 14 and Clang 18 build and test such a module (tested). The pattern `*.test.cpp` is unambiguous; `*-test.cpp` would also match `midterm-test.cpp`.
 
-**`#pragma once` instead of include guards.** P1204R0 leaves this open; the template uses `#pragma once`. *Reason:* GCC, Clang and MSVC support it, and guard names cannot collide. Whoever uses guards starts them with `LIBHELLO_`, following the macro rule.
+**`#pragma once` in every header, no include guards.** P1204R0 leaves this open; the template requires `#pragma once` (CONVENTION.md, section 3). *Reason:* GCC, Clang and MSVC support it, and guard names cannot collide.
 
 **`cmake/` contains only the package's own files,** such as the template for the package configuration. *Reason:* shared helpers would tie the packages to the workspace and violate the first principle.
 
@@ -286,7 +298,7 @@ target_sources(libhello
 
 ## Library package: the CMakeLists.txt
 
-A library's `CMakeLists.txt` has a fixed order: version, in-source guard, `project()`, test switch, target, generated files, sources, requirements, unit tests, conditional subdirectories, installation, functional tests. File sets, installation and tests have sections of their own; this one covers the rest.
+A library's `CMakeLists.txt` has a fixed order: version, in-source guard, `project()`, test switch and options, target, generated files, sources, requirements, unit tests, fuzz targets, conditional subdirectories, API reference, installation, functional tests. File sets, installation, tests and fuzz targets have sections of their own; this one covers the rest.
 
 **1. Version range instead of a fixed minimum version.**
 
@@ -370,6 +382,18 @@ endif()
 
 *Reason:* `cxx_std_20` as a `PUBLIC` requirement travels to every consumer, also after installation. `CMAKE_CXX_STANDARD` would only apply in the package's own build. `LIBHELLO_STATIC_DEFINE` keeps consumers of a static library on Windows from seeing `dllimport`; this is not tested.
 
+**8. API reference as an option of the package.**
+
+```cmake
+option(LIBHELLO_BUILD_API_DOCS "Add the target libhello_api_docs (requires Doxygen)" OFF)
+...
+if(LIBHELLO_BUILD_API_DOCS)
+  include(cmake/libhello-api-docs.cmake)
+endif()
+```
+
+*Reason:* Doxygen is needed only for the docs site; the preset `docs` switches the option on. The file belongs to the package (principle 1). It reads the public headers, the generated ones included, and `docs/libhello.dox`, and fails on every undocumented element of the public API (CONVENTION.md, section 8).
+
 ## Program package
 
 A program package separates `main()` from the rest: everything else lives in an `OBJECT` library that the program and its unit tests link against. Layout, include rules and in-source guard apply as for the library.
@@ -452,6 +476,16 @@ endif()
 
 **Functional tests for programs call the program.** In the build tree through `$<TARGET_FILE:hello>`, built on its own through `find_program`, checked with `PASS_REGULAR_EXPRESSION`. *Reason:* the generator expression is also right in multi-config trees, where the program lies under `Debug/` or `Release/`. A fixed path such as `${CMAKE_BINARY_DIR}/hello` would break there.
 
+**Every test opens with a rationale block** (`What is tested:`, `Success criteria:`, `Why it matters:`), a test of a program in CMake as `#` comments above `add_test`. *Reason:* the test-evidence page of the docs site is generated from these blocks and a real test run; CI fails on a test without one (CONVENTION.md, section 9).
+
+**Fuzz targets are registered through a second function of the package.** A fuzz target is a `*.fuzz.cpp` next to the code, like a unit test, and defines libFuzzer's entry point `LLVMFuzzerTestOneInput`.
+
+```cmake
+libhello_add_fuzz_target(libhello/core/text.fuzz.cpp)   # target libhello.core.text.fuzz
+```
+
+*Reason:* the same source runs in two ways. In every static test run and with every compiler, it is linked with `fuzz/regression_main.cpp` and replays the empty input and its corpus `fuzz/corpus/<target>/` as the test `libhello.core.text.fuzz`. With `LIBHELLO_FUZZING` (preset `fuzz`, Clang only), it becomes a libFuzzer executable that the nightly Fuzz workflow runs with ASan and UBSan. The name is derived from the path, as for unit tests; the rules for the code are in CONVENTION.md, section 9.
+
 **CI additionally builds every package on its own and tests against the installation.** *Reason:* only this step uncovers includes of a neighboring package's private headers; in the workspace they compile (tested).
 
 ## Installation and package export
@@ -512,7 +546,7 @@ The workspace is a pure superbuild: it combines the packages and switches on the
 ```cmake
 cmake_minimum_required(VERSION 3.28...4.4)
 # in-source guard as in every project() file
-project(hello-workspace LANGUAGES CXX)
+project(hello-workspace VERSION 0.1.0 LANGUAGES CXX)   # the release version
 
 include(CTest)
 
@@ -522,6 +556,8 @@ set(HELLO_BUILD_TESTS ON)
 add_subdirectory(libhello)   # producers first
 add_subdirectory(hello)
 ```
+
+**The workspace version is the release version.** The tag `vX.Y.Z` and `version-semver` in `vcpkg.json` must match it; the packages keep their own versions ([RELEASE.md](RELEASE.md)).
 
 **The top-level `CMakeLists.txt` contains no targets.** *Reason:* a target in the workspace would be part of no package and would be lost when a package is split off.
 
@@ -537,7 +573,7 @@ add_subdirectory(hello)
 
 ## External dependencies
 
-External dependencies preferably come prebuilt through `find_package`: from distribution packages or, optionally, from vcpkg (subsection "Package manager: vcpkg as an option"). If a dependency has to be built from source in the workspace, there are two ways: FetchContent or a Git submodule (subsection "Source code as a Git submodule"). Both need the same measures against the build policy from the presets: `SYSTEM` and a `block()`.
+External dependencies preferably come prebuilt through `find_package`: from distribution packages or from vcpkg, which the template has enabled (subsection "Package manager: vcpkg"). If a dependency has to be built from source in the workspace, there are two ways: FetchContent or a Git submodule (subsection "Source code as a Git submodule"). Both need the same measures against the build policy from the presets: `SYSTEM` and a `block()`.
 
 **`find_package` first.** *Reason:* a prebuilt dependency is not compiled with our own warnings. CMake treats the include paths of imported targets as system paths by default, so their headers produce no warnings in our own code. Moreover, it is not rebuilt in every build tree.
 
@@ -565,7 +601,7 @@ endblock()
 
 `SYSTEM` makes the dependency's headers system headers for consumers. The `block()` applies to all targets created while including. `-w` is appended instead of clearing `CMAKE_CXX_FLAGS`, so ABI-relevant flags such as sanitizers are kept. `-w` applies to GCC and Clang; MSVC needs `/w` (not tested).
 
-**Clear `CMAKE_CXX_CLANG_TIDY` in the `block()`.** *Reason (tested):* the preset `tidy` sets the variable for the whole tree, and CMake takes it over when creating every target, including the dependency's targets. Without the line, the build fails on the clang-tidy findings in the dependency's sources, and without `SYSTEM` on one of its headers when compiling our own code. With both, the build is green; clang-tidy keeps running on all 12 of the template's own translation units and on none of the dependency's. Tested with FetchContent and with a submodule.
+**Clear `CMAKE_CXX_CLANG_TIDY` in the `block()`.** *Reason (tested):* the preset `tidy` sets the variable for the whole tree, and CMake takes it over when creating every target, including the dependency's targets. Without the line, the build fails on the clang-tidy findings in the dependency's sources, and without `SYSTEM` on one of its headers when compiling our own code. With both, the build is green; clang-tidy keeps running on all of the template's own translation units and on none of the dependency's. Tested with FetchContent and with a submodule.
 
 **Never share `_deps/` between build trees.** Every preset keeps the default `${CMAKE_BINARY_DIR}/_deps`; `FETCHCONTENT_BASE_DIR` is not redirected. *Reason (tested):* the base directory also contains the dependencies' build directories. If a GCC and a Clang tree share one, both write the same object files:
 
@@ -576,7 +612,7 @@ endblock()
 
 ### Source code as a Git submodule
 
-A Git submodule is a reference from our own repo to a specific commit of a foreign repo. The rules have two levels: how Git references the foreign repo, and how CMake includes it. The second decides whether the principles hold (self-contained packages, installation as contract). The template contains `THIRD_PARTY.md` for this: inventory, the same rules in English and tested command sequences for adding, updating, removing and cloning. In the ISO C++ survey 2024, 68.54 % stated that library source code is part of their own build; the survey does not separate submodules from other ways.
+A Git submodule is a reference from our own repo to a specific commit of a foreign repo. The rules have two levels: how Git references the foreign repo, and how CMake includes it. The second decides whether the principles hold (self-contained packages, installation as contract). The template contains `THIRD_PARTY.md` for this: inventory, the same rules in short and tested command sequences for adding, updating, removing and cloning. In the ISO C++ survey 2024, 68.54 % stated that library source code is part of their own build; the survey does not separate submodules from other ways.
 
 Tests used Git 2.43 and CMake 4.4.5 on copies of the template. The dependency was a test repo `warny` with compiler warnings and clang-tidy findings in source and header, on a local server through `file://` URLs. A plain path is not suitable as a server URL for such tests: Git then ignores `--depth` ("--depth is ignored in local clones"), and `shallow` cannot be checked.
 
@@ -653,24 +689,24 @@ cmake --install build/ci/third_party/warny --prefix /opt/hello
 
 **When not to use a submodule.** If a package manager provides the dependency (distribution, vcpkg, Conan), `find_package` suffices. If an exported library needs a dependency without install rules, the submodule is ruled out (rule 9). FetchContent is the alternative at the CMake level: commit SHA as `GIT_TAG`, the same `block()`. The price is network access at configure time and a `_deps/` of its own per preset.
 
-### Package manager: vcpkg as an option
+### Package manager: vcpkg
 
-This structure needs no package manager: packages only see `find_package`, no matter where the dependency comes from. vcpkg pays off with several or transitive dependencies, several platforms or exactly pinned versions. In the JetBrains survey 2025, 36 % of C++ developers use a system package manager, 35 % build library sources along, 11 % use vcpkg and 6 % Conan. The template contains vcpkg as a switched-off option: a hidden preset building block `vcpkg` and `VCPKG.md` with the rules V1 to V7 and tested command sequences. `THIRD_PARTY.md` starts with a table of which source fits when.
+This structure needs no package manager: packages only see `find_package`, no matter where the dependency comes from. vcpkg pays off with several or transitive dependencies, several platforms or exactly pinned versions. In the JetBrains survey 2025, 36 % of C++ developers use a system package manager, 35 % build library sources along, 11 % use vcpkg and 6 % Conan. The template has vcpkg enabled: the preset `base` inherits the hidden building block `vcpkg`, so every preset needs `VCPKG_ROOT`. `VCPKG.md` holds the rules V1 to V7, tested command sequences and how to switch vcpkg off again. `THIRD_PARTY.md` starts with a table of which source fits when.
 
 Tests used vcpkg 2026-11-30 on two variants of the template: switched off without `VCPKG_ROOT`, and switched on following the commands from `VCPKG.md` with fmt 12.0.0 as a dependency. In both variants, all presets, the build of a single package and the functional tests against the installation are green. The proxy of the test environment blocks release archives from GitHub; fmt therefore came through an overlay port that fetches via Git. The route through the public registry itself is not tested here.
 
-**Switching on.** Run `vcpkg new --application` in the workspace root; this creates an empty `vcpkg.json` and a `vcpkg-configuration.json` with the current registry baseline. Then the preset `base` inherits the building block: `"inherits": ["vcpkg"]`.
+**How it is enabled.** `vcpkg new --application` in the workspace root wrote an empty `vcpkg.json` and a `vcpkg-configuration.json` with the registry baseline. The preset `base` inherits the building block: `"inherits": ["vcpkg"]`.
 
 ```json
 {
   "name": "vcpkg",
   "hidden": true,
-  "description": "Optional mixin: vcpkg toolchain in manifest mode. Off until base inherits it; see VCPKG.md.",
+  "description": "vcpkg toolchain in manifest mode, inherited by base. Needs VCPKG_ROOT; see docs/VCPKG.md.",
   "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
 }
 ```
 
-*Reason:* through `base`, every preset gets the toolchain without doubling the preset list. Switched off, the building block does no harm; without `VCPKG_ROOT`, all presets configure as before (tested). The template does not ship the manifests, so that the baseline is current when switching on. In manifest mode, the toolchain runs `vcpkg install` at configure time, so `cmake --workflow --preset ci` remains the only command.
+*Reason:* through `base`, every preset gets the toolchain without doubling the preset list. A project that removes the inheritance again configures without `VCPKG_ROOT`, as before (tested). Dependabot keeps the registry baseline current. In manifest mode, the toolchain runs `vcpkg install` at configure time, so `cmake --workflow --preset ci` remains the only command.
 
 **Rule V1: One manifest in the workspace root.** *Reason (tested):* there is one version per dependency, as with submodules. Built on its own, a package finds the dependency only with `-DVCPKG_MANIFEST_DIR=<workspace root>`.
 
@@ -703,36 +739,44 @@ With all three remedies, all presets are green here too. But `conan install` rem
 
 ## Presets and build policy
 
-The `CMakePresets.json` in the workspace root is the only place for build policy. Two hidden base presets provide what is shared; visible presets combine them into concrete builds.
+The `CMakePresets.json` in the workspace root is the only place for build policy. Three hidden building blocks provide what is shared: `base` (generator, directories, `CMAKE_CXX_EXTENSIONS=OFF`), `vcpkg` (toolchain, inherited by `base`) and `flags` (warnings). The visible presets combine them into concrete builds.
 
 | Preset | Generator | Configuration | Library | Tests | Purpose |
 | --- | --- | --- | --- | --- | --- |
 | `dev` | Ninja | Debug | static | unit + functional | daily work, clangd |
 | `shared` | Ninja | Debug | shared | functional | checks exports and RPATH |
-| `ci` | Ninja | Release | static | unit + functional | CI with `-Werror`, as a workflow |
+| `ci` | Ninja | Release | static | unit + functional | CI with `-Werror` and no absolute paths in the objects, as a workflow |
 | `multi` | Ninja Multi-Config | Debug + Release | static | unit + functional | both configurations in one tree |
+| `tidy` | Ninja | Debug | static | – | clang-tidy on every compiled file |
+| `asan` | Ninja | Debug | static | unit + functional | AddressSanitizer + UndefinedBehaviorSanitizer |
+| `docs` | Ninja | Debug | static | unit + functional | coverage, JUnit report and API reference for the docs site, as a workflow |
+| `fuzz` | Ninja | Debug | static | – | Clang only: fuzz targets as libFuzzer executables |
 
 ```json
 {
   "name": "base", "hidden": true,
+  "inherits": ["vcpkg"],
   "generator": "Ninja",
   "binaryDir": "${sourceDir}/build/${presetName}",
   "installDir": "${sourceDir}/build/${presetName}-install",
-  "cacheVariables": { "CMAKE_EXPORT_COMPILE_COMMANDS": "ON" }
+  "cacheVariables": { "CMAKE_EXPORT_COMPILE_COMMANDS": "ON", "CMAKE_CXX_EXTENSIONS": "OFF" }
 },
 {
-  "name": "warnings", "hidden": true,
-  "cacheVariables": { "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion" }
+  "name": "flags", "hidden": true,
+  "cacheVariables": { "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time" }
 },
 {
-  "name": "ci", "inherits": ["base", "warnings"],
+  "name": "ci", "inherits": ["base", "flags"],
   "cacheVariables": {
+    "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -ffile-prefix-map=${sourceDir}/=",
     "CMAKE_BUILD_TYPE": "Release",
     "BUILD_SHARED_LIBS": "OFF",
     "CMAKE_COMPILE_WARNING_AS_ERROR": "ON"
   }
 }
 ```
+
+`ci`, `asan`, `docs` and `fuzz` repeat the warning flags of `flags`, because a preset cannot append to `CMAKE_CXX_FLAGS`, only replace it. `ci` adds the prefix map for reproducible builds (CONVENTION.md, section 2).
 
 **Shared settings in hidden base presets.** *Reason:* generator, directories and warnings are stated once. A new preset inherits them and names only what differs.
 
@@ -742,7 +786,7 @@ The `CMakePresets.json` in the workspace root is the only place for build policy
 
 **Static and shared as separate presets.** *Reason:* `BUILD_SHARED_LIBS` decides the library type at configure time. Only a tree of its own per variant tests both. The RPATH error only became visible with a shared build against the installation.
 
-**CI through a workflow preset.** `cmake --workflow --preset ci` configures, builds and tests in one call. *Reason:* CI needs no script of its own for these steps, and exactly the same runs locally.
+**CI through workflow presets.** `cmake --workflow --preset ci` configures, builds and tests in one call; `multi` and `docs` work the same way. *Reason:* CI needs no script of its own for these steps, and exactly the same runs locally.
 
 **Personal settings in `CMakeUserPresets.json`.** The file is ignored and can inherit from `CMakePresets.json`. Example for ccache:
 
@@ -800,17 +844,18 @@ target_sources(libmod
 
 ## Transient directories
 
-Everything transient lives under exactly one ignored directory `build/` in the workspace root; nothing is created in the package directories. After all builds of the tests, no new file existed outside `build/` (tested).
+Everything a build creates lives under exactly one ignored directory `build/` in the workspace root; nothing is created in the package directories. After all builds of the tests, no new file existed outside `build/` (tested). The docs site is the exception: it is built into `site/`, from pages generated into `docs/tests/` and `docs/project/`, all three ignored and never checked in.
 
 ```
 build/
 ├── dev/              # binaryDir: CMakeCache.txt, CMakeFiles/, generated headers,
-│                     #   Testing/, _deps/, compile_commands.json
+│                     #   Testing/, _deps/, vcpkg_installed/, compile_commands.json
 ├── dev-install/      # installDir: target of the tests against the installation
 ├── shared/  shared-install/
 ├── ci/      ci-install/
 ├── multi/            # build-Debug.ninja, build-Release.ninja, …/Debug/, …/Release/
 ├── multi-install/
+├── tidy/  asan/  docs/  fuzz/   # and their *-install/ directories
 └── libhello/ …       # builds of single packages: cmake -S libhello -B build/libhello
 ```
 
@@ -823,6 +868,9 @@ build/
 /.idea/
 /.vs/
 /cmake-build-*/
+/site/
+/docs/tests/
+/docs/project/
 ```
 
 **One `build/` in the workspace instead of next to the source tree.** *Reason:* presets, IDEs and clangd find everything without additional configuration, and `.gitignore` needs one line. A dev container or Docker volume that mounts only the workspace also contains the builds. The downside: tools that do not respect `.gitignore` see the artifacts; Docker needs a `.dockerignore`.
@@ -844,7 +892,7 @@ CompileFlags:
 
 **Compiler caches outside the tree.** ccache and sccache keep their default location. *Reason:* the cache benefits all workspaces and build trees on the machine. Tested: `~/.cache/ccache`; nothing was created in the workspace.
 
-**vcpkg dependencies per preset under `build/`.** With vcpkg switched on, every preset installs into `build/<preset>/vcpkg_installed/`; binary and registry cache stay in `~/.cache/vcpkg/`. *Reason (tested):* the rule "everything transient under `build/`" holds, and the binary cache saves the rebuild per preset. `/vcpkg_installed/` is still in `.gitignore`, because a manually run `vcpkg install` in the workspace root creates it there.
+**vcpkg dependencies per preset under `build/`.** Every preset installs into `build/<preset>/vcpkg_installed/`; binary and registry cache stay in `~/.cache/vcpkg/`. *Reason (tested):* the rule "everything transient under `build/`" holds, and the binary cache saves the rebuild per preset. `/vcpkg_installed/` is still in `.gitignore`, because a manually run `vcpkg install` in the workspace root creates it there.
 
 **CTest output stays in the build tree.** `Testing/` is created in the respective `binaryDir`. *Reason:* test results belong to exactly one build and disappear with it.
 
@@ -856,15 +904,15 @@ The structure is IDE-neutral: presets, `.clang-format` and `.clang-tidy` control
 | --- | --- | --- | --- |
 | CLion | Presets | Only configure and build presets, versions 2 to 10 | Tests through CLion's CTest run configurations, workflows on the command line |
 | CLion | Default profile | May additionally create a profile "Debug" with `cmake-build-debug/` in the source tree (user report, not checked with 2026.x) | `/cmake-build-*/` is in `.gitignore`; remove the profile under *Settings for New Projects* |
-| CLion | clang-tidy | The bundled clang-tidy is usually newer than in CI. From version 21 on, `portability-avoid-pragma-once` collides with `#pragma once`; from 23 on, `cppcoreguidelines-pro-bounds-avoid-unchecked-container-access` reports every `operator[]` (tested) | Both checks excluded by name, clean with clang-tidy 18, 19, 20, 21 and 23 (tested); for an exact match, set the CI binary in CLion |
+| CLion | clang-tidy | The bundled clang-tidy is usually newer than in CI. From version 21 on, `portability-avoid-pragma-once` collides with `#pragma once`; from 23 on, `cppcoreguidelines-pro-bounds-avoid-unchecked-container-access` reports every `operator[]` (tested) | Both checks excluded by name, clean with every clang-tidy version listed in TOOLSET.md (tested); for an exact match, set the CI binary in CLion |
 | CLion | C++ modules | Module information only from `.ixx`, `.cppm` and `.mxx` | Extension `.cppm` instead of `.mpp` |
 | CLion | `.clang-format`, `.clang-tidy` | Read per directory | The overrides of the C packages take effect in the IDE too |
 | VS Code | Presets | CMake Tools 1.17 and newer supports version 6 including workflow presets | Nothing needed; `.clangd` is used by the clangd extension |
 | Visual Studio | Schema version | Documented up to version 5 (Visual Studio 2022 17.5); an invalid file leads to a fallback to the default configure presets | Deliberately kept at version 6; check on first opening |
 | Visual Studio | Preset integration | Switched off by default | *Tools > Options > CMake > General > Always use CMakePresets.json* |
-| Visual Studio | Compiler flags | `warnings` and `asan` set GCC/Clang flags; MSVC needs `/W4 /permissive-`, and its `/fsanitize` offers no UBSan | MSVC presets of their own; conditions only with `equals`/`notEquals`, because CLion knows no others |
+| Visual Studio | Compiler flags | `flags` and the presets that repeat its flags set GCC/Clang flags; MSVC needs `/W4 /permissive-`, and its `/fsanitize` offers no UBSan | MSVC presets of their own; conditions only with `equals`/`notEquals`, because CLion knows no others |
 | Visual Studio | Fallback | – | Developer Command Prompt with `cmake --preset …`, or VS Code with CMake Tools |
-| all | vcpkg | With vcpkg switched on, the IDE process needs VCPKG\_ROOT; without a shell environment it is missing | User preset with environment.VCPKG\_ROOT (tested) |
+| all | vcpkg | The IDE process needs VCPKG\_ROOT; without a shell environment it is missing | User preset with environment.VCPKG\_ROOT (tested) |
 
 **The presets stay at schema version 6.** *Reason:* CI builds with `cmake --workflow --preset ci`, and workflow presets exist only from version 6 on. The Visual Studio problems are expected, not observed.
 
@@ -872,7 +920,7 @@ Sources: [CLion: CMake Presets](https://www.jetbrains.com/help/clion/cmake-prese
 
 ## Known limits and untested points
 
-Seven limits are known and have a defined handling. Four areas could not be checked on Linux.
+Nine limits are known and have a defined handling. Four points are not tested.
 
 | Limit | Effect | Handling |
 | --- | --- | --- |
@@ -910,7 +958,9 @@ A new package is fully set up when all items are met and it has been built on it
 - [ ] No warning flags and no `-Werror` in the `CMakeLists.txt`
 - [ ] Installation with `install(TARGETS … EXPORT … FILE_SET …)`, config and version file, `find_dependency` for public dependencies
 - [ ] Programs: `OBJECT` library for everything except `main()`, relative `INSTALL_RPATH`
-- [ ] Unit tests as `*.test.cpp`, functional tests with `if(NOT TARGET …) find_package(…)`
+- [ ] Unit tests as `*.test.cpp`, functional tests with `if(NOT TARGET …) find_package(…)`, every test with its rationale block
+- [ ] Code that processes outside data: fuzz targets as `*.fuzz.cpp` through `<pkg>_add_fuzz_target()`, corpus in `fuzz/corpus/<target>/`
+- [ ] Libraries: API reference through `cmake/<pkg>-api-docs.cmake` and `docs/<pkg>.dox`, option `<PKG>_BUILD_API_DOCS`, switched on in the preset `docs`
 - [ ] Foreign code from source only through the workspace root (submodule) or with `SYSTEM` and `block()` (FetchContent); in the package only the export name
 - [ ] Dependencies from package managers without package-manager-specific code: `if(NOT TARGET …) find_package(…)` in the package, `find_dependency` in the package configuration
 - [ ] New namespaces according to `CONVENTION.md`: nested only for a public part of the API, one level deep, in the subdirectory of the same name; programs in `<program>_app`

@@ -33,6 +33,7 @@ workspace/
 │   ├── THIRD_PARTY.md        # choosing a dependency source; submodule inventory and rules
 │   ├── VCPKG.md              # vcpkg integration (enabled): setup, rules, recipes, SBOM and scan
 │   ├── RELEASE.md            # releases: source archive, SBOM, SLSA provenance
+│   ├── cmake-project-structure-p1204r0-guide.md   # the CMake structure guide: layout and CMake rules, with reasons
 │   ├── TEMPLATE.md           # starting a project from this template (removed by the adoption)
 │   └── MIGRATION.md          # moving an existing project onto the template (removed likewise)
 ├── mkdocs.yml                # docs site: Zensical (MkDocs Material as a check), .github/workflows/docs.yml
@@ -99,8 +100,11 @@ workspace/
 
 ## Transient directories
 
-Everything generated lives below one ignored directory, `build/`, at the
-workspace root. Nothing transient goes into a package directory.
+Everything a build generates lives below one ignored directory, `build/`, at
+the workspace root. Nothing transient goes into a package directory. The
+docs site is the exception: it is built into `site/`, from pages generated
+into `docs/tests/` and `docs/project/`; all three are ignored and never
+checked in.
 
 ```
 build/
@@ -112,6 +116,7 @@ build/
 ├── multi/             # Ninja Multi-Config: build-Debug.ninja, build-Release.ninja,
 │   └── …/Debug/ …/Release/   artifacts per configuration below each target dir
 ├── multi-install/     # both configurations; libraries carry DEBUG_POSTFIX "d"
+├── tidy/  asan/  docs/  fuzz/   # the other presets, same scheme
 └── libhello/ …        # ad-hoc standalone package builds (cmake -S libhello -B build/libhello)
 ```
 
@@ -170,7 +175,7 @@ The workspace is IDE-neutral: `CMakePresets.json`, `.clang-format` and
 - CMake Tools 1.17 and later support preset version 6 including workflow
   presets. The clangd extension uses `.clangd`.
 
-**Visual Studio (not tested)**
+**Visual Studio (not supported, not tested; docs/TOOLSET.md)**
 
 The presets stay at schema version 6 because CI runs workflow presets
 (`cmake --workflow --preset ci`), which need version 6. Expected problems:
@@ -181,8 +186,8 @@ The presets stay at schema version 6 because CI runs workflow presets
   version 6 is not documented; check on first open.
 - Presets integration is off by default: *Tools > Options > CMake > General >
   Always use CMakePresets.json*.
-- Compiler flags: `warnings` (and with it `dev`, `shared`, `ci`, `multi`) and
-  `asan` set GCC/Clang flags in `CMAKE_CXX_FLAGS`, which MSVC does not accept
+- Compiler flags: `flags` (and with it every visible preset) and the presets
+  that repeat its flags (`ci`, `asan`, `docs`, `fuzz`) set GCC/Clang flags in `CMAKE_CXX_FLAGS`, which MSVC does not accept
   as intended. MSVC needs presets of its own with `/W4 /permissive-`; its
   `/fsanitize` offers AddressSanitizer but no UndefinedBehaviorSanitizer. Use
   only `equals`/`notEquals` conditions in such presets, the only condition
@@ -235,8 +240,13 @@ cmake -S libhello/tests -B build/libhello-tests -G Ninja --toolchain $TC \
 cmake --build build/libhello-tests && ctest --test-dir build/libhello-tests
 ```
 
-CI runs all of these on every pull request (`.github/workflows/build.yml`;
-the docs preset and the site in `.github/workflows/docs.yml`).
+CI runs these checks on every pull request: the presets `ci` (on every
+supported compiler), `multi`, `shared`, `asan` and `tidy`, the formatting
+check, codespell, the rationale check, the standalone build, the
+reproducibility check and the dependency scan (`.github/workflows/build.yml`);
+the preset `docs` and the site (`.github/workflows/docs.yml`). The preset
+`fuzz` runs nightly (`.github/workflows/fuzz.yml`); `dev` is for local work
+only.
 
 Supported and tested tool versions (CMake, Ninja, Git, vcpkg, compilers,
 clang-format, clang-tidy, codespell, IDEs, platforms) are listed in

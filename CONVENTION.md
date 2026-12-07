@@ -47,7 +47,7 @@ clang-format and codespell skip it, sanitizers still instrument it; see
 | C standard | C17, requested with `target_compile_features(<t> PUBLIC c_std_17)` |
 | Extensions | Off: `CMAKE_CXX_EXTENSIONS=OFF` in the base preset, so the compiler gets `-std=c++20`, not `-std=gnu++20` *(tested)* |
 | Compilers | GCC and Clang on Linux, in the versions listed in [docs/TOOLSET.md](docs/TOOLSET.md#compilers); MSVC must stay possible (no GCC-only builtins without a fallback) |
-| Warnings | `-Wall -Wextra -Wpedantic -Wconversion -Wdate-time` (GCC/Clang), set in presets. MSVC needs `/W4 /permissive-` in presets of its own; the template does not have them yet |
+| Warnings | `-Wall -Wextra -Wpedantic -Wconversion -Wdate-time` (GCC/Clang), set in presets. MSVC would need `/W4 /permissive-` in presets of its own; the template has none, it supports Linux only ([docs/TOOLSET.md](docs/TOOLSET.md#platforms)) |
 | Warnings as errors | Only in CI, via `CMAKE_COMPILE_WARNING_AS_ERROR` in the `ci` preset |
 | Reproducible builds | The same commit and compiler give byte-identical objects, libraries and programs, wherever the source is checked out and with debug information *(tested)*. The `ci` preset maps the source directory away (`-ffile-prefix-map=${sourceDir}/=`; its build directory and vcpkg's headers lie below it), `-Wdate-time` rejects `__DATE__` and `__TIME__`. The Build workflow checks both (job "Reproducible") |
 
