@@ -25,6 +25,8 @@ workspace/
 │   │   └── private/        # never installed
 │   └── tests/              # functional tests, a project of their own
 ├── hello/                  # program package: main() + OBJECT library
+├── third_party/<name>/     # git submodule: foreign code, pinned to a release tag
+├── external/<name>/        # git submodule: an own repository, pinned to a release tag
 └── build/<preset>/         # everything a build creates; ignored
 ```
 
@@ -56,6 +58,12 @@ workspace/
     criteria*, *Why it matters*).
 - **Dependencies** come from vcpkg (manifest in the root) and reach a
   package only through `find_package`.
+- **Submodules** live in `third_party/<name>` (foreign code) or
+  `external/<name>` (own repositories used at a release), are pinned to a
+  release tag and are added only by the workspace root. No changes inside
+  them; conventions and warnings do not apply to them. A repository
+  developed together with this one is a package here, not a submodule
+  ([THIRD_PARTY.md](THIRD_PARTY.md)).
 
 ## Presets
 

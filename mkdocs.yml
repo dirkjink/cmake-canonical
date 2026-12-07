@@ -56,7 +56,7 @@ nav:
       - Project structure at a glance: project-structure.md
       - CMake structure guide: cmake-project-structure-p1204r0-guide.md
       - Toolset: TOOLSET.md
-      - Third-party code: THIRD_PARTY.md
+      - Third-party and external code: THIRD_PARTY.md
       - vcpkg: VCPKG.md
       - Releases: RELEASE.md
       # template:begin

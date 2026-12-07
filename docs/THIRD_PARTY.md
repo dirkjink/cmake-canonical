@@ -1,8 +1,8 @@
-# Third-party sources
+# Third-party and external sources
 
-Where third-party libraries come from, and the rules for code of other
-projects that this workspace builds from source as git submodules under
-`third_party/`.
+Where third-party libraries come from, and the rules for code that this
+workspace builds from source as git submodules: code of other projects under
+`third_party/`, repositories of our own under `external/`.
 
 ## Choosing a source
 
@@ -18,11 +18,41 @@ without touching a package *(tested with a submodule and with vcpkg)*.
 | Git submodule | Few dependencies that already have install rules, or code that must be built from a reviewed commit | This file |
 | FetchContent | Only where neither of the above fits | *When not to use a submodule*, below |
 
+## Own repositories: `external/`
+
+A repository of our own organization that this workspace uses at a released
+version, but does not develop, goes to `external/<name>`, not to
+`third_party/<name>`. The name follows the
+[Pitchfork layout](https://github.com/vector-of-bool/pitchfork), whose
+`external/` holds embedded projects that are "used by the project, but not
+edited as part of the project". Every rule below applies to both
+directories; only this differs:
+
+| | `third_party/<name>` | `external/<name>` |
+| --- | --- | --- |
+| Maintained by | another project | our organization, in its own repository |
+| Conventions | the upstream style | [CONVENTION.md](https://github.com/dirkjink/cmake-canonical/blob/main/CONVENTION.md), checked by the CI of its own repository |
+| Inventory, *License* | the upstream license | the license of the own repository |
+| URL (rule 3) | usually absolute, HTTPS | usually relative: same server |
+| A fix (rule 6) | upstream, or into a fork | in its own repository, then an update here |
+
+The tools of this workspace skip both directories the same way: code that is
+not edited here must not fail this build when a new compiler warns about
+it. Its own CI checks it against the conventions.
+
+**Not a submodule: a repository developed together with this one.** If
+changes regularly go into both repositories at once, the other one is not an
+external dependency but a package of this workspace. As a submodule, each of
+these changes means a commit and push there and a pin update here, and
+rule 6 forbids changing it here at all. Move such a package into this
+repository next to the others (`lib<name>/`), or give it releases and use it
+from `external/`.
+
 **Submodule code and the conventions.** The conventions in
-[CONVENTION.md](https://github.com/dirkjink/cmake-canonical/blob/main/CONVENTION.md) do not apply to `third_party/`. Compiler warnings and clang-tidy skip it (rule 7), codespell
+[CONVENTION.md](https://github.com/dirkjink/cmake-canonical/blob/main/CONVENTION.md) do not apply to `third_party/` and `external/`. Compiler warnings and clang-tidy skip them (rule 7), codespell
 through `.codespellrc`, and the formatting check because `git ls-files` does
 not list files inside submodules *(all tested)*. Sanitizers still instrument
-it: the `asan` preset compiles its sources with `-fsanitize` *(tested)*.
+them: the `asan` preset compiles their sources with `-fsanitize` *(tested)*.
 
 **What the superproject stores.** For a submodule, git records a *gitlink*:
 a tree entry of mode `160000` with a commit SHA, nothing else. The commit
@@ -37,7 +67,7 @@ does not explicitly descend into submodules sees only that SHA:
 | `git archive`, GitHub's download archives | The submodule is an empty directory | The check of rule 7, recipe *Source archive* |
 | `git diff`, the diff of a pull request | `Subproject commit <old>` and `<new>`, no commits | Recipe *Update* |
 | Merge of two branches with different pins | A submodule conflict, if the submodule is shallow | Recipe *Merge*, the warning of rule 7 |
-| A repository cloned into `third_party/` and committed | Not a submodule; clones stay empty without an error | Rule 1 |
+| A repository cloned into `third_party/` or `external/` and committed | Not a submodule; clones stay empty without an error | Rule 1 |
 
 Each row was tested.
 
@@ -46,13 +76,13 @@ Each row was tested.
 Update this table in the same commit that adds, updates or removes a
 submodule.
 
-| Name | Version | Commit | License | Upstream | Linked by |
+| Path | Version | Commit | License | Upstream | Linked by |
 | --- | --- | --- | --- | --- | --- |
 | – | – | – | – | – | – |
 
 <!--
 Example row:
-| warny | v1.2.0 | 88616f50df94fe4b963466d1e4c89cf0d37a9b3e | MIT | https://git.example.org/libs/warny.git | libhello (PRIVATE) |
+| third_party/warny | v1.2.0 | 88616f50df94fe4b963466d1e4c89cf0d37a9b3e | MIT | https://git.example.org/libs/warny.git | libhello (PRIVATE) |
 -->
 
 *Commit* is the full SHA that `git submodule status` shows. *Linked by* names
@@ -64,10 +94,11 @@ their licenses apply as well.
 
 ### Git
 
-1. **One directory per dependency:** `third_party/<name>` in the workspace
-   root, added with `git submodule add` only. *Why:* the workspace builds
+1. **One directory per dependency:** `third_party/<name>`, or
+   `external/<name>` for a repository of our own, in the workspace root,
+   added with `git submodule add` only. *Why:* the workspace builds
    exactly one version of each dependency, and no package needs to know the
-   path (rule 8). A repository cloned into `third_party/` and committed
+   path (rule 8). A repository cloned there and committed
    becomes a gitlink without an entry in `.gitmodules`: git only warns
    ("adding embedded git repository"), and a clone with
    `--recurse-submodules` leaves its directory empty and still exits with 0
@@ -212,7 +243,7 @@ their licenses apply as well.
 
 Each recipe was run against a test server with Git 2.43
 ([TOOLSET.md](TOOLSET.md#build-tools)). Update the inventory in the same
-commit.
+commit. For `external/<name>`, use that path; nothing else changes.
 
 **Add** (`../warny.git` resolves against this repository's `origin`):
 
@@ -302,6 +333,8 @@ this way ([RELEASE.md](RELEASE.md)).
 - A package manager provides the dependency: use `find_package`, with
   distribution packages or vcpkg ([VCPKG.md](VCPKG.md)).
 - An exported library needs a dependency without install rules (rule 9).
+- A repository of our own that is developed together with this one: it is a
+  package of this workspace (*Own repositories*, above).
 - FetchContent is the CMake-level alternative: same `block()` as rule 7
   around `FetchContent_MakeAvailable`, `SYSTEM` in `FetchContent_Declare`,
   and a commit SHA as `GIT_TAG`. It needs network access at configure time

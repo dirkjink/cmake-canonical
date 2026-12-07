@@ -45,7 +45,7 @@ workspace/
 ├── SECURITY.md               # vulnerability reports; security measures in place
 ├── docs/                     # project documents, published as the docs site (mkdocs.yml)
 │   ├── TOOLSET.md            # supported and tested tool versions
-│   ├── THIRD_PARTY.md        # choice of source; submodules: inventory, rules, command sequences
+│   ├── THIRD_PARTY.md        # choice of source; submodules (third_party/, external/): inventory, rules, command sequences
 │   ├── VCPKG.md              # vcpkg (enabled): setup, rules, recipes, SBOM and scan
 │   ├── RELEASE.md            # releases: source archive, SBOM, SLSA provenance
 │   └── cmake-project-structure-p1204r0-guide.md   # this guide
@@ -64,7 +64,8 @@ workspace/
 ├── .github/                  # CI workflows, Dependabot, issue forms, scripts
 ├── libhello/                 # library package (section "Package layout")
 ├── hello/                    # program package
-├── third_party/              # only with submodules: one directory per dependency
+├── third_party/              # only with submodules: one directory per foreign dependency
+├── external/                 # only with submodules: one directory per own repository used at a release
 └── build/                    # transient, ignored
 ```
 
@@ -616,6 +617,8 @@ A Git submodule is a reference from our own repo to a specific commit of a forei
 
 Tests used Git 2.43 and CMake 4.4.5 on copies of the template. The dependency was a test repo `warny` with compiler warnings and clang-tidy findings in source and header, on a local server through `file://` URLs. A plain path is not suitable as a server URL for such tests: Git then ignores `--depth` ("--depth is ignored in local clones"), and `shallow` cannot be checked.
 
+**Own repositories: `external/`.** A repository of our own organization that the workspace uses at a released version, but does not develop, goes to `external/<name>`, not to `third_party/<name>`. The name comes from the [Pitchfork layout](https://github.com/vector-of-bool/pitchfork), whose `external/` holds embedded projects "used by the project, but not edited as part of the project"; P1204R0 says nothing about either directory. All rules below apply to both. Only the maintainer differs, and with it the license in the inventory, the usual URL (relative, rule 3) and where a fix goes: into the own repository, followed by an update here. The tools skip `external/` like `third_party/`. *Reason:* code that is not edited here must not fail this build when a new compiler warns; its own CI checks it against `CONVENTION.md`. A repository that is developed together with this one, with changes in both at once, is not a case for a submodule: every change needs a commit there and a pin update here, and rule 6 forbids changing it here. Such a repository becomes a package of the workspace, or makes releases and moves to `external/`.
+
 **Git level.** Entry in `.gitmodules`:
 
 ```ini
@@ -627,7 +630,7 @@ Tests used Git 2.43 and CMake 4.4.5 on copies of the template. The dependency wa
 
 **What the main repo stores.** For a submodule, Git records a *gitlink*: a tree entry of mode `160000` with a commit SHA, nothing else. The commit itself lives only in the foreign repo. Every Git operation that does not explicitly descend into submodules sees only the SHA: a clone without `--recurse-submodules` and a new `git worktree` have an empty directory, `git switch` without `submodule.recurse` leaves the old commit checked out, `git ls-files` lists only the path, `git archive` and GitHub's download archives contain an empty directory, and a diff shows only the two SHAs. All tested. The rules and command sequences below cover each of these cases.
 
-**Rule 1: One directory per dependency,** `third_party/<name>` in the workspace root, added only with `git submodule add`. *Reason:* in the workspace there is exactly one version of every dependency, and no package knows the path (rule 8). A repo cloned into `third_party/` and committed becomes a gitlink without an entry in `.gitmodules`: Git only warns ("adding embedded git repository"), and a clone with `--recurse-submodules` leaves the directory empty and still ends with exit code 0 (tested). The script `.github/scripts/check-gitlinks.sh` compares every gitlink with `.gitmodules` and fails the build check on a gitlink without an entry, an entry without a URL and an entry without a gitlink (each tested).
+**Rule 1: One directory per dependency,** `third_party/<name>` or `external/<name>` in the workspace root, added only with `git submodule add`. *Reason:* in the workspace there is exactly one version of every dependency, and no package knows the path (rule 8). A repo cloned there and committed becomes a gitlink without an entry in `.gitmodules`: Git only warns ("adding embedded git repository"), and a clone with `--recurse-submodules` leaves the directory empty and still ends with exit code 0 (tested). The script `.github/scripts/check-gitlinks.sh` compares every gitlink with `.gitmodules` and fails the build check on a gitlink without an entry, an entry without a URL and an entry without a gitlink (each tested).
 
 **Rule 2: Pin to the commit of a release tag, never to a branch.** `.gitmodules` contains no `branch` entry; an update is a commit of its own. *Reason:* the main repo stores a commit SHA anyway. `branch` only takes effect with `git submodule update --remote` and would move the version without review. Moreover, rule 4 depends on the tag.
 
@@ -703,7 +706,7 @@ cmake --install build/ci/third_party/warny --prefix /opt/hello
 
 *Reason (tested):* because of `EXCLUDE_FROM_ALL`, it is missing from the workspace installation. Without the second command, `find_package(libhello)` against this prefix fails on `find_dependency(warny)`; with it, the functional tests against the installation are green.
 
-**Tools.** The conventions from `CONVENTION.md` do not apply to `third_party/`. Compiler warnings and clang-tidy skip it (rule 7), codespell through a `skip` entry in `.codespellrc`; without it, codespell reports British spellings in the foreign code. The format check does not cover it, because `git ls-files` lists no files in submodules. All tested. Sanitizers, on the other hand, still instrument the dependency, as intended.
+**Tools.** The conventions from `CONVENTION.md` do not apply to `third_party/` and `external/`. Compiler warnings and clang-tidy skip it (rule 7), codespell through a `skip` entry in `.codespellrc`; without it, codespell reports British spellings in the foreign code. The format check does not cover it, because `git ls-files` lists no files in submodules. All tested. Sanitizers, on the other hand, still instrument the dependency, as intended.
 
 **Source archives.** `git archive`, and with it GitHub's download archives, contains the submodule only as an empty directory. The template's release archive comes from `.github/scripts/source-archive.sh`: `git archive` of the main repo, then the same for every submodule at its recorded commit with the same prefix, appended with `tar --concatenate`. *Reason (tested):* the archive is reproducible and `cmake --workflow --preset ci` passes from it; without submodules its bytes equal those of `git archive`, and with a submodule missing or at another commit the script stops.
 

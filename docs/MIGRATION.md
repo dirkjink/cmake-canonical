@@ -126,6 +126,7 @@ layout, with `git mv` and without changing it:
 | test that uses only the public API | `lib<name>/tests/<group>/` (functional test) |
 | `app/main.cpp` | `<name>/<name>/<name>.cpp` |
 | copied third-party code | a submodule under `third_party/` or a vcpkg port ([THIRD_PARTY.md](THIRD_PARTY.md)) |
+| copied code of another own repository | a submodule under `external/` if that repository makes releases; a package of the workspace if both are developed together ([THIRD_PARTY.md](THIRD_PARTY.md#own-repositories-external)) |
 
 ```sh
 git switch -c migrate/template

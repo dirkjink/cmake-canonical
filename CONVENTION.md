@@ -20,7 +20,9 @@ Project structure, CMake and test layout are covered by the
 (P1204R0 layout); this document covers the code itself. Code under
 `third_party/` keeps its upstream style: compiler warnings, clang-tidy,
 clang-format and codespell skip it, sanitizers still instrument it; see
-[docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
+[docs/THIRD_PARTY.md](docs/THIRD_PARTY.md). The same holds for `external/`,
+repositories of our own used at a released version: they follow these
+conventions, but their own CI checks them.
 
 ---
 
@@ -599,14 +601,15 @@ on several threads; its test preset writes the JUnit report
 [codespell]
 builtin = clear,rare,en-GB_to_en-US
 check-hidden = true
-skip = ./build,./site,./.git,./.cache,./third_party
+skip = ./build,./site,./.git,./.cache,./third_party,./external
 ignore-words-list = intoto
 ```
 
 `check-hidden` is needed because codespell skips dot files such as
 `.clang-tidy` otherwise *(tested)*. `./third_party` is skipped because
 third-party code keeps its upstream spelling; codespell does not stop at
-submodule boundaries *(tested)*. `./site` is the locally built docs site,
+submodule boundaries *(tested)*. `./external` is skipped because its own
+repository checks it *(tested)*. `./site` is the locally built docs site,
 whose bundled JavaScript is not ours. `intoto` is the file suffix of in-toto
 attestations, the format of the SLSA provenance (`docs/RELEASE.md`).
 
