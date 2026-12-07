@@ -136,7 +136,7 @@ jobs:
       # file) is not a warning. The pages are asserted by path.
       - name: Assert the pages made it into the site
         run: |
-          for page in TOOLSET THIRD_PARTY VCPKG RELEASE cmake-project-structure-p1204r0-guide project/CONVENTION project/SECURITY tests/test-evidence; do
+          for page in TOOLSET THIRD_PARTY VCPKG RELEASE project-structure cmake-project-structure-p1204r0-guide project/CONVENTION project/SECURITY tests/test-evidence; do
             test -f "site/$page/index.html" || { echo "::error::missing page: $page"; exit 1; }
           done
           # template:begin
@@ -196,7 +196,7 @@ jobs:
         run: |
           mkdocs --version
           mkdocs build --strict
-          for page in TOOLSET THIRD_PARTY VCPKG RELEASE cmake-project-structure-p1204r0-guide project/CONVENTION project/SECURITY tests/test-evidence; do
+          for page in TOOLSET THIRD_PARTY VCPKG RELEASE project-structure cmake-project-structure-p1204r0-guide project/CONVENTION project/SECURITY tests/test-evidence; do
             test -f "site/$page/index.html" || { echo "::error::missing page: $page"; exit 1; }
           done
 

@@ -1,0 +1,88 @@
+# Project structure at a glance
+
+A CMake workspace of independent packages in the layout of P1204R0
+(Canonical Project Structure). This page is the short version; the reasons
+and the tests behind every rule are in the
+[CMake structure guide](cmake-project-structure-p1204r0-guide.md), the rules
+for the code in
+[CONVENTION.md](https://github.com/dirkjink/cmake-canonical/blob/main/CONVENTION.md).
+
+## Layout
+
+```
+workspace/
+├── CMakeLists.txt          # composes the packages, nothing else
+├── CMakePresets.json       # all build policy: warnings, -Werror, static/shared, sanitizers
+├── vcpkg.json              # the dependencies of all packages
+├── libhello/               # library package
+│   ├── CMakeLists.txt      # lists every source and header
+│   ├── libhello/           # sources and headers side by side = include prefix
+│   │   ├── hello.hpp       # #include <libhello/hello.hpp>
+│   │   ├── hello.cpp
+│   │   ├── hello.test.cpp  # unit test next to the code
+│   │   ├── core/           # public sub-area: namespace hello::core
+│   │   ├── details/        # installed, but no API promise
+│   │   └── private/        # never installed
+│   └── tests/              # functional tests, a project of their own
+├── hello/                  # program package: main() + OBJECT library
+└── build/<preset>/         # everything a build creates; ignored
+```
+
+## Rules in brief
+
+- **The package is the unit.** It holds one library or one program, has its
+  own `project()`, and configures, builds, tests and installs on its own.
+- **Includes always with the package prefix**, also inside the package:
+  `#include <libhello/core/text.hpp>`.
+- **File sets decide visibility:** public headers in `FILE_SET HEADERS`,
+  generated ones in `generated`, internal ones in `private`, which is never
+  installed. What is not installed is not API.
+- **Names:** target `libhello`, file `libhello.a`, export and alias
+  `hello::hello`, macros `LIBHELLO_*`, namespace `hello`; a program uses a
+  namespace of its own (`hello_app`).
+- **Packages know each other only by export name:**
+  `if(NOT TARGET hello::hello) find_package(libhello ...)`. The same code then
+  works in the workspace and against an installation.
+- **Build policy lives in presets, never in a package `CMakeLists.txt`:** no
+  warning flags, no `-Werror`, no `CMAKE_CXX_STANDARD`
+  (`target_compile_features` instead).
+- **Tests:**
+  - unit tests are `*.test.cpp` next to the code, one executable each; for
+    libraries they run in static builds;
+  - functional tests in `tests/` use only the public API and also run
+    against the installation;
+  - code that processes outside data gets a `*.fuzz.cpp` target;
+  - every test opens with a rationale block (*What is tested*, *Success
+    criteria*, *Why it matters*).
+- **Dependencies** come from vcpkg (manifest in the root) and reach a
+  package only through `find_package`.
+
+## Presets
+
+| Preset | For |
+| --- | --- |
+| `dev` | daily work, clangd (`.clangd` points here) |
+| `ci` | Release, warnings as errors, as a workflow: `cmake --workflow --preset ci` |
+| `shared` | shared libraries: exports and RPATH |
+| `multi` | Debug and Release in one tree |
+| `tidy` | clang-tidy on every file |
+| `asan` | AddressSanitizer + UndefinedBehaviorSanitizer |
+| `docs` | coverage, test report and API reference for the docs site |
+| `fuzz` | libFuzzer targets (Clang) |
+
+```sh
+export VCPKG_ROOT=~/vcpkg
+cmake --workflow --preset ci
+cmake --preset tidy && cmake --build --preset tidy
+```
+
+## Adding code
+
+- **A source or header:** list it in the package `CMakeLists.txt`; no
+  `file(GLOB)`.
+- **A subdirectory:** sources are listed in the package's
+  `CMakeLists.txt`. A subdirectory gets a `CMakeLists.txt` of its own only
+  if it is added conditionally. It opens a nested namespace only if it is a
+  public part of the API, and only one level deep.
+- **A package:** follow the checklist at the end of the
+  [CMake structure guide](cmake-project-structure-p1204r0-guide.md#checklist-for-a-new-package).

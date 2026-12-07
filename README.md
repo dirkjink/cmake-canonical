@@ -33,6 +33,7 @@ workspace/
 │   ├── THIRD_PARTY.md        # choosing a dependency source; submodule inventory and rules
 │   ├── VCPKG.md              # vcpkg integration (enabled): setup, rules, recipes, SBOM and scan
 │   ├── RELEASE.md            # releases: source archive, SBOM, SLSA provenance
+│   ├── project-structure.md  # the layout and its rules on one page
 │   ├── cmake-project-structure-p1204r0-guide.md   # the CMake structure guide: layout and CMake rules, with reasons
 │   ├── TEMPLATE.md           # starting a project from this template (removed by the adoption)
 │   └── MIGRATION.md          # moving an existing project onto the template (removed likewise)
