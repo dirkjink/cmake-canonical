@@ -24,6 +24,17 @@ upstream version (Ubuntu 24.04: from package 1:2.43.0-1ubuntu7.1), so check the
 package version, not only `git --version`. Rules and recipes for submodules:
 [THIRD_PARTY.md](THIRD_PARTY.md).
 
+The source archive of a release with submodules
+(`.github/scripts/source-archive.sh`) needs more than that:
+
+- Git 2.19 or newer: the script uses `$displaypath` of
+  `git submodule foreach`, documented in 2.19 and not yet in 2.14; the
+  versions in between were not checked, and only 2.43 was tested;
+- GNU tar for `--concatenate` (tested: 1.35), and `realpath -m` from GNU
+  coreutils (tested: 9.4).
+
+Ubuntu, the tested platform ([Platforms](#platforms)), ships both.
+
 ## Compilers
 
 | Compiler | Supported | Tested | Notes |

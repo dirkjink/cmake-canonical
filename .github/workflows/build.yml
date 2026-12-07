@@ -5,7 +5,7 @@
 # Runs every check of README, *Usage*: the workflow presets "ci" (on every
 # supported compiler, docs/TOOLSET.md) and "multi", the presets "shared", "asan"
 # and "tidy", the standalone build against an installation, the formatting
-# check and codespell. Further jobs check that the build is reproducible and
+# check, codespell and the gitlink check. Further jobs check that the build is reproducible and
 # that every test carries a well-formed rationale block. The dependency scan
 # runs alongside, outside the required check.
 # The job "Build" summarizes all of them and is the required status check

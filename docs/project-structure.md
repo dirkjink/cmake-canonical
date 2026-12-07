@@ -61,7 +61,8 @@ workspace/
 - **Submodules** live in `third_party/<name>` (foreign code) or
   `external/<name>` (own repositories used at a release), are pinned to a
   release tag and are added only by the workspace root. No changes inside
-  them; conventions and warnings do not apply to them. A repository
+  them; this workspace does not check them against the conventions or
+  with its warnings. A repository
   developed together with this one is a package here, not a submodule
   ([THIRD_PARTY.md](THIRD_PARTY.md)).
 
