@@ -48,8 +48,9 @@ rule 6 forbids changing it here at all. Move such a package into this
 repository next to the others (`lib<name>/`), or give it releases and use it
 from `external/`.
 
-**Submodule code and the conventions.** The conventions in
-[CONVENTION.md](https://github.com/dirkjink/cmake-canonical/blob/main/CONVENTION.md) do not apply to `third_party/` and `external/`. Compiler warnings and clang-tidy skip them (rule 7), codespell
+**Submodule code and the conventions.** This workspace does not check
+`third_party/` and `external/` against
+[CONVENTION.md](https://github.com/dirkjink/cmake-canonical/blob/main/CONVENTION.md). Compiler warnings and clang-tidy skip them (rule 7), codespell
 through `.codespellrc`, and the formatting check because `git ls-files` does
 not list files inside submodules *(all tested)*. Sanitizers still instrument
 them: the `asan` preset compiles their sources with `-fsanitize` *(tested)*.
