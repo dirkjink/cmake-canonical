@@ -9,7 +9,8 @@
 # that every test carries a well-formed rationale block. The dependency scan
 # runs alongside, outside the required check.
 # The job "Build" summarizes all of them and is the required status check
-# for "main". Every job that configures gets vcpkg at the registry baseline
+# for "main". A pull request that changes only documentation skips the jobs
+# that build, test or scan the code (job "Changes"). Every job that configures gets vcpkg at the registry baseline
 # (.github/actions/setup-vcpkg, docs/VCPKG.md).
 #
 # All actions are pinned to commit SHAs, not mutable tags: a moved tag would
@@ -38,8 +39,57 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Whether a pull request changes more than documentation. The jobs that
+  # build, test or scan the code run only if it does; formatting, spelling,
+  # the build check and the docs site (docs.yml) run always. Documentation
+  # are the Markdown files, mkdocs.yml and the issue forms. A project whose
+  # build reads a Markdown file, or that keeps vcpkg overlay ports (their
+  # files are part of a port's vcpkg hash), lists that directory as code. A
+  # push to main, the weekly run and a manual one always run every job.
+  changes:
+    name: Changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+    steps:
+      - name: Check out
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Classify the changed files
+        id: classify
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          code=true
+          if [ "$EVENT" = pull_request ]; then
+            # A failing git diff ends the step (bash -e), and an empty list
+            # keeps code=true: when in doubt, every job runs.
+            files=$(git diff --name-only "$BASE...$HEAD")
+            printf '%s\n' "$files"
+            if [ -n "$files" ]; then
+              code=false
+              while IFS= read -r file; do
+                case "$file" in
+                  *.md | mkdocs.yml | .github/ISSUE_TEMPLATE/*) ;;
+                  *) code=true ;;
+                esac
+              done <<<"$files"
+            fi
+          fi
+          echo "code: $code"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   linux:
     name: Linux (${{ matrix.compiler.name }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -86,6 +136,8 @@ jobs:
   # runner image's CMake is printed first.
   presets:
     name: Preset ${{ matrix.preset }} (gcc-13)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -142,6 +194,8 @@ jobs:
   # explicitly (docs/VCPKG.md, rule V1 and *Recipes*).
   standalone:
     name: Standalone against an installation (gcc-13)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -199,6 +253,8 @@ jobs:
   # (docs/RELEASE.md).
   reproducible:
     name: Reproducible (${{ matrix.compiler.name }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -294,6 +350,8 @@ jobs:
   # test-only features, so the SBOM holds exactly the shipped ports.
   dependency-scan:
     name: Dependency vulnerability scan
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -344,6 +402,8 @@ jobs:
   # before it can reach the page. Reads the sources only, no build needed.
   test-rationale:
     name: Test rationale
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -361,6 +421,7 @@ jobs:
   # and a workspace that builds and tests. Removed by the script itself.
   template:
     name: Template adoption
+    needs: changes
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -388,12 +449,17 @@ jobs:
             exit 1
           fi
 
+      # Documentation alone changes names, not the build: the adoption and
+      # the name check above run for every pull request, the build only for
+      # code (job "changes").
       - name: Set up vcpkg
+        if: needs.changes.outputs.code == 'true'
         uses: ./.github/actions/setup-vcpkg
         with:
           cache-key: gcc-13
 
       - name: Configure, build and test the adopted workspace
+        if: needs.changes.outputs.code == 'true'
         run: |
           cmake --workflow --preset ci
           python3 .github/scripts/generate-test-catalog.py --check
@@ -401,16 +467,19 @@ jobs:
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
-        if: always()
+        if: always() && needs.changes.outputs.code == 'true'
         uses: ./.github/actions/save-vcpkg
 
   # template:end
   # The required status check for "main": succeeds only if every job above
-  # succeeded (a skipped or canceled one fails it too).
+  # succeeded (a skipped or canceled one fails it too). For a pull request
+  # that changes only documentation, the jobs that "changes" leaves out count
+  # as passed when skipped; the formatting and spelling check must still pass.
   build:
     name: Build
     if: always()
     needs:
+      - changes
       - linux
       - presets
       - standalone
@@ -426,6 +495,11 @@ jobs:
       - name: Check results
         env:
           NEEDS: ${{ toJSON(needs) }}
+          CODE: ${{ needs.changes.outputs.code }}
         run: |
+          echo "code changed: ${CODE:-unknown}"
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
-          jq -e 'all(.[]; .result == "success")' <<<"$NEEDS" >/dev/null
+          jq -e --arg code "$CODE" 'to_entries
+            | all(.[]; .value.result == "success"
+                or ($code == "false" and .value.result == "skipped"
+                    and .key != "changes" and .key != "style"))' <<<"$NEEDS" >/dev/null
