@@ -46,8 +46,11 @@ The `base` preset in `CMakePresets.json` then inherits the `vcpkg` preset:
 ```
 
 To turn vcpkg off again, remove that inheritance and the two files, the
-`setup-vcpkg` and `save-vcpkg` steps of `.github/workflows/build.yml` and the
-`vcpkg` entry of `.github/dependabot.yml`.
+`setup-vcpkg` and `save-vcpkg` steps of every workflow that configures
+(`build.yml`, `codeql.yml`, `docs.yml`, `fuzz.yml`, `release.yml` in
+`.github/workflows/`), the SBOM steps of `build.yml` and `release.yml`
+(section *SBOM and vulnerability scan*) and the `vcpkg` entry of
+`.github/dependabot.yml`.
 
 ## Rules
 

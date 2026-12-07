@@ -9,6 +9,7 @@ conventions included.
 | Page | Contents |
 | --- | --- |
 | [Conventions](project/CONVENTION.md) | C and C++ coding conventions, with reasons |
+| [CMake structure guide](cmake-project-structure-p1204r0-guide.md) | the P1204R0 package layout and the CMake rules around it, with reasons |
 | [Toolset](TOOLSET.md) | supported and tested versions of CMake, compilers and code quality tools |
 | [Third-party code](THIRD_PARTY.md) | choosing a dependency source; git submodules: inventory, rules, recipes |
 | [vcpkg](VCPKG.md) | the vcpkg integration: setup, rules, recipes; SBOM and vulnerability scan |
