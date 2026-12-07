@@ -966,7 +966,12 @@ Nine limits are known and have a defined handling. Four points are not tested.
 **Not tested:**
 
 - **macOS:** the `@loader_path` RPATH in the program package.
-- **Windows:** the Visual Studio generator, `dllexport`/`dllimport` with `LIBHELLO_STATIC_DEFINE` and `/w` for dependencies.
+- **Windows:** the Visual Studio generator, `dllexport`/`dllimport` with `LIBHELLO_STATIC_DEFINE` and `/w` for dependencies. A project built on this template that ships DLLs can start from NewGUI, which builds its libraries as DLLs with MSVC 2022 and Ninja in CI ([ADR-131](https://github.com/dirkjink/NewGUI/blob/main/docs/adr/131-export-macros-and-hidden-visibility.md)). There the same export headers, with the static define, work in the static build and in the DLL build. NewGUI solves the following points as listed; whether MSVC reports the warning or error without the measure, its CI does not show:
+  - **C4251** ("needs to have dll-interface") for every member of an exported class whose type is not exported, such as `std::string`: off (`/wd4251`) in the DLL preset only. The DLLs and their programs must use the same compiler and standard library anyway.
+  - **C2280** ("attempting to reference a deleted function"): `dllexport` creates every special member function of a class, including an implicit copy that cannot be compiled. An example is the copy of a `std::vector<std::unique_ptr<T>>` member. Such a class deletes its copy operations itself.
+  - **Nested classes:** `dllexport` on a class does not export the members of its nested classes. A nested class with members in a source file carries the macro itself.
+  - **`main()`:** a library that provides a program's `main()`, such as a test main, stays static.
+  - **Finding the DLLs:** Windows has no RPATH. The DLL preset sets `CMAKE_RUNTIME_OUTPUT_DIRECTORY` to one `bin/` for programs and DLLs, so that tests run without a changed `PATH`.
 - **Installed modules:** building and testing a module in the build tree is checked; consuming an installed module from another project is not.
 - **`import std;`:** still experimental in CMake and therefore deliberately left out.
 
