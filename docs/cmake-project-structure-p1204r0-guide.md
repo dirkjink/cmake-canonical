@@ -612,7 +612,7 @@ endblock()
 
 ### Source code as a Git submodule
 
-A Git submodule is a reference from our own repo to a specific commit of a foreign repo. The rules have two levels: how Git references the foreign repo, and how CMake includes it. The second decides whether the principles hold (self-contained packages, installation as contract). The template contains `THIRD_PARTY.md` for this: inventory, the same rules in short and tested command sequences for adding, updating, removing and cloning. In the ISO C++ survey 2024, 68.54 % stated that library source code is part of their own build; the survey does not separate submodules from other ways.
+A Git submodule is a reference from our own repo to a specific commit of a foreign repo. The rules have two levels: how Git references the foreign repo, and how CMake includes it. The second decides whether the principles hold (self-contained packages, installation as contract). The template contains `THIRD_PARTY.md` for this: inventory, the same rules in short and tested command sequences for adding, updating, merging, removing, cloning, worktrees and source archives. In the ISO C++ survey 2024, 68.54 % stated that library source code is part of their own build; the survey does not separate submodules from other ways.
 
 Tests used Git 2.43 and CMake 4.4.5 on copies of the template. The dependency was a test repo `warny` with compiler warnings and clang-tidy findings in source and header, on a local server through `file://` URLs. A plain path is not suitable as a server URL for such tests: Git then ignores `--depth` ("--depth is ignored in local clones"), and `shallow` cannot be checked.
 
@@ -625,15 +625,17 @@ Tests used Git 2.43 and CMake 4.4.5 on copies of the template. The dependency wa
 	shallow = true
 ```
 
-**Rule 1: One directory per dependency,** `third_party/<name>` in the workspace root. *Reason:* in the workspace there is exactly one version of every dependency, and no package knows the path (rule 8).
+**What the main repo stores.** For a submodule, Git records a *gitlink*: a tree entry of mode `160000` with a commit SHA, nothing else. The commit itself lives only in the foreign repo. Every Git operation that does not explicitly descend into submodules sees only the SHA: a clone without `--recurse-submodules` and a new `git worktree` have an empty directory, `git switch` without `submodule.recurse` leaves the old commit checked out, `git ls-files` lists only the path, `git archive` and GitHub's download archives contain an empty directory, and a diff shows only the two SHAs. All tested. The rules and command sequences below cover each of these cases.
+
+**Rule 1: One directory per dependency,** `third_party/<name>` in the workspace root, added only with `git submodule add`. *Reason:* in the workspace there is exactly one version of every dependency, and no package knows the path (rule 8). A repo cloned into `third_party/` and committed becomes a gitlink without an entry in `.gitmodules`: Git only warns ("adding embedded git repository"), and a clone with `--recurse-submodules` leaves the directory empty and still ends with exit code 0 (tested). The script `.github/scripts/check-gitlinks.sh` compares every gitlink with `.gitmodules` and fails the build check on a gitlink without an entry, an entry without a URL and an entry without a gitlink (each tested).
 
 **Rule 2: Pin to the commit of a release tag, never to a branch.** `.gitmodules` contains no `branch` entry; an update is a commit of its own. *Reason:* the main repo stores a commit SHA anyway. `branch` only takes effect with `git submodule update --remote` and would move the version without review. Moreover, rule 4 depends on the tag.
 
 **Rule 3: URL relative (`../<name>.git`) if the dependency is on the same server, otherwise absolute over HTTPS.** *Reason:* Git resolves relative URLs against the main repo's remote (tested). It follows that forks, mirrors, and SSH and HTTPS clones work without changes to `.gitmodules`.
 
-**Rule 4: `shallow = true`.** *Reason (tested):* a clone fetches only the pinned commit with depth 1, even if it is neither the first commit nor the branch tip. This depends on rule 2: every server hands out a commit that a tag points to, with lightweight as well as annotated tags, even with protocol v0. A pin without a tag fails with protocol v0: Git stops with "Server does not allow request for unadvertised object", and the submodule is then at the branch tip instead of the pin. With protocol v2, the clone works, but with depth 2.
+**Rule 4: `shallow = true`.** *Reason (tested):* a clone fetches only the pinned commit with depth 1, even if it is neither the first commit nor the branch tip. This depends on rule 2: every server hands out a commit that a tag points to, with lightweight as well as annotated tags, even with protocol v0. A pin without a tag fails with protocol v0: Git stops with "Server does not allow request for unadvertised object", and the submodule is then at the branch tip instead of the pin. With protocol v2, the clone works, but with depth 2. *Price (tested):* the submodule holds one commit and no history. `git diff --submodule=log` then lists the old pin as removed instead of the commits added since, and merging two branches with different pins stops with "CONFLICT (submodule)" even when one pin descends from the other. With the full history, Git lists the commits correctly and takes the descending pin itself. Whoever updates or merges therefore first fetches the history of the submodule with `git fetch --depth=2147483647`, which unlike `--unshallow` also works on a complete history; clones and CI stay shallow. On an update, the log goes into the commit message, because the diff of a pull request shows only the two SHAs.
 
-**Rule 5: Clone and update with submodules:** `git clone --recurse-submodules`, once per clone `git config submodule.recurse true`, in CI a checkout with submodules. *Reason (tested):* without this, `third_party/<name>` stays empty, and configuring stops with the message from rule 7. With `submodule.recurse`, `git pull` moves the submodule to the newly recorded commit.
+**Rule 5: Clone and update with submodules:** `git clone --recurse-submodules`, once per clone `git config submodule.recurse true`, in CI a checkout with submodules (`submodules: recursive` in `actions/checkout`, added together with the first submodule). *Reason (tested):* without this, `third_party/<name>` stays empty, and configuring stops with the message from rule 7. With `submodule.recurse`, `git pull` and `git switch` move the submodule to the newly recorded commit. Without it, the old commit stays checked out after a branch switch and is built; only `git status` shows ` M third_party/<name>`. Two cases remain manual: a new `git worktree` needs `git submodule update --init --recursive`, and so does a merge in which Git fast-forwards the pin, even with `submodule.recurse`.
 
 **Rule 6: Change nothing in the submodule.** Patches go upstream or into a fork of our own, to which the URL then points; `ignore` stays unset. *Reason:* the main repo stores only a commit; local changes would be lost on the next update. With the default, they show up in `git status` as `m third_party/<name>` (tested).
 
@@ -642,9 +644,29 @@ Tests used Git 2.43 and CMake 4.4.5 on copies of the template. The dependency wa
 **Rule 7: Only the workspace root includes, before the packages.**
 
 ```cmake
+# Once for all submodules: "+" in front means checked out at another
+# commit than this checkout records, "U" a merge conflict. A warning, not
+# an error: during an update (docs/THIRD_PARTY.md) that is intended.
+find_package(Git QUIET)
+if(Git_FOUND AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/.git)
+  execute_process(COMMAND ${GIT_EXECUTABLE} submodule status --recursive
+                  WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+                  OUTPUT_VARIABLE submodule_status ERROR_QUIET)
+  if(submodule_status MATCHES "(^|\n)[+U]")
+    message(WARNING "A submodule is not at the recorded commit:\n"
+                    "${submodule_status}Unless you are updating it, run: "
+                    "git submodule update --init --recursive")
+  endif()
+endif()
 if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/third_party/warny/CMakeLists.txt)
-  message(FATAL_ERROR "Submodule third_party/warny is missing. "
-                      "Run: git submodule update --init --recursive")
+  if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/.git)
+    message(FATAL_ERROR "Submodule third_party/warny is missing. "
+                        "Run: git submodule update --init --recursive")
+  else()
+    message(FATAL_ERROR "third_party/warny is empty: this source tree is no git "
+                        "checkout but an archive made without submodules. Use "
+                        "a clone or a complete archive (docs/THIRD_PARTY.md).")
+  endif()
 endif()
 block()
   set(CMAKE_COMPILE_WARNING_AS_ERROR OFF)
@@ -657,7 +679,7 @@ if(NOT TARGET warny::warny)  # only if the dependency defines no such alias
 endif()
 ```
 
-*Reason (tested):* the `block()` is the same as with FetchContent and works the same way: `ci` with `-Werror` and `tidy` stay green, and `asan` still compiles the dependency with `-fsanitize`. `EXCLUDE_FROM_ALL` builds it only when a target links it, and takes its install rules out of the workspace installation (rule 10). The root creates the alias only if the dependency defines none. It also works for a target from another directory, and the headers stay system headers.
+*Reason (tested):* the warning comes first, once for all submodules: configuring builds what is checked out, not what the commit records, and after a switch without `submodule.recurse`, a submodule moved by hand or a merge conflict that differs. It only reports. A `git submodule update` in the configure step would silently undo an update in progress before `git add`, and it would still run only on configuring, not on a build after `git switch`; rule 5 remains the fix. The check tells a checkout from a source archive by `.git`, which is a directory in a clone and a file in a worktree; in an archive, `git submodule update` cannot help, so the message says how the archive was made. All three cases tested. The `block()` is the same as with FetchContent and works the same way: `ci` with `-Werror` and `tidy` stay green, and `asan` still compiles the dependency with `-fsanitize`. `EXCLUDE_FROM_ALL` builds it only when a target links it, and takes its install rules out of the workspace installation (rule 10). The root creates the alias only if the dependency defines none. It also works for a target from another directory, and the headers stay system headers.
 
 **Rule 8: Packages know only the export name,** exactly as with a sibling package:
 
@@ -682,6 +704,8 @@ cmake --install build/ci/third_party/warny --prefix /opt/hello
 *Reason (tested):* because of `EXCLUDE_FROM_ALL`, it is missing from the workspace installation. Without the second command, `find_package(libhello)` against this prefix fails on `find_dependency(warny)`; with it, the functional tests against the installation are green.
 
 **Tools.** The conventions from `CONVENTION.md` do not apply to `third_party/`. Compiler warnings and clang-tidy skip it (rule 7), codespell through a `skip` entry in `.codespellrc`; without it, codespell reports British spellings in the foreign code. The format check does not cover it, because `git ls-files` lists no files in submodules. All tested. Sanitizers, on the other hand, still instrument the dependency, as intended.
+
+**Source archives.** `git archive`, and with it GitHub's download archives, contains the submodule only as an empty directory. The template's release archive comes from `.github/scripts/source-archive.sh`: `git archive` of the main repo, then the same for every submodule at its recorded commit with the same prefix, appended with `tar --concatenate`. *Reason (tested):* the archive is reproducible and `cmake --workflow --preset ci` passes from it; without submodules its bytes equal those of `git archive`, and with a submodule missing or at another commit the script stops.
 
 **Inventory.** `THIRD_PARTY.md` lists per dependency the name, version, commit SHA, license, upstream URL and the linking packages, updated in the same commit as the submodule. *Reason:* `git submodule status` shows commit and tag, but neither license nor usage; the column of linking packages shows where rule 9 applies.
 

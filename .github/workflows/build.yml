@@ -194,7 +194,9 @@ jobs:
   # "ci"'s -ffile-prefix-map and -Wdate-time (CONVENTION.md, section 2): a
   # build that embeds its path or time fails here. With debug information
   # (RelWithDebInfo), which records the source and build paths, and with the
-  # preset's build directory below the sources, which the map covers.
+  # preset's build directory below the sources, which the map covers. The
+  # copies come from the source archive of the release, submodules included
+  # (docs/RELEASE.md).
   reproducible:
     name: Reproducible (${{ matrix.compiler.name }})
     runs-on: ubuntu-24.04
@@ -226,9 +228,10 @@ jobs:
 
       - name: Build twice at different paths and compare
         run: |
+          .github/scripts/source-archive.sh src "$RUNNER_TEMP/src.tar.gz"
           for dir in "$RUNNER_TEMP/a" "$RUNNER_TEMP/b/other/place"; do
-            mkdir -p "$dir/src"
-            git archive HEAD | tar -x -C "$dir/src"
+            mkdir -p "$dir"
+            tar -xzf "$RUNNER_TEMP/src.tar.gz" -C "$dir"
             (cd "$dir/src" \
               && cmake --preset ci -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=OFF \
               && cmake --build --preset ci)
@@ -244,10 +247,11 @@ jobs:
         if: always()
         uses: ./.github/actions/save-vcpkg
 
-  # Formatting (.clang-format) and spelling (.codespellrc). Reads the sources
-  # only, no build needed.
+  # Formatting (.clang-format), spelling (.codespellrc) and the gitlinks of
+  # the submodules (docs/THIRD_PARTY.md, rule 1). Reads the sources only, no
+  # build needed.
   style:
-    name: Format and spelling
+    name: Format, spelling and submodules
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -277,6 +281,11 @@ jobs:
         run: |
           "$RUNNER_TEMP/venv/bin/codespell" --version
           "$RUNNER_TEMP/venv/bin/codespell"
+
+      # A repository committed into the work tree without .gitmodules entry
+      # is no submodule: clones leave it empty without an error.
+      - name: Check the gitlinks
+        run: .github/scripts/check-gitlinks.sh
 
   # SBOM of what ships, scanned against OSV (docs/VCPKG.md, "SBOM and
   # vulnerability scan"). Deliberately not part of the required check

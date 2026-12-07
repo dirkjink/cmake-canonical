@@ -12,7 +12,7 @@ conventions included.
 | [Project structure at a glance](project-structure.md) | the layout and its rules on one page |
 | [CMake structure guide](cmake-project-structure-p1204r0-guide.md) | the P1204R0 package layout and the CMake rules around it, with reasons |
 | [Toolset](TOOLSET.md) | supported and tested versions of CMake, compilers and code quality tools |
-| [Third-party code](THIRD_PARTY.md) | choosing a dependency source; git submodules: inventory, rules, recipes |
+| [Third-party code](THIRD_PARTY.md) | choosing a dependency source; git submodules: inventory, rules, recipes, source archives |
 | [vcpkg](VCPKG.md) | the vcpkg integration: setup, rules, recipes; SBOM and vulnerability scan |
 | [Releases](RELEASE.md) | how to make a release; reproducible source archive, SBOM and SLSA provenance |
 | [Security policy](project/SECURITY.md) | how to report a vulnerability; security measures in place |

@@ -18,7 +18,10 @@ package build downloads it.
    configuration).
 2. **Release** on GitHub with the tag `vX.Y.Z` on the merged commit in `main`.
    The workflow builds from the tag:
-   - `cmake-canonical-X.Y.Z.tar.gz`, the source archive (`git archive`),
+   - `cmake-canonical-X.Y.Z.tar.gz`, the source archive: `git archive` of
+     the workspace plus the contents of every submodule
+     (`.github/scripts/source-archive.sh`; GitHub's own *Source code*
+     archives leave submodules empty, [THIRD_PARTY.md](THIRD_PARTY.md#recipes)),
    - `cmake-canonical-X.Y.Z.spdx.json`, the SBOM ([VCPKG.md](VCPKG.md#sbom-and-vulnerability-scan)),
    - `cmake-canonical-X.Y.Z.intoto.jsonl`, the SLSA provenance of both,
      signed via Sigstore by the SLSA generator.
@@ -36,9 +39,13 @@ workflow builds the archive twice and compares the bytes. Every copy of the
 source archive can be rebuilt and checked against the release asset:
 
 ```sh
-git archive --format=tar --prefix=cmake-canonical-X.Y.Z/ vX.Y.Z | gzip -9n | sha256sum
+git switch --detach vX.Y.Z && git submodule update --init --recursive
+.github/scripts/source-archive.sh cmake-canonical-X.Y.Z check.tar.gz && sha256sum check.tar.gz
 gh release download vX.Y.Z --pattern '*.tar.gz' --output - | sha256sum
 ```
+
+Without submodules, the first two lines give the same bytes as
+`git archive --format=tar --prefix=cmake-canonical-X.Y.Z/ vX.Y.Z | gzip -9n`.
 
 ## Verifying the provenance
 
