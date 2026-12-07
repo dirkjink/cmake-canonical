@@ -71,7 +71,7 @@ project's versions there instead.
 | Ninja | 1.11 | – |
 | GCC | 13; 14 for C++ modules | the compiler matrices in `build.yml`; `CC`/`CXX` and the cache keys in `build.yml`, `codeql.yml`, `docs.yml`, `release.yml`; `--gcov-executable` in `docs.yml` |
 | Clang | 18 | the compiler matrices in `build.yml`; `fuzz.yml` (with libFuzzer) |
-| clang-format | 15 | the job "Format and spelling" in `build.yml` |
+| clang-format | 15 | the job "Format, spelling and submodules" in `build.yml` |
 | clang-tidy | 17 | the job "Preset tidy" in `build.yml` |
 | codespell | 2.3 | `.github/requirements.txt` (pinned by hash) |
 | Doxygen | 1.9.8 | the package's `cmake/lib<name>-api-docs.cmake` |

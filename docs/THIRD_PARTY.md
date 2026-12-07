@@ -24,6 +24,23 @@ through `.codespellrc`, and the formatting check because `git ls-files` does
 not list files inside submodules *(all tested)*. Sanitizers still instrument
 it: the `asan` preset compiles its sources with `-fsanitize` *(tested)*.
 
+**What the superproject stores.** For a submodule, git records a *gitlink*:
+a tree entry of mode `160000` with a commit SHA, nothing else. The commit
+itself lives only in the submodule's own repository. Every git command that
+does not explicitly descend into submodules sees only that SHA:
+
+| Situation | Without care | Covered by |
+| --- | --- | --- |
+| Clone without `--recurse-submodules`, new `git worktree` | `third_party/<name>` is empty | Rule 5, the check of rule 7, recipe *Worktree* |
+| `git switch`, `git pull` | The old commit stays checked out and is built; only `git status` shows ` M third_party/<name>` | Rule 5, the warning of rule 7 |
+| `git ls-files` | Lists the submodule's path only | Wanted: the formatting check skips third-party code |
+| `git archive`, GitHub's download archives | The submodule is an empty directory | The check of rule 7, recipe *Source archive* |
+| `git diff`, the diff of a pull request | `Subproject commit <old>` and `<new>`, no commits | Recipe *Update* |
+| Merge of two branches with different pins | A submodule conflict, if the submodule is shallow | Recipe *Merge*, the warning of rule 7 |
+| A repository cloned into `third_party/` and committed | Not a submodule; clones stay empty without an error | Rule 1 |
+
+Each row was tested.
+
 ## Inventory
 
 Update this table in the same commit that adds, updates or removes a
@@ -48,8 +65,15 @@ their licenses apply as well.
 ### Git
 
 1. **One directory per dependency:** `third_party/<name>` in the workspace
-   root. *Why:* the workspace builds exactly one version of each dependency,
-   and no package needs to know the path (rule 8).
+   root, added with `git submodule add` only. *Why:* the workspace builds
+   exactly one version of each dependency, and no package needs to know the
+   path (rule 8). A repository cloned into `third_party/` and committed
+   becomes a gitlink without an entry in `.gitmodules`: git only warns
+   ("adding embedded git repository"), and a clone with
+   `--recurse-submodules` leaves its directory empty and still exits with 0
+   *(tested)*. `.github/scripts/check-gitlinks.sh` compares the gitlinks with
+   `.gitmodules` and fails the build check on a gitlink without an entry, an
+   entry without a URL and an entry without a gitlink *(each tested)*.
 2. **Pin the commit of a release tag, never a branch.** `.gitmodules` has no
    `branch` key; an update is a commit of its own. *Why:* the superproject
    records a commit SHA anyway; `branch` only matters for
@@ -65,13 +89,24 @@ their licenses apply as well.
    a tag points to, lightweight or annotated *(both tested with protocol
    v0)*. An untagged pin fails with servers that speak only Git
    protocol v0 ("Server does not allow request for unadvertised object") and
-   leaves the submodule at the branch tip *(tested)*.
+   leaves the submodule at the branch tip *(tested)*. *Price:* the
+   submodule holds a single commit and no history. `git diff
+   --submodule=log` then lists the old pin as removed instead of the
+   commits added since, and a merge of two branches with different pins
+   stops with a submodule conflict even when one pin descends from the
+   other *(both tested)*. Whoever updates or merges fetches the history
+   first (recipes *Update* and *Merge*); clones and CI stay shallow.
 5. **Clone and pull with submodules:** `git clone --recurse-submodules`, and
-   once per clone `git config submodule.recurse true`, so that `git pull`
-   *(tested)* and other commands that change the work tree also move the
-   submodules to the recorded commit. CI checks out with submodules. *Why:*
-   otherwise `third_party/<name>` stays empty; the configure step then stops
-   with the message from rule 7 *(tested)*.
+   once per clone `git config submodule.recurse true`, so that `git pull`,
+   `git switch` and other commands that change the work tree also move the
+   submodules to the recorded commit *(both tested)*. *Why:* otherwise
+   `third_party/<name>` stays empty after a clone, and the configure step
+   stops with the message from rule 7 *(tested)*. After a switch, the old
+   commit stays checked out and is built; only `git status` shows
+   ` M third_party/<name>` *(tested)*. CI checks out with submodules:
+   together with the first submodule, add `submodules: recursive` to each
+   `actions/checkout` step in `.github/workflows/` that configures or
+   archives the workspace.
 6. **Never change code inside a submodule.** Patches go upstream, or into a
    fork that the URL then points to. Leave `ignore` unset. *Why:* the
    superproject records only a commit; local changes would be lost on the
@@ -83,9 +118,29 @@ their licenses apply as well.
 7. **Only the workspace root adds a submodule**, before the packages:
 
    ```cmake
+   # Once for all submodules: "+" in front means checked out at another
+   # commit than this checkout records, "U" a merge conflict. A warning, not
+   # an error: during an update (docs/THIRD_PARTY.md) that is intended.
+   find_package(Git QUIET)
+   if(Git_FOUND AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/.git)
+     execute_process(COMMAND ${GIT_EXECUTABLE} submodule status --recursive
+                     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+                     OUTPUT_VARIABLE submodule_status ERROR_QUIET)
+     if(submodule_status MATCHES "(^|\n)[+U]")
+       message(WARNING "A submodule is not at the recorded commit:\n"
+                       "${submodule_status}Unless you are updating it, run: "
+                       "git submodule update --init --recursive")
+     endif()
+   endif()
    if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/third_party/warny/CMakeLists.txt)
-     message(FATAL_ERROR "Submodule third_party/warny is missing. "
-                         "Run: git submodule update --init --recursive")
+     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/.git)
+       message(FATAL_ERROR "Submodule third_party/warny is missing. "
+                           "Run: git submodule update --init --recursive")
+     else()
+       message(FATAL_ERROR "third_party/warny is empty: this source tree is no git "
+                           "checkout but an archive made without submodules. Use "
+                           "a clone or a complete archive (docs/THIRD_PARTY.md).")
+     endif()
    endif()
    block()
      set(CMAKE_COMPILE_WARNING_AS_ERROR OFF)
@@ -100,6 +155,18 @@ their licenses apply as well.
 
    *Why, line by line (each tested with a dependency that warns in its sources
    and headers):*
+   - The warning: configuring builds what is checked out, not what the
+     commit records; after `git switch` without `submodule.recurse`, a
+     worktree moved by hand or a merge conflict, that is a different
+     commit *(each tested)*. It only reports and changes nothing: a
+     configure step that ran `git submodule update` would silently undo an
+     update before `git add` *(tested)*. It needs no network, but it runs
+     only when CMake configures, not on every build: a switch alone does
+     not configure again *(tested)*. Rule 5 stays the actual fix.
+   - The check for a missing submodule: `.git`, a directory in a clone and
+     a file in a worktree, tells a checkout without submodules from a
+     source archive made without them, where `git submodule update` cannot
+     help *(all three tested)*.
    - ` -w` and `CMAKE_COMPILE_WARNING_AS_ERROR OFF`: its sources do not fail
      the `ci` preset.
    - `CMAKE_CXX_CLANG_TIDY ""`: the `tidy` preset does not analyze its
@@ -157,13 +224,40 @@ git add .gitmodules third_party/warny
 git commit -m "build: add warny v1.2.0 as submodule"
 ```
 
-**Update** (a shallow clone does not have the new tag yet):
+**Update.** A shallow submodule has neither the new tag nor the history
+between the pins. `--depth=2147483647` fetches the whole history; unlike
+`--unshallow`, it also works when the history is already complete
+*(tested)*. The commit message carries the commits since the old pin,
+because the diff of a pull request shows only the two SHAs:
 
 ```sh
-git -C third_party/warny fetch --depth 1 origin tag v1.3.0
+git -C third_party/warny fetch --depth=2147483647 origin tag v1.3.0
 git -C third_party/warny checkout --detach v1.3.0
 git add third_party/warny
-git commit -m "build: update warny to v1.3.0"
+git commit -m "build: update warny to v1.3.0" \
+  -m "$(git diff --cached --submodule=log third_party/warny)"
+```
+
+**Merge** of two branches that pin different commits. With the history, git
+takes the pin that descends from the other ("Fast-forwarding submodule"),
+but even with `submodule.recurse` the work tree keeps the old commit until
+`git submodule update` *(tested)*:
+
+```sh
+git -C third_party/warny fetch --depth=2147483647 origin
+git merge <branch>
+git submodule update --init --recursive
+```
+
+If the merge has already stopped with a submodule conflict, or neither pin
+descends from the other, check out the wanted tag and mark it resolved
+*(tested)*:
+
+```sh
+git -C third_party/warny fetch --depth=2147483647 origin tag v1.3.0
+git -C third_party/warny checkout --detach v1.3.0
+git add third_party/warny
+git commit --no-edit
 ```
 
 **Remove** (`git rm` also removes the section from `.gitmodules`):
@@ -180,6 +274,28 @@ git commit -m "build: remove warny"
 git clone --recurse-submodules <url>
 git config submodule.recurse true
 ```
+
+**Worktree** (a new worktree has no submodules; the check of rule 7 reports
+it, *tested*):
+
+```sh
+git worktree add ../hello-fix fix-branch
+git -C ../hello-fix submodule update --init --recursive
+```
+
+**Source archive.** `git archive`, and with it GitHub's download archives,
+leaves each submodule an empty directory. The script archives the
+superproject and every submodule at its recorded commit under one prefix,
+and stops if a submodule is missing or at another commit:
+
+```sh
+.github/scripts/source-archive.sh hello-0.1.0 hello-0.1.0.tar.gz
+```
+
+The archive is reproducible, and `cmake --workflow --preset ci` passes from
+it *(both tested)*. Without submodules, its bytes equal those of
+`git archive` *(tested)*. The release workflow builds its source archive
+this way ([RELEASE.md](RELEASE.md)).
 
 ## When not to use a submodule
 

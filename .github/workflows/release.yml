@@ -89,14 +89,17 @@ jobs:
         run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
 
       # Built twice and compared: the archive must be reproducible, or the
-      # provenance would vouch for bytes nobody else can rebuild.
+      # provenance would vouch for bytes nobody else can rebuild. The script
+      # adds the contents of the submodules, which git archive leaves out
+      # (docs/THIRD_PARTY.md, *Source archive*); without submodules its bytes
+      # equal git archive's.
       - name: Build the source archive
         env:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
           mkdir -p dist
           for out in dist/cmake-canonical-"$VERSION".tar.gz "$RUNNER_TEMP"/check.tar.gz; do
-            git archive --format=tar --prefix="cmake-canonical-$VERSION/" HEAD | gzip -9n > "$out"
+            .github/scripts/source-archive.sh "cmake-canonical-$VERSION" "$out"
           done
           cmp dist/cmake-canonical-"$VERSION".tar.gz "$RUNNER_TEMP"/check.tar.gz
 
