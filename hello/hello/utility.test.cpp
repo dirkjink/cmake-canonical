@@ -4,7 +4,7 @@
 #include <string>
 
 int main() {
-  // What is tested: hello::pick_name() takes the first argument after the
+  // What is tested: hello_app::pick_name() takes the first argument after the
   //   program name and falls back to "World" without one.
   // Success criteria: {"hello", "Ada"} gives "Ada"; {"hello"} gives "World".
   // Why it matters: it is the program's whole command line handling, and an
@@ -14,10 +14,10 @@ int main() {
   const std::array<char*, 2> with_name{program.data(), name.data()};
   const std::array<char*, 1> without_name{program.data()};
 
-  if (hello::pick_name(with_name) != "Ada") {
+  if (hello_app::pick_name(with_name) != "Ada") {
     return 1;
   }
-  if (hello::pick_name(without_name) != "World") {
+  if (hello_app::pick_name(without_name) != "World") {
     return 2;
   }
   return 0;
