@@ -53,6 +53,7 @@ nav:
   # the guard against a hand-maintained, drifting copy).
   - Project documents:
       - Conventions: project/CONVENTION.md
+      - CMake structure guide: cmake-project-structure-p1204r0-guide.md
       - Toolset: TOOLSET.md
       - Third-party code: THIRD_PARTY.md
       - vcpkg: VCPKG.md
