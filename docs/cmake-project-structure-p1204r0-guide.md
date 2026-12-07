@@ -953,6 +953,8 @@ Nine limits are known and have a defined handling. Four points are not tested.
 | --- | --- | --- |
 | Private headers reachable in the workspace | A neighboring package compiles with `<libhello/private/…>`; only the installation fails | CI step against the installation; staging workaround only if needed |
 | Unit tests of libraries only in the static build | Internals of a shared library stay untested in the shared build | Functional tests in both variants; for pure shared libraries the `OBJECT` pattern |
+| A missing export macro shows only in the shared build | `dev` and `ci` build static; a public function without `LIBHELLO_EXPORT` links there | Preset `shared` in CI; what is marked: CONVENTION.md, section 6 |
+| Static libraries pass `PRIVATE` dependencies on, shared ones do not | A program that uses a dependency of the library without linking it links statically, not shared | Link the dependency where it is used (MIGRATION.md, *Adapt the code*) |
 | Preset warnings and clang-tidy hit embedded dependencies | Foreign code breaks the build under `-Werror` and in the preset `tidy` | `SYSTEM` + `block()` with `-w` and an empty `CMAKE_CXX_CLANG_TIDY` |
 | `-w` is compiler-specific | MSVC needs `/w` | Case distinction in the `block()`, not tested |
 | In-source guard leaves files behind | `CMakeCache.txt` and `CMakeFiles/` remain in the source tree | The error message names them for deletion |
