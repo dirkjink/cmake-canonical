@@ -255,6 +255,19 @@ where a check exists.
   template's `argv` handling uses `std::span`)*.
 - `[[nodiscard]]` on functions whose result must not be ignored (error codes,
   factory functions).
+- **Exports:** a library builds with hidden visibility, and its shared
+  variant exports only what carries its export macro (`LIBHELLO_EXPORT` from
+  `<libhello/export.hpp>`). Marked are a function of a public header that is
+  defined in a source file (`LIBHELLO_EXPORT std::string greet(...);`), and a
+  class of a public header with members defined in a source file or with
+  virtual functions, as a whole (`class LIBHELLO_EXPORT parser`). Templates,
+  inline and `constexpr` functions and classes defined entirely in the header
+  stay unmarked. *Why:* only marked symbols are ABI. A polymorphic class is
+  marked so that its vtable and type information come from the library
+  alone; with libstdc++, `dynamic_cast` and `catch` still work across the
+  boundary without the mark *(tested)*, but that depends on the standard
+  library. A missing mark shows only in a shared build: the preset `shared`
+  links the functional tests against the shared library *(tested)*.
 
 ### Classes
 

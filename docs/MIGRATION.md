@@ -191,7 +191,17 @@ The program package keeps `add_executable`, the link to
 - **Exports:** the library builds with hidden visibility. Every function and
   class of the public API needs `LIB<NAME>_EXPORT` from
   `<lib<name>/export.hpp>`, or the program does not link in preset `shared`
-  *(tested)*.
+  *(tested)*. CONVENTION.md, section 6, *Interfaces*, says what is marked.
+  - A package with several libraries, such as a core and a test kit, gives
+    each its own export header and macro. An internal function of one that
+    another library of the package uses gets the macro in its private
+    header, with a comment naming the user. Without it, the other shared
+    library does not link *(tested)*. It stays internal: the header is not
+    installed.
+  - A test or program that uses a dependency of the library directly links
+    it itself. A static library passes its `PRIVATE` dependencies on to the
+    link of its users, a shared one does not; a link that only worked
+    statically then fails in preset `shared` *(tested)*.
 
 **Tool versions:** set the project's versions in the places the table in
 [Versions](#versions) lists.
