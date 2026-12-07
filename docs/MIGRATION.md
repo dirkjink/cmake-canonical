@@ -7,8 +7,8 @@ page is removed from a project by the adoption script.
 
 Every statement marked *(tested)* was verified on a sample project: a
 library, a program and a unit test in the layout `include/`, `src/`,
-`tests/`, `app/`, with two commits of history, migrated with the tools in
-[TOOLSET.md](TOOLSET.md).
+`tests/`, `app/`, with two commits of history, migrated with tool versions
+from the *Tested* column of [TOOLSET.md](TOOLSET.md).
 
 ## The approach
 
@@ -36,10 +36,13 @@ project; a hand copy misses some.
 
 - **Build system:** the project builds with CMake. A project on another build
   system moves to CMake first, in a migration of its own.
-- **Language:** the packages request C++20 (`cxx_std_20`). Build the project
-  once with `-std=c++20` and the compilers in [TOOLSET.md](TOOLSET.md)
-  before migrating; what breaks there is a separate change.
+- **Versions:** the project keeps its own versions of the language and the
+  tools, as long as each is at least the minimum in
+  [Versions](#versions). A version below the minimum is raised first, in a
+  separate change before the migration.
 - **Inventory:** write down, from the existing project:
+  - the C++ standard, the CMake minimum, the compilers and the versions of
+    the tools in [Versions](#versions);
   - every library and program target, and which libraries each program links;
   - the public headers, i.e. the ones a user of the library includes;
   - the tests and their framework;
@@ -51,6 +54,45 @@ project; a hand copy misses some.
   program a program package `<name>`. The adoption script names one pair. A
   project with more packages adds them after the migration, as
   [TEMPLATE.md](TEMPLATE.md#replacing-the-example-code) describes.
+
+## Versions
+
+The template does not prescribe exact versions. It needs a minimum of each,
+the lower bounds in the *Supported* column of [TOOLSET.md](TOOLSET.md).
+**The project's version takes precedence** wherever it meets that minimum:
+the copied files carry the template's versions, and step 3 sets the
+project's versions there instead.
+
+| What | Minimum | Where the copied files name a version |
+| --- | --- | --- |
+| C++ standard | C++20 | `target_compile_features(... cxx_std_20)` in the package `CMakeLists.txt` files |
+| CMake | 3.28; 3.30 for the preset `tidy` | `cmake_minimum_required(VERSION 3.28...4.4)` in every `CMakeLists.txt`, `cmakeMinimumRequired` in `CMakePresets.json` |
+| CMake presets schema | 6 | `"version"` in `CMakePresets.json` |
+| Ninja | 1.11 | – |
+| GCC | 13; 14 for C++ modules | the compiler matrices in `build.yml`; `CC`/`CXX` and the cache keys in `build.yml`, `codeql.yml`, `docs.yml`, `release.yml`; `--gcov-executable` in `docs.yml` |
+| Clang | 18 | the compiler matrices in `build.yml`; `fuzz.yml` (with libFuzzer) |
+| clang-format | 15 | the job "Format and spelling" in `build.yml` |
+| clang-tidy | 17 | the job "Preset tidy" in `build.yml` |
+| codespell | 2.3 | `.github/requirements.txt` (pinned by hash) |
+| Doxygen | 1.9.8 | the package's `cmake/lib<name>-api-docs.cmake` |
+| vcpkg registry | the template's baseline | `"baseline"` in `vcpkg-configuration.json` |
+| Git | 2.14, with current security fixes | – |
+
+- **Use the project's version** where it is higher: a project on C++23
+  sets `cxx_std_23`, one that requires CMake 3.31 sets
+  `cmake_minimum_required(VERSION 3.31...4.4)`, one built with GCC 15
+  names `gcc-15` in the workflows. Keep the upper policy version (`...4.4`)
+  unless the project's is higher.
+- **Keep the matrices' structure:** the jobs that name one compiler
+  (`gcc-13` in the template) build with the same compiler and share the
+  vcpkg cache with one job of the matrix; change them together. The
+  coverage report reads the notes with the `gcov` of that compiler.
+- **vcpkg:** only the template's baseline is tested ([VCPKG.md](VCPKG.md)).
+  A project with a newer baseline keeps it.
+- **Below a minimum** the template does not work: for each lower bound,
+  [TOOLSET.md](TOOLSET.md) names what breaks.
+- A version the project has and [TOOLSET.md](TOOLSET.md) does not list as
+  tested is untested; the checks of step 5 show whether it works.
 
 ## Step 1: The infrastructure with the project's names
 
@@ -150,7 +192,10 @@ The program package keeps `add_executable`, the link to
   `<lib<name>/export.hpp>`, or the program does not link in preset `shared`
   *(tested)*.
 
-**Versions:** carry the project's current version over into the top-level
+**Tool versions:** set the project's versions in the places the table in
+[Versions](#versions) lists.
+
+**Project version:** carry the project's current version over into the top-level
 `project()`, the packages' `project()` calls and `"version-semver"` in
 `vcpkg.json`. The release workflow checks the tag against the first and
 the last (RELEASE.md).
