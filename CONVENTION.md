@@ -15,8 +15,9 @@ three rules of decision:
 Each rule states why it exists. Rules marked *(tested)* were verified on the
 workspace template with the tool versions listed in [docs/TOOLSET.md](docs/TOOLSET.md).
 
-Project structure, CMake and test layout are covered by the CMake structure
-guide (P1204R0 layout); this document covers the code itself. Code under
+Project structure, CMake and test layout are covered by the
+[CMake structure guide](docs/cmake-project-structure-p1204r0-guide.md)
+(P1204R0 layout); this document covers the code itself. Code under
 `third_party/` keeps its upstream style: compiler warnings, clang-tidy,
 clang-format and codespell skip it, sanitizers still instrument it; see
 [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
@@ -350,7 +351,9 @@ where a check exists.
 
 ## 9. Tests
 
-Layout and CMake rules are in the CMake structure guide; for the code:
+Layout and CMake rules are in the
+[CMake structure guide](docs/cmake-project-structure-p1204r0-guide.md); for
+the code:
 
 - Unit tests are `*.test.cpp` next to the code, one executable each; exit code
   0 means success.
