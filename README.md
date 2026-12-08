@@ -257,9 +257,10 @@ build, the reproducibility check and the dependency scan (`.github/workflows/bui
 the preset `docs` and the site (`.github/workflows/docs.yml`). The preset
 `fuzz` runs nightly (`.github/workflows/fuzz.yml`); `dev` is for local work
 only. A pull request that changes only documentation (Markdown files,
-`mkdocs.yml`, issue forms) skips the jobs that build, test or scan the code;
-the job "Build" counts them as passed, and formatting, spelling and the site
-still run.
+`mkdocs.yml`, issue forms, the docs workflow and its scripts, codespell's
+configuration) skips the jobs that build, test or scan the code; the job
+"Build" counts them as passed, and formatting, spelling, the rationale check
+and the site still run.
 
 Supported and tested tool versions (CMake, Ninja, Git, vcpkg, compilers,
 clang-format, clang-tidy, codespell, IDEs, platforms) are listed in
