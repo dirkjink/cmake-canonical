@@ -92,6 +92,7 @@ cmake --preset tidy && cmake --build --preset tidy
 - **A subdirectory:** sources are listed in the package's
   `CMakeLists.txt`. A subdirectory gets a `CMakeLists.txt` of its own only
   if it is added conditionally. It opens a nested namespace only if it is a
-  public part of the API, and only one level deep.
+  public part of the API, and only one level deep; a second level only as
+  an area's `details` or `extension` (CONVENTION.md, section 5).
 - **A package:** follow the checklist at the end of the
   [CMake structure guide](cmake-project-structure-p1204r0-guide.md#checklist-for-a-new-package).

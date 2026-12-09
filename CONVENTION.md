@@ -155,6 +155,7 @@ the check flagged all 13 deliberately wrong names in a test file *(tested)*.
 | --- | --- | --- | --- |
 | Namespace | `lower_case`, short; package name without `lib` | `hello`, `hello::core` | same |
 | Internal namespace | `details` | `hello::details` | `internal_<file>`, e.g. `gshoe::internal_widget` |
+| Extension namespace (optional) | `extension` | `hello::core::extension` | – |
 | Program namespace | program package name + `_app` | `hello_app` | – |
 | Class, struct, enum, union, type alias | `PascalCase` | `TextBuffer` | same |
 | Type template parameter | `PascalCase` | `T`, `Allocator` | same |
@@ -190,6 +191,30 @@ the tree, but not every directory opens a namespace.
    `namespace hello::private` does not compile *(tested)*. P1204R0 names the
    `details/` and `private/` directories, but no namespace for them; the
    namespace `details` is this convention's choice.
+   **Exception, in a library with several areas:** each nested namespace
+   may have a second level with exactly one of two names, `details` and
+   `extension`, and no other.
+   - `hello::core::details` holds the internals of `hello::core`, in
+     `libhello/core/details/` and `libhello/core/private/`; it is no API,
+     as `hello::details` is not.
+   - `hello::core::extension` holds the API for those who **implement**
+     instead of call: the abstract interfaces of a backend, a platform or a
+     plugin. Its headers are public and documented, and it may get a
+     weaker stability promise than the rest of the API, which the package
+     then states.
+
+   Code names the `details` or `extension` of another area fully qualified
+   from the package namespace: `hello::details::x` inside `hello::core`.
+   *Why:* one `details` for a library with a dozen areas mixes their
+   internals in one namespace, and interfaces meant to be implemented look
+   no different from those meant to be called. Two fixed names keep the
+   captures of rule 2 predictable. Relative lookup stops at the nearer
+   namespace of the same name: inside `hello::core`,
+   `details::helper()` finds `hello::core::details` and does not go on to
+   `hello::details::helper()`. GCC and Clang stop with "no member named
+   'helper' in namespace 'hello::core::details'" *(tested)*; only a
+   function with the same name and a matching signature in the nearer
+   namespace would be called silently instead.
 4. **No nested namespace takes the name of a well-known top-level one:** no
    `hello::std`, `hello::testing`, `hello::util`, `hello::fmt`. *Why:*
    inside `hello`, unqualified `testing::` finds `hello::testing` first and
@@ -350,7 +375,9 @@ where a check exists.
   Doxygen (target `<pkg>_api_docs`, preset `docs`) fails on an undocumented
   element, so the reference on the docs site stays complete *(tested)*.
   Internal headers (`private/`) and the public-facing details
-  (`hello::details`) are left out: they are not part of the supported API.
+  (`hello::details`, and `hello::core::details` in a library with areas)
+  are left out: they are not part of the supported API. An `extension`
+  namespace is API and documented like the rest.
   *Why:* a reference that silently skips what nobody documented looks
   complete and is not.
 - `TODO(<issue or phase>): <next action>`. A TODO without a reference or a

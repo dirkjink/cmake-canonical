@@ -147,7 +147,7 @@ libhello/libhello/
 
 1. The top-level namespace is the package name without `lib`: `hello`, for public and internal names.
 2. A nested namespace only for a public part of the API, one level deep, in the subdirectory of the same name: `hello::core` in `core/`.
-3. Directories that only sort by visibility or platform (`details/`, `private/`, `posix/`, `generic/`) open no namespace; their code is in `hello::details`.
+3. Directories that only sort by visibility or platform (`details/`, `private/`, `posix/`, `generic/`) open no namespace; their code is in `hello::details`. In a library with several areas, each area may have a second level named `details` (its internals) or `extension` (the API for those who implement, such as backends and plugins), and no other: `hello::core::details`, `hello::core::extension`. Another area's `details` or `extension` is named fully qualified.
 4. No nested namespace is named like a well-known top-level namespace (`std`, `testing`, `util`, `fmt`).
 5. Programs use a top-level namespace of their own: the program package name plus `_app`, in the template `hello_app`.
 
@@ -157,7 +157,8 @@ libhello/libhello/
 - The depth is limited because unqualified name lookup searches all enclosing namespaces from the inside out and stops at the first hit. Abseil (Tip of the Week #130) therefore considers it a mistake to mirror package paths in namespaces. Counter-check for rule 4 (tested): with an empty `hello::testing`, code in `hello` no longer finds the type `::testing::Fixture` ("'Fixture' is not a member of 'hello::testing'").
 - `private/` cannot be mirrored at all: `namespace hello::private` fails with "namespace name required before 'private'" (tested), because `private` is a keyword.
 - Rule 5 deliberately deviates from P1204R0, which allows programs a namespace named after the project, here also `hello`. Test: library and program both define `hello::helper()`, and the library calls it in `greet()`. In the shared build, `greet()` called the program's function (symbol interposition), without a warning; in the static build, the linker stops with "multiple definition" (both tested).
-- Practice is divided (from our own knowledge, not verified): Boost mirrors directories (`boost/asio/ip/tcp.hpp` → `boost::asio::ip::tcp`), Abseil and LLVM do not (`absl/strings/str_cat.h` → `absl::StrCat`). The rule lies in between: directories may be deeper than namespaces, namespaces never deeper than one level.
+- The exception to rule 3 keeps the internals of a large library apart by area and marks the interfaces that are implemented rather than called. Its cost is the same capture rule 2 limits, so only two fixed names are allowed, and relative lookup fails loudly: inside `hello::core`, `details::helper()` finds `hello::core::details` and stops ("no member named 'helper' in namespace 'hello::core::details'", GCC and Clang, tested).
+- Practice is divided (from our own knowledge, not verified): Boost mirrors directories (`boost/asio/ip/tcp.hpp` → `boost::asio::ip::tcp`), Abseil and LLVM do not (`absl/strings/str_cat.h` → `absl::StrCat`). The rule lies in between: directories may be deeper than namespaces, namespaces never deeper than one level, apart from an area's `details` and `extension`.
 
 No tool checks these rules; they are review rules.
 
@@ -997,7 +998,7 @@ A new package is fully set up when all items are met and it has been built on it
 - [ ] Libraries: API reference through `cmake/<pkg>-api-docs.cmake` and `docs/<pkg>.dox`, option `<PKG>_BUILD_API_DOCS`, switched on in the preset `docs`
 - [ ] Foreign code from source only through the workspace root (submodule) or with `SYSTEM` and `block()` (FetchContent); in the package only the export name
 - [ ] Dependencies from package managers without package-manager-specific code: `if(NOT TARGET …) find_package(…)` in the package, `find_dependency` in the package configuration
-- [ ] New namespaces according to `CONVENTION.md`: nested only for a public part of the API, one level deep, in the subdirectory of the same name; programs in `<program>_app`
+- [ ] New namespaces according to `CONVENTION.md`: nested only for a public part of the API, one level deep, in the subdirectory of the same name (a second level only as an area's `details` or `extension`); programs in `<program>_app`
 - [ ] Included in the workspace after its producers with `add_subdirectory`, test switch set
 - [ ] Built on its own, installed, and `tests/` green against the installation, static and shared
 
