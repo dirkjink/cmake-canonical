@@ -32,6 +32,7 @@ workspace/
 │   ├── TOOLSET.md            # supported and tested tool versions
 │   ├── THIRD_PARTY.md        # choosing a dependency source; submodules (third_party/, external/)
 │   ├── VCPKG.md              # vcpkg integration (enabled): setup, rules, recipes, SBOM and scan
+│   ├── vcpkg-overlay-ports-guide.md   # patching third-party libraries with overlay ports
 │   ├── RELEASE.md            # releases: source archive, SBOM, SLSA provenance
 │   ├── project-structure.md  # the layout and its rules on one page
 │   ├── cmake-project-structure-p1204r0-guide.md   # the CMake structure guide: layout and CMake rules, with reasons

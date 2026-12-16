@@ -100,6 +100,8 @@ listed in `vcpkg-configuration.json` as `"overlay-ports": ["./vcpkg-ports"]`.
 Each port's `vcpkg.json` sets `license`. *Why:* an overlay port takes
 precedence over the registry and can fetch with `vcpkg_from_git` *(tested)*.
 Without `license`, the generated SPDX file says `NOASSERTION` *(tested)*.
+How to write, patch, document and retire an overlay port:
+[vcpkg overlay ports guide](vcpkg-overlay-ports-guide.md).
 
 **V7. CI keeps vcpkg's caches between runs:** the binary cache
 (`VCPKG_BINARY_SOURCES`, recipe below) and the registry cache
