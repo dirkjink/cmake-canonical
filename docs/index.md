@@ -14,6 +14,7 @@ conventions included.
 | [Toolset](TOOLSET.md) | supported and tested versions of CMake, compilers and code quality tools |
 | [Third-party and external code](THIRD_PARTY.md) | choosing a dependency source; git submodules in `third_party/` and `external/`: inventory, rules, recipes, source archives |
 | [vcpkg](VCPKG.md) | the vcpkg integration: setup, rules, recipes; SBOM and vulnerability scan |
+| [vcpkg overlay ports guide](vcpkg-overlay-ports-guide.md) | patching or adding a library with an overlay port: resolution, patches, maintenance, exit |
 | [Releases](RELEASE.md) | how to make a release; reproducible source archive, SBOM and SLSA provenance |
 | [Security policy](project/SECURITY.md) | how to report a vulnerability; security measures in place |
 | [Test evidence](tests/test-evidence.md) | every test of the latest run on `main`, with its rationale |
