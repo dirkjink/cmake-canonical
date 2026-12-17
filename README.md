@@ -263,8 +263,9 @@ only. A pull request that changes only documentation (Markdown files,
 configuration) skips the jobs that build, test or scan the code; the job
 "Build" counts them as passed, and formatting, spelling, the rationale check
 and the site still run. In a pull request, `tidy` analyzes only the files the
-change can affect: the changed sources and those that include a changed
-header (`.github/scripts/tidy-changed.py`, `CONVENTION.md`, section 10); a
+change can affect: the changed sources, those that include a changed
+header, and a program package whose build files changed
+(`.github/scripts/tidy-changed.py`, `CONVENTION.md`, section 10); a
 push to `main` and the weekly run analyze every file.
 
 Supported and tested tool versions (CMake, Ninja, Git, vcpkg, compilers,
