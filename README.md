@@ -48,7 +48,8 @@ workspace/
 ├── .editorconfig             # editor settings: UTF-8, LF, indentation as .clang-format
 ├── .gitattributes            # LF in every checkout
 ├── .github/                  # CI workflows (Build, Docs, CodeQL, Scorecard, Release, Fuzz), Dependabot,
-│                             # issue forms, scripts for the docs site, the SBOM, the scan and the
+│                             # issue forms, scripts for the docs site, the SBOM, the scan, the
+│                             # clang-tidy selection of a pull request (tidy-changed.py) and the
 │                             # repository settings (configure-repository.sh)
 ├── libhello/                 # library package
 │   ├── CMakeLists.txt
@@ -261,7 +262,10 @@ only. A pull request that changes only documentation (Markdown files,
 `mkdocs.yml`, issue forms, the docs workflow and its scripts, codespell's
 configuration) skips the jobs that build, test or scan the code; the job
 "Build" counts them as passed, and formatting, spelling, the rationale check
-and the site still run.
+and the site still run. In a pull request, `tidy` analyzes only the files the
+change can affect: the changed sources and those that include a changed
+header (`.github/scripts/tidy-changed.py`, `CONVENTION.md`, section 10); a
+push to `main` and the weekly run analyze every file.
 
 Supported and tested tool versions (CMake, Ninja, Git, vcpkg, compilers,
 clang-format, clang-tidy, codespell, IDEs, platforms) are listed in

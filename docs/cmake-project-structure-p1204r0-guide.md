@@ -775,7 +775,7 @@ The `CMakePresets.json` in the workspace root is the only place for build policy
 | `shared` | Ninja | Debug | shared | functional | checks exports and RPATH |
 | `ci` | Ninja | Release | static | unit + functional | CI with `-Werror` and no absolute paths in the objects, as a workflow |
 | `multi` | Ninja Multi-Config | Debug + Release | static | unit + functional | both configurations in one tree |
-| `tidy` | Ninja | Debug | static | – | clang-tidy on every compiled file |
+| `tidy` | Ninja | Debug | static | – | clang-tidy on every compiled file; in a pull request only on the affected files (`CONVENTION.md`, section 10) |
 | `asan` | Ninja | Debug | static | unit + functional | AddressSanitizer + UndefinedBehaviorSanitizer |
 | `docs` | Ninja | Debug | static | unit + functional | coverage, JUnit report and API reference for the docs site, as a workflow |
 | `fuzz` | Ninja | Debug | static | – | Clang only: fuzz targets as libFuzzer executables |

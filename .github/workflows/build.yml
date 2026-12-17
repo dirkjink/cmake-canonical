@@ -10,7 +10,10 @@
 # runs alongside, outside the required check.
 # The job "Build" summarizes all of them and is the required status check
 # for "main". A pull request that changes only documentation skips the jobs
-# that build, test or scan the code (job "Changes"). Every job that configures gets vcpkg at the registry baseline
+# that build, test or scan the code (job "Changes"); in a pull request "tidy"
+# analyzes only the files the change can affect
+# (.github/scripts/tidy-changed.py), a push to main and the scheduled run
+# every file. Every job that configures gets vcpkg at the registry baseline
 # (.github/actions/setup-vcpkg, docs/VCPKG.md).
 #
 # All actions are pinned to commit SHAs, not mutable tags: a moved tag would
@@ -142,7 +145,12 @@ jobs:
 
   # The remaining presets of README, *Usage*, with the default compiler of
   # docs/TOOLSET.md (GCC 13). "tidy" needs CMake 3.30 or newer (docs/TOOLSET.md); the
-  # runner image's CMake is printed first.
+  # runner image's CMake is printed first. In a pull request "tidy" only
+  # configures and runs clang-tidy on the changed source files and on those
+  # that include a changed header (.github/scripts/tidy-changed.py, which
+  # falls back to the whole build when the build or .clang-tidy changes;
+  # CONVENTION.md, section 10). A push to main, the weekly and a manual run
+  # build the whole preset, so what the selection misses surfaces there.
   presets:
     name: Preset ${{ matrix.preset }} (gcc-13)
     needs: changes
@@ -157,10 +165,12 @@ jobs:
       CC: gcc-13
       CXX: g++-13
     steps:
+      # tidy in a pull request diffs against the base branch: whole history.
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: ${{ (matrix.preset == 'tidy' && github.event_name == 'pull_request') && '0' || '1' }}
 
       # clang-tidy 20 from the Ubuntu archive, as tested in docs/TOOLSET.md; the
       # preset calls the unversioned name, which the image may not provide.
@@ -178,13 +188,21 @@ jobs:
       - name: Configure, build and test
         env:
           PRESET: ${{ matrix.preset }}
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           cmake --version
           case "$PRESET" in
             multi) cmake --workflow --preset multi ;;
             tidy)
               cmake --preset tidy -DCMAKE_CXX_CLANG_TIDY=clang-tidy-20
-              cmake --build --preset tidy ;;
+              if [ "$EVENT" = pull_request ]; then
+                python3 .github/scripts/tidy-changed.py --build-dir build/tidy \
+                  --base "$BASE" --head "$HEAD" --clang-tidy clang-tidy-20
+              else
+                cmake --build --preset tidy
+              fi ;;
             *)
               cmake --preset "$PRESET"
               cmake --build --preset "$PRESET"
