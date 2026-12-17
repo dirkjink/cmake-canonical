@@ -248,6 +248,10 @@ its first finding. Work through them in this order, each until it passes:
 | Sanitizers | `cmake --preset asan && cmake --build --preset asan && ctest --preset asan` | memory errors and undefined behavior the tests never showed |
 | Spelling | `codespell` | comments and strings |
 
+- **clang-tidy takes the whole code once.** In a pull request the job
+  "Preset tidy" analyzes only the files the change can affect
+  (CONVENTION.md, section 10). This pull request changes the build, so its
+  run analyzes every file; later pull requests are faster.
 - **Fix rather than suppress.** Where a fix has to wait, use
   `NOLINT(<check>)` with the reason next to it (CONVENTION.md, section 1).
   Do not switch a check off in `.clang-tidy` for the whole project.

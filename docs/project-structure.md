@@ -74,7 +74,7 @@ workspace/
 | `ci` | Release, warnings as errors, as a workflow: `cmake --workflow --preset ci` |
 | `shared` | shared libraries: exports and RPATH |
 | `multi` | Debug and Release in one tree |
-| `tidy` | clang-tidy on every file |
+| `tidy` | clang-tidy on every file; in a pull request only on the files the change can affect ([CONVENTION](../CONVENTION.md), section 10) |
 | `asan` | AddressSanitizer + UndefinedBehaviorSanitizer |
 | `docs` | coverage, test report and API reference for the docs site |
 | `fuzz` | libFuzzer targets (Clang) |
@@ -83,6 +83,8 @@ workspace/
 export VCPKG_ROOT=~/vcpkg
 cmake --workflow --preset ci
 cmake --preset tidy && cmake --build --preset tidy
+# only what the branch changes, as in a pull request:
+python3 .github/scripts/tidy-changed.py --build-dir build/tidy --base origin/main --head HEAD
 ```
 
 ## Adding code
