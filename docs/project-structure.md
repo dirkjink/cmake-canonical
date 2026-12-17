@@ -74,7 +74,7 @@ workspace/
 | `ci` | Release, warnings as errors, as a workflow: `cmake --workflow --preset ci` |
 | `shared` | shared libraries: exports and RPATH |
 | `multi` | Debug and Release in one tree |
-| `tidy` | clang-tidy on every file; in a pull request only on the files the change can affect ([CONVENTION](../CONVENTION.md), section 10) |
+| `tidy` | clang-tidy on every file; in a pull request only on the files the change can affect ([CONVENTION.md](https://github.com/dirkjink/cmake-canonical/blob/main/CONVENTION.md), section 10) |
 | `asan` | AddressSanitizer + UndefinedBehaviorSanitizer |
 | `docs` | coverage, test report and API reference for the docs site |
 | `fuzz` | libFuzzer targets (Clang) |
