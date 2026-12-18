@@ -15,7 +15,7 @@ packages, the installation as the contract.
 
 **Tests.** Every statement marked *(tested)* was verified with Git 2.43 and
 CMake 4.4.5 on copies of this workspace
-([TOOLSET.md](../TOOLSET.md#build-tools)). The dependency was a test
+([toolset](../spec/toolset.md#build-tools)). The dependency was a test
 repository `warny` with compiler warnings and clang-tidy findings in a
 source and a header, on a local server reached through `file://` URLs. A
 plain path does not work as a server URL for such tests: git then ignores
@@ -277,7 +277,7 @@ stops if a submodule is missing or at another commit. The archive is
 reproducible, and `cmake --workflow --preset ci` passes from it *(both
 tested)*. Without submodules, its bytes equal those of `git archive`
 *(tested)*. The release workflow builds its source archive this way
-([RELEASE.md](../RELEASE.md)).
+([releasing guide](releasing.md)).
 
 ## Git version {#git-version}
 
@@ -285,13 +285,13 @@ tested)*. Without submodules, its bytes equal those of `git archive`
 since 2.14 (according to the release notes, not tested). The patch level
 matters more: recursive clones had a critical vulnerability
 (CVE-2024-32002), whose fix distributions backport without changing the
-upstream version. [TOOLSET.md](../TOOLSET.md) therefore gives the package
+upstream version. [toolset](../spec/toolset.md) therefore gives the package
 version.
 
 ## Recipes {#recipes}
 
 Each recipe was run against a test server with Git 2.43
-([TOOLSET.md](../TOOLSET.md#build-tools)). Update the
+([toolset](../spec/toolset.md#build-tools)). Update the
 [register](../spec/dependencies.md#register) in the same commit. For
 `external/<name>`, use that path; nothing else changes.
 

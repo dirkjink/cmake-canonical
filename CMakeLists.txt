@@ -7,7 +7,7 @@ if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
 endif()
 # The workspace version is the release version: the tag vX.Y.Z and
 # "version-semver" in vcpkg.json must match it (.github/workflows/release.yml,
-# docs/RELEASE.md). The packages keep their
+# rule REL-2). The packages keep their
 # own versions in their project() calls.
 project(hello-workspace VERSION 0.1.0 LANGUAGES CXX)
 

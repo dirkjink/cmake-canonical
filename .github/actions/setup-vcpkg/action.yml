@@ -14,7 +14,7 @@
 # cache of their own (step "Restore vcpkg and its tools").
 # Sets VCPKG_ROOT, VCPKG_BINARY_SOURCES and VCPKG_DISABLE_METRICS for the
 # following steps. The repository itself must already be checked out.
-# Linux only: the workspace supports no other platform (docs/TOOLSET.md).
+# Linux only: the workspace supports no other platform (docs/spec/toolset.md).
 
 name: Set up vcpkg
 description: vcpkg at the registry baseline, with a binary cache

@@ -5,7 +5,7 @@
 """Turn a copy of the cmake-canonical template into a project of its own.
 
 Run once, in the root of a repository created from the template
-(docs/TEMPLATE.md). It rewrites every text file and renames every path:
+(docs/guide/template.md). It rewrites every text file and renames every path:
 
 - the repository: dirkjink/cmake-canonical -> <owner>/<repo>, the Pages
   site dirkjink.github.io/cmake-canonical -> <owner>.github.io/<repo>, and
@@ -19,8 +19,8 @@ Run once, in the root of a repository created from the template
 Then it removes what only the template needs: every block between a line
 containing "template:begin" and one containing "template:end" (the template
 check in build.yml, the template page in the site's navigation and start
-page, the README section), docs/TEMPLATE.md, docs/MIGRATION.md and this
-script.
+page, the README section), docs/guide/template.md, docs/guide/migration.md
+and this script.
 
 The example of a nested workspace, workspaces/greet/, goes too, unless
 --keep-nested-example is given: its directory, every block between
@@ -57,7 +57,7 @@ OLD_DESCRIPTION = (
     "a template for C++ projects"
 )
 SELF = Path(".github/scripts/adopt-template.py")
-TEMPLATE_ONLY = [Path("docs/TEMPLATE.md"), Path("docs/MIGRATION.md"), SELF]
+TEMPLATE_ONLY = [Path("docs/guide/template.md"), Path("docs/guide/migration.md"), SELF]
 BEGIN, END = "template:begin", "template:end"
 # The example of a nested workspace and what names it outside its directory.
 NESTED_EXAMPLE = Path("workspaces/greet")
@@ -205,8 +205,8 @@ def main() -> None:
     json.loads(Path("vcpkg.json").read_text(encoding="utf-8"))
     print(f"rewrote {changed} files, renamed {renamed} paths, removed {len(TEMPLATE_ONLY)} template files")
     print("next: git status; cmake --workflow --preset ci; commit;"
-          " then .github/scripts/configure-repository.sh (docs/TEMPLATE.md was the guide:"
-          f" https://{OLD_OWNER}.github.io/{OLD_REPO}/TEMPLATE/)")
+          " then .github/scripts/configure-repository.sh (docs/guide/template.md was the guide:"
+          f" https://{OLD_OWNER}.github.io/{OLD_REPO}/guide/template/)")
 
 
 if __name__ == "__main__":

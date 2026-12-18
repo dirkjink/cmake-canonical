@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 # Runs every check of README, *Usage*: the workflow presets "ci" (on every
-# supported compiler, docs/TOOLSET.md) and "multi", the presets "shared", "asan"
+# supported compiler, docs/spec/toolset.md) and "multi", the presets "shared", "asan"
 # and "tidy", the standalone build of every package against an installation,
 # the standalone build of every nested workspace, the layout check, the
 # formatting check, codespell and the gitlink check. Further jobs check that
@@ -147,7 +147,7 @@ jobs:
         uses: ./.github/actions/save-vcpkg
 
   # The remaining presets of README, *Usage*, with the default compiler of
-  # docs/TOOLSET.md (GCC 13). "tidy" needs CMake 3.30 or newer (docs/TOOLSET.md); the
+  # docs/spec/toolset.md (GCC 13). "tidy" needs CMake 3.30 or newer (docs/spec/toolset.md); the
   # runner image's CMake is printed first. In a pull request "tidy" only
   # configures and runs clang-tidy on the changed source files and on those
   # that include a changed header (.github/scripts/tidy-changed.py: a build
@@ -178,7 +178,7 @@ jobs:
           persist-credentials: false
           fetch-depth: ${{ (matrix.preset == 'tidy' && github.event_name == 'pull_request') && '0' || '1' }}
 
-      # clang-tidy 20 from the Ubuntu archive, as tested in docs/TOOLSET.md; the
+      # clang-tidy 20 from the Ubuntu archive, as tested in docs/spec/toolset.md; the
       # preset calls the unversioned name, which the image may not provide.
       - name: Install clang-tidy
         if: matrix.preset == 'tidy'
@@ -344,7 +344,7 @@ jobs:
   # (RelWithDebInfo), which records the source and build paths, and with the
   # preset's build directory below the sources, which the map covers. The
   # copies come from the source archive of the release, submodules included
-  # (docs/RELEASE.md).
+  # (docs/guide/releasing.md).
   reproducible:
     name: Reproducible (${{ matrix.compiler.name }})
     needs: changes
@@ -417,7 +417,7 @@ jobs:
           persist-credentials: false
 
       # clang-format 20 from the Ubuntu archive; every version from 15 on
-      # gives the same output (docs/TOOLSET.md).
+      # gives the same output (docs/spec/toolset.md).
       - name: Install clang-format
         run: .github/scripts/apt-install.sh clang-format-20
 
@@ -451,8 +451,8 @@ jobs:
           python3 .github/scripts/check-docs.py --self-test
           python3 .github/scripts/check-docs.py
 
-  # SBOM of what ships, scanned against OSV (docs/VCPKG.md, "SBOM and
-  # vulnerability scan"). Deliberately not part of the required check
+  # SBOM of what ships, scanned against OSV (rule QA-9; docs/guide/vcpkg.md,
+  # "Vulnerability scan"). Deliberately not part of the required check
   # "Build": a newly published advisory must be visible at once, but it must
   # not block unrelated pull requests. vcpkg installs the manifest without
   # test-only features, so the SBOM holds exactly the shipped ports.
@@ -524,7 +524,7 @@ jobs:
         run: python3 .github/scripts/generate-test-catalog.py --check
 
   # template:begin
-  # The template's own check: docs/TEMPLATE.md's adoption script, run on this
+  # The template's own check: docs/guide/template.md's adoption script, run on this
   # checkout with sample names, must leave no trace of the template's names
   # and a workspace that builds and tests. Removed by the script itself.
   template:

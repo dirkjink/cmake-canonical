@@ -11,12 +11,12 @@ lists no dependency yet. The rules are
 [PRE-9](../spec/presets.md#pre-9); when to use vcpkg rather than installed
 packages or git submodules is in the
 [dependencies guide](dependencies.md#sources). The SBOM built from
-vcpkg's data is described in [SBOM](../VCPKG.md); the vulnerability scan
-of the ports is [below](#scan).
+vcpkg's data and the vulnerability scan of the ports are
+[below](#sbom).
 
 **Tests.** Every statement marked *(tested)* was verified on a copy of
 this workspace with vcpkg 2026-11-30 and fmt 12.0.0 as the dependency
-([TOOLSET.md](../TOOLSET.md#build-tools)), in two variants: switched off
+([toolset](../spec/toolset.md#build-tools)), in two variants: switched off
 without `VCPKG_ROOT`, and switched on as described here. In both, every
 preset, the build of a single package and the functional tests against
 the installation passed. The proxy of the test environment blocked release
@@ -32,7 +32,7 @@ export VCPKG_ROOT=~/vcpkg PATH=~/vcpkg:$PATH
 ```
 
 Keep `~/vcpkg` at the tool version of
-[TOOLSET.md](../TOOLSET.md#build-tools):
+[toolset](../spec/toolset.md#build-tools):
 `git -C ~/vcpkg pull && ~/vcpkg/bootstrap-vcpkg.sh -disableMetrics`. The
 registry baseline does not depend on this checkout ([The registry
 pin](#baseline)).
@@ -76,7 +76,7 @@ workspace) and the two files, in the root and in every nested workspace;
 the `setup-vcpkg` and `save-vcpkg` steps of every workflow that configures
 (`build.yml`, `codeql.yml`, `docs.yml`, `fuzz.yml`, `release.yml` in
 `.github/workflows/`); the SBOM and scan steps of `build.yml` and
-`release.yml` ([SBOM](../VCPKG.md), [scan](#scan)); and the `vcpkg` entry of
+`release.yml` ([SBOM](#sbom), [scan](#scan)); and the `vcpkg` entry of
 `.github/dependabot.yml`.
 
 ## The root manifest {#manifest}
@@ -96,7 +96,7 @@ Besides the dependencies, the root manifest names the workspace
 ([DEP-5](../spec/dependencies.md#dep-5)): `name`, `version-semver`,
 `description`, `homepage` and `license`. `version-semver` is the release
 version; the release workflow stops when it differs from the tag or the
-top-level `project()` ([RELEASE.md](../RELEASE.md)).
+top-level `project()` ([REL-2](../spec/release.md#rel-2)).
 
 ## The registry pin {#baseline}
 
@@ -173,6 +173,25 @@ took 19 s and 142 MB in the test.
   for every installed port, transitive ones included:
   `build/<preset>/vcpkg_installed/<triplet>/share/<port>/vcpkg.spdx.json`
   *(tested)*.
+
+## The SBOM {#sbom}
+
+`.github/scripts/vcpkg-sbom.py` folds vcpkg's SPDX files into one SPDX 2.3
+document ([REL-6](../spec/release.md#rel-6)): the workspace (version from
+the top-level `CMakeLists.txt`) contains its packages (each with the
+version of its `project()` call) and depends on every vcpkg port. vcpkg's
+helper ports (`vcpkg-cmake` ...) and host-only build tools are left out,
+and so are test-only features: install the manifest without them. The
+SBOM is deterministic: the same commit gives the same bytes *(tested)*.
+The Build workflow builds it on every pull request, on `main` and weekly,
+for the [vulnerability scan](#scan), and the release attaches it to every
+release ([releasing guide](releasing.md)).
+
+```sh
+vcpkg install --triplet x64-linux --x-install-root=build/sbom/vcpkg_installed
+python3 .github/scripts/vcpkg-sbom.py build/sbom/vcpkg_installed/x64-linux build/sbom/cmake-canonical.spdx.json
+python3 .github/scripts/osv-scan.py build/sbom/cmake-canonical.spdx.json
+```
 
 ## Vulnerability scan {#scan}
 

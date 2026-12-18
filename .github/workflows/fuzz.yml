@@ -84,7 +84,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # Clang 20 of the Ubuntu archive (docs/TOOLSET.md), with the runtimes of
+      # Clang 20 of the Ubuntu archive (docs/spec/toolset.md), with the runtimes of
       # libFuzzer and the sanitizers, and clang-scan-deps for CMake's module
       # scan.
       - name: Install the compiler

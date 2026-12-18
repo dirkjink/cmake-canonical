@@ -1,5 +1,5 @@
 ---
-# Checks from clang-tidy versions newer than the minimum in docs/TOOLSET.md
+# Checks from clang-tidy versions newer than the minimum in docs/spec/toolset.md
 # that contradict the code rules (docs/spec/code.md) are excluded by name
 # (rule QA-6): IDEs bundle newer clang-tidy versions than CI. Why each check
 # is off: docs/guide/quality.md.

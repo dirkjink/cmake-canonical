@@ -7,10 +7,6 @@ where the guide and the specification seem to differ, the specification
 applies. Why a choice was made at the time is in the
 [decision records](../decisions/0002-docs-structure.md).
 
-**Transition.** The explanations move here area by area (decision record
-0002, section "Phases"). Until then the reading paths below lead to the
-documents being split, which still hold rule and explanation together.
-
 ## By task
 
 | Task | Read |
@@ -25,8 +21,10 @@ documents being split, which still hold rule and explanation together.
 | Add or update a dependency through vcpkg | [vcpkg](vcpkg.md) |
 | Add, update or remove a git submodule | [Git submodules](submodules.md) |
 | Patch a library, or add one the registry lacks | [Overlay ports](overlay-ports.md) |
-| Set up a machine, change a tool version | [vcpkg](vcpkg.md#setup), section "Setup on a new machine"; [Toolset](../TOOLSET.md) |
-| Make a release | [Releases](../RELEASE.md) |
+| Set up a machine | [vcpkg](vcpkg.md#setup), section "Setup on a new machine"; the tool versions: [toolset](../spec/toolset.md) |
+| Run the checks locally | [Quality checks explained](quality.md#locally) |
+| Change a tool version, keep the pins current | [Maintenance](maintenance.md) |
+| Make or verify a release | [Releasing](releasing.md) |
 | Work with an IDE | [IDEs](ides.md) |
 | Know what is not solved or not tested | [Known limits](known-limits.md) |
 
@@ -35,7 +33,7 @@ Only in the template:
 
 | Task | Read |
 | --- | --- |
-| Start a project from the template | [Using this template](../TEMPLATE.md) |
-| Move an existing project onto it | [Migrating an existing project](../MIGRATION.md) |
+| Start a project from the template | [Using this template](template.md) |
+| Move an existing project onto it | [Migrating an existing project](migration.md) |
 
 <!-- template:end -->

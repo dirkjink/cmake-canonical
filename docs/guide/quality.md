@@ -7,7 +7,7 @@ job runs which check is listed in [enforcement](../spec/enforcement.md).
 The dependency scan is explained in the [vcpkg guide](vcpkg.md#scan),
 spelling in the [code guide](code.md#spelling). Statements marked
 *(tested)* were verified on this workspace with the tool versions of
-[TOOLSET.md](../TOOLSET.md).
+[toolset](../spec/toolset.md).
 
 | Preset | Runs | Where |
 | --- | --- | --- |
@@ -16,6 +16,69 @@ spelling in the [code guide](code.md#spelling). Statements marked
 | `ci` | Release build with warnings as errors | CI |
 
 All three pass on the template *(tested)*.
+
+## Running the checks locally {#locally}
+
+Every check of CI, and the other presets, from the workspace root. Every
+preset uses the vcpkg toolchain; set `VCPKG_ROOT` first
+([vcpkg guide](vcpkg.md#setup)). Which CI job runs which check:
+[enforcement](../spec/enforcement.md).
+
+```sh
+export VCPKG_ROOT=~/vcpkg
+cmake --workflow --preset ci                      # static, Release, -Werror, all tests
+cmake --preset tidy && cmake --build --preset tidy   # clang-tidy on every file, findings are errors
+cmake --preset asan && cmake --build --preset asan && ctest --preset asan   # ASan + UBSan
+clang-format --dry-run --Werror $(git ls-files '*.hpp' '*.cpp')   # formatting check
+codespell                                         # US English spelling, settings in .codespellrc
+cmake --preset dev    && cmake --build --preset dev    && ctest --preset dev
+cmake --preset shared && cmake --build --preset shared && ctest --preset shared
+cmake --workflow --preset docs                    # coverage build, JUnit report, API reference (Doxygen)
+python3 .github/scripts/generate-test-catalog.py --check   # every test has a rationale block
+
+# Fuzzing (Clang only): libFuzzer + ASan + UBSan; every test run replays the corpus anyway
+CXX=clang++-20 cmake --preset fuzz && cmake --build --preset fuzz
+build/fuzz/libhello/libhello.core.text.fuzz -max_total_time=60 /tmp/corpus libhello/fuzz/corpus/libhello.core.text.fuzz
+
+# Docs site locally, after the docs workflow preset; in a venv with
+# pip install --require-hashes -r .github/docs-requirements.txt
+gcovr --root . --filter 'libhello/libhello/' --filter 'hello/hello/' --exclude '.*\.test\.cpp$' --exclude '.*\.fuzz\.cpp$' \
+      --gcov-executable gcov-13 --html-details build/docs/coverage/index.html build/docs
+python3 .github/scripts/generate-test-catalog.py && python3 .github/scripts/generate-doc-pages.py
+zensical serve                                    # http://localhost:8000, links to coverage/API go to Pages
+
+# Ninja Multi-Config: one tree, configuration chosen at build/test/install time
+cmake --workflow --preset multi                   # configure, build + test Debug and Release
+cmake --build --preset multi-release              # or: cmake --build build/multi --config Release
+ctest --preset multi-debug                        # plain ctest needs -C <config>, else "Not Run"
+cmake --install build/multi --config Debug        # install both into build/multi-install
+cmake --install build/multi --config Release
+
+# Layout rules (docs/spec/enforcement.md, "Layout checker") and the checker's own tests
+cmake -P .github/scripts/check-layout.cmake
+cmake -P .github/scripts/check-layout-fixtures.cmake
+
+# A nested workspace on its own, with its own presets and manifest
+# (workspaces/greet/ is the template's example, removed by the adoption)
+(cd workspaces/greet && cmake --workflow --preset ci)
+
+# Every package on its own, in build order, then its tests against the installation
+.github/scripts/standalone-build.sh /tmp/prefix
+
+# One package on its own, then its functional tests against the installation;
+# without a preset, pass the vcpkg toolchain and the manifest of its workspace
+TC=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake
+cmake -S libhello -B build/libhello -G Ninja --toolchain $TC -DVCPKG_MANIFEST_DIR=$PWD
+cmake --build build/libhello && cmake --install build/libhello --prefix /opt/hello
+cmake -S libhello/tests -B build/libhello-tests -G Ninja --toolchain $TC \
+      -DVCPKG_MANIFEST_DIR=$PWD -DCMAKE_PREFIX_PATH=/opt/hello
+cmake --build build/libhello-tests && ctest --test-dir build/libhello-tests
+```
+
+The site build needs the generated pages first: the test evidence
+(`generate-test-catalog.py`, after the preset `docs`) and the copy of
+`SECURITY.md` (`generate-doc-pages.py`); without them, the `--strict`
+build fails.
 
 ## Warnings {#warnings}
 
@@ -65,8 +128,8 @@ included as `SYSTEM` ([DEP-9](../spec/dependencies.md#dep-9)).
 | `modernize-use-trailing-return-type` | Rewrites every function to `auto f() -> T`; not common practice |
 | `readability-identifier-length` | Forbids `i`, `x`, `n` even in tiny scopes; NL.7 is applied in review |
 | `misc-/cppcoreguidelines-non-private-member-variables-in-classes` | Flags public members of plain structs |
-| `portability-avoid-pragma-once` ([clang-tidy 21+](../TOOLSET.md#code-quality-tools)) | Contradicts [CODE-5](../spec/code.md#code-5); flagged every header with clang-tidy 21 *(tested)* |
-| `cppcoreguidelines-pro-bounds-avoid-unchecked-container-access` ([clang-tidy 23+](../TOOLSET.md#code-quality-tools)) | Flags every `operator[]`, also after an explicit size check *(tested)* |
+| `portability-avoid-pragma-once` ([clang-tidy 21+](../spec/toolset.md#code-quality-tools)) | Contradicts [CODE-5](../spec/code.md#code-5); flagged every header with clang-tidy 21 *(tested)* |
+| `cppcoreguidelines-pro-bounds-avoid-unchecked-container-access` ([clang-tidy 23+](../spec/toolset.md#code-quality-tools)) | Flags every `operator[]`, also after an explicit size check *(tested)* |
 
 One check option differs from clang-tidy's default:
 `readability-function-cognitive-complexity` ignores macros
@@ -85,7 +148,7 @@ the wildcard check groups grow with every release. Checks that contradict
 the code rules are therefore excluded by name
 ([QA-6](../spec/quality.md#qa-6)); with that, the template is clean under
 every clang-tidy version listed in
-[TOOLSET.md](../TOOLSET.md#code-quality-tools), and every listed
+[toolset](../spec/toolset.md#code-quality-tools), and every listed
 clang-format version produces identical output *(tested)*. Where IDE and
 CI must agree exactly, point the IDE to the CI's clang-tidy binary.
 `clang-tidy --verify-config` warns about excluded checks an older version

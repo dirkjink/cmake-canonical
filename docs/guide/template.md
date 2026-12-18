@@ -4,9 +4,10 @@ cmake-canonical is a GitHub template repository: a new project starts from
 a copy of it, with CI, documentation, security checks and conventions in
 place, and one script gives the copy its own names. This page is removed
 from the copy by that script. An existing project takes over the layout and
-the infrastructure instead: [MIGRATION.md](MIGRATION.md).
+the infrastructure instead: the [migration guide](migration.md). After the
+start, the [maintenance guide](maintenance.md) applies.
 
-## Starting a project
+## Starting a project {#starting}
 
 1. **Create the repository from the template**, on GitHub with *Use this
    template*, or:
@@ -34,7 +35,7 @@ the infrastructure instead: [MIGRATION.md](MIGRATION.md).
    nested workspace, `workspaces/greet/`, with its `add_subdirectory()`,
    its options in `CMakePresets.json` and its API reference link; pass
    `--keep-nested-example` to keep it as a starting point for a nested
-   workspace of your own ([nested workspaces](guide/nested-workspaces.md)). The
+   workspace of your own ([nested workspaces](nested-workspaces.md)). The
    policy file `CMakePresets.policy.json` and the layout checker with its
    fixtures stay either way. Nothing is committed. Rules for the
    names: the repository name is lowercase with digits and single `-`
@@ -67,7 +68,7 @@ the infrastructure instead: [MIGRATION.md](MIGRATION.md).
    workflows on `main`, and the docs site at
    `https://<owner>.github.io/<repo>/`. The README badges point to them.
 
-## Replacing the example code
+## Replacing the example code {#replacing}
 
 `lib<name>` and `<name>` are examples: keep the structure, replace the code.
 The CI jobs, the clang-tidy selection, the test-evidence page, the SBOM, the
@@ -83,7 +84,7 @@ name the packages and grow with each new one:
 | `CMakePresets.json` of its workspace (and of the root, for a package of a nested workspace) | `LIBFOO_BUILD_API_DOCS` in preset `docs`, `libfoo_api_docs` in its build preset's targets, `LIBFOO_FUZZING` in preset `fuzz` |
 | `vcpkg.json` of its workspace (and of the root, for a package of a nested workspace) | the ports it uses |
 | `mkdocs.yml`, `docs/index.md` | a link "API reference: libfoo" |
-| README | the layout tree and *Usage* |
+| README | the layout tree |
 
 `cmake -P .github/scripts/check-layout.cmake` reports what the layout rules
 miss, such as a package that its workspace does not add.
@@ -92,16 +93,9 @@ Inside the package, copy the pattern of `lib<name>`:
 `<pkg>_add_unit_test()` and `<pkg>_add_fuzz_target()` in its
 `CMakeLists.txt`, `cmake/<pkg>-api-docs.cmake` and `docs/<pkg>.dox` for the
 API reference, `fuzz/regression_main.cpp` and `fuzz/corpus/` for fuzzing
-([CODE-36](spec/code.md#code-36), [TEST-8](spec/testing.md#test-8)). A program package follows `<name>`.
+([CODE-36](../spec/code.md#code-36), [TEST-8](../spec/testing.md#test-8)). A program package follows `<name>`.
 
-## Keeping up with the template
-
-A project made from the template has no link back to it. Improvements to
-the template reach a project by hand: compare the template's history
-(`git log` on GitHub) with the project and take over what fits, as the
-template itself was set up from an existing project.
-
-## Changing the template
+## Changing the template {#changing}
 
 For changes to cmake-canonical itself, not to a project made from it:
 
