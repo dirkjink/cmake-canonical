@@ -13,6 +13,10 @@
 #
 # LAY-1   every directory at workspace level is special or a package; a
 #         symbolic link to a directory there is neither
+# LAY-3   a package root holds only CMakeLists.txt, .clang-format,
+#         .clang-tidy, README* and LICENSE* files and the directories
+#         cmake/, data/, docs/, fuzz/, tests/, tools/ and the source
+#         directory named like the package
 # LAY-6   in the CMake files of workspaces (their CMakeLists.txt and the
 #         *.cmake files beside it) and packages no CMAKE_SOURCE_DIR,
 #         CMAKE_BINARY_DIR or .. path, no include() from outside the
@@ -286,6 +290,40 @@ foreach(path IN LISTS packages)
     string(FIND "${file}" "${path}/" position)
     if(position EQUAL 0 AND file MATCHES "/(vcpkg|vcpkg-configuration)\\.json$")
       finding(DEP-1 "${file}" "a package has no manifest, it uses its workspace's")
+    endif()
+  endforeach()
+endforeach()
+
+# --- LAY-3: the package root holds metadata and the named directories -----------------
+# Sources live in the directory named like the package; a src/ or
+# include/, or any other entry, is reported once per entry. Files that
+# other rules forbid (a manifest, DEP-1; presets, PRE-2) are left to them.
+foreach(path IN LISTS packages)
+  get_filename_component(source_dir "${path}" NAME)
+  string(LENGTH "${path}/" prefix_length)
+  set(reported "")
+  foreach(file IN LISTS files)
+    string(FIND "${file}" "${path}/" position)
+    if(NOT position EQUAL 0)
+      continue()
+    endif()
+    string(SUBSTRING "${file}" ${prefix_length} -1 rest)
+    string(FIND "${rest}" "/" slash)
+    if(slash EQUAL -1)
+      set(entry "${rest}")
+      if(entry MATCHES "^(CMakeLists\\.txt|\\.clang-format|\\.clang-tidy|(README|LICENSE)([.-].*)?|vcpkg\\.json|vcpkg-configuration\\.json|CMakePresets\\.json|CMakePresets\\.policy\\.json)$")
+        continue()
+      endif()
+    else()
+      string(SUBSTRING "${rest}" 0 ${slash} entry)
+      if(entry MATCHES "^(cmake|data|docs|fuzz|tests|tools)$" OR entry STREQUAL source_dir)
+        continue()
+      endif()
+      string(APPEND entry "/")
+    endif()
+    if(NOT entry IN_LIST reported)
+      list(APPEND reported "${entry}")
+      finding(LAY-3 "${path}/${entry}" "a package root holds only CMakeLists.txt, .clang-format, .clang-tidy, README and LICENSE files, cmake/, data/, docs/, fuzz/, tests/, tools/ and the sources in ${source_dir}/")
     endif()
   endforeach()
 endforeach()

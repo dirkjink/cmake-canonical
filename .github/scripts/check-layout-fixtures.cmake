@@ -38,9 +38,12 @@ set(fixtures
   valid-nested
   valid-no-vcpkg
   valid-submodules
+  valid-package-root
   lay-1-not-a-package
   lay-1-non-ascii
   lay-1-symlink
+  lay-3-source-split
+  lay-3-loose-file
   lay-6-parent-include
   lay-6-parent-path
   lay-6-source-dir
