@@ -125,6 +125,7 @@ layout, with `git mv` and without changing it:
 | internal headers in `src/` | `lib<name>/lib<name>/private/` (never installed) |
 | unit test `tests/test_x.cpp` | `lib<name>/lib<name>/x.test.cpp`, next to the code |
 | test that uses only the public API | `lib<name>/tests/<group>/` (functional test) |
+| `include/<name>/<name>.hpp`, `src/<name>.cpp` (the main header) | `lib<name>/lib<name>/lib<name>.hpp`, `lib<name>.cpp` ([why](structure.md#package-layout)) |
 | `app/main.cpp` | `<name>/<name>/<name>.cpp` |
 | copied third-party code | a submodule under `third_party/` or a vcpkg port ([DEP-12](../spec/dependencies.md#dep-12), [dependencies guide](dependencies.md)) |
 | copied code of another own repository | a submodule under `external/` if that repository makes releases; a package of the workspace if both are developed together ([DEP-14](../spec/dependencies.md#dep-14)) |
@@ -132,12 +133,12 @@ layout, with `git mv` and without changing it:
 ```sh
 git switch -c migrate/template
 mkdir -p lib<name>/lib<name> <name>/<name>
-git mv include/<name>/<name>.hpp lib<name>/lib<name>/<name>.hpp
-git mv src/<name>.cpp lib<name>/lib<name>/<name>.cpp
-git mv tests/test_<name>.cpp lib<name>/lib<name>/<name>.test.cpp
+git mv include/<name>/<name>.hpp lib<name>/lib<name>/lib<name>.hpp
+git mv src/<name>.cpp lib<name>/lib<name>/lib<name>.cpp
+git mv tests/test_<name>.cpp lib<name>/lib<name>/lib<name>.test.cpp
 git mv app/main.cpp <name>/<name>/<name>.cpp
 git commit -m "Move the sources into the P1204R0 layout (no content change)"
-git log --oneline --follow -- lib<name>/lib<name>/<name>.cpp   # shows the old commits
+git log --oneline --follow -- lib<name>/lib<name>/lib<name>.cpp   # shows the old commits
 ```
 
 The project does not build after this commit; it does again after the next.

@@ -1,4 +1,4 @@
-#include <libhello/hello.hpp>
+#include <libhello/libhello.hpp>
 
 int main() {
   // What is tested: hello::greet() builds the greeting around the name.

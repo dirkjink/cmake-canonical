@@ -118,9 +118,9 @@ libhello/                       # package root: only build and project metadata
 │   ├── regression_main.cpp     # replays a fuzz target's corpus in every static test run
 │   └── corpus/<target>/
 ├── libhello/                   # source directory = include prefix
-│   ├── hello.hpp               # #include <libhello/hello.hpp>
-│   ├── hello.cpp
-│   ├── hello.test.cpp          # unit test, its own executable
+│   ├── libhello.hpp            # #include <libhello/libhello.hpp>
+│   ├── libhello.cpp
+│   ├── libhello.test.cpp       # unit test, its own executable
 │   ├── version.hpp.in          # generated into the binary dir
 │   ├── core/                   # see "Subdirectories"
 │   ├── details/                # publicly visible details, installed
@@ -138,6 +138,15 @@ libhello/                       # package root: only build and project metadata
 prefix `<libhello/…>` then follows directly from the directory structure.
 The package root stays free for metadata, and tools find the sources in a
 fixed place.
+
+**Why the main header is named like the package** (`libhello.hpp`, not
+`hello.hpp`): the program `hello/hello/hello.cpp` includes
+`<libhello/libhello.hpp>`, and the formatter tells a file's own header
+only by its name ([include order](code.md#include-order)). A library
+header `hello.hpp` would have the name of the program's source and be
+taken for its own header *(tested)*. Package, source directory, include
+prefix and main header then share one name. The main header is a header
+like the others, not one that includes the whole library.
 
 **Why no split into `include/` and `src/`:** P1204R0 gives four reasons.
 The split makes navigation harder, costs a nesting level and complicates
@@ -175,7 +184,7 @@ package's `CMakeLists.txt` lists all others
 
 ```
 libhello/libhello/
-├── hello.hpp  hello.cpp  hello.test.cpp
+├── libhello.hpp  libhello.cpp  libhello.test.cpp
 ├── core/                   # sub-namespace hello::core, listed centrally
 │   ├── text.hpp            # #include <libhello/core/text.hpp>
 │   ├── text.cpp
@@ -245,13 +254,13 @@ tree, but not every directory opens a namespace. The rules are
 ```cmake
 target_sources(libhello
   PRIVATE
-    libhello/hello.cpp
+    libhello/libhello.cpp
     libhello/core/text.cpp
     libhello/details/format.cpp
   PUBLIC FILE_SET HEADERS
     BASE_DIRS ${PROJECT_SOURCE_DIR}
     FILES
-      libhello/hello.hpp
+      libhello/libhello.hpp
       libhello/core/text.hpp
       libhello/details/format.hpp
   ...)
@@ -374,12 +383,12 @@ first two are installed, the third never.
 ```cmake
 target_sources(libhello
   PRIVATE
-    libhello/hello.cpp
+    libhello/libhello.cpp
     libhello/details/format.cpp
   PUBLIC FILE_SET HEADERS
     BASE_DIRS ${PROJECT_SOURCE_DIR}
     FILES
-      libhello/hello.hpp
+      libhello/libhello.hpp
       libhello/details/format.hpp
   PUBLIC FILE_SET generated TYPE HEADERS
     BASE_DIRS ${PROJECT_BINARY_DIR}
@@ -392,7 +401,7 @@ target_sources(libhello
 
 **Public headers with the package root as base:** `BASE_DIRS` determines
 two things, the include path in the build tree and the relative path on
-installation. With the package root as base, `<libhello/hello.hpp>` works
+installation. With the package root as base, `<libhello/libhello.hpp>` works
 in both cases, and `install(TARGETS … FILE_SET HEADERS)` installs the
 headers without an additional `install(FILES)`.
 
