@@ -50,9 +50,14 @@ A package MUST hold exactly one library or one program, MUST have its own
 
 The sources and headers of a package `<pkg>` MUST live side by side in
 `<pkg>/<pkg>/` and its subdirectories, not split into `include/` and
-`src/`. The package root MUST hold only build and project metadata:
-`CMakeLists.txt`, `cmake/`, `docs/`, `fuzz/`, `tests/`, `README` and
-`LICENSE` files.
+`src/`. The package root MUST hold only build and project metadata and
+the package's files that are no sources: `CMakeLists.txt`,
+`.clang-format`, `.clang-tidy`, `cmake/`, `data/`, `docs/`, `fuzz/`,
+`tests/`, `tools/`, `README` and `LICENSE` files. `data/` holds the files
+the package embeds, installs or reads at run time and that are no source
+code, such as icons, fonts and translations; `tools/` holds the scripts
+and programs its maintainers run, such as a generator of committed
+sources.
 
 - *Enforced by:* [review](enforcement.md#review)
 - *Rationale:* [Package layout](../guide/structure.md#package-layout)

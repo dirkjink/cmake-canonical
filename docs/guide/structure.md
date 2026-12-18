@@ -108,10 +108,12 @@ in `tests/`.
 
 ```
 libhello/                       # package root: only build and project metadata
+├── .clang-format               # the package's include category (CODE-38)
 ├── CMakeLists.txt
 ├── cmake/
 │   ├── libhello-config.cmake.in
 │   └── libhello-api-docs.cmake # API reference with Doxygen
+├── data/                       # when needed: icons, fonts, translations
 ├── docs/
 │   └── libhello.dox            # main page and namespaces of the API reference
 ├── fuzz/
@@ -128,16 +130,31 @@ libhello/                       # package root: only build and project metadata
 │   │   ├── format.cpp
 │   │   └── format.test.cpp
 │   └── private/                # never installed
-└── tests/                      # functional tests, own project()
-    ├── CMakeLists.txt
-    └── basics/
-        └── driver.cpp
+├── tests/                      # functional tests, own project()
+│   ├── CMakeLists.txt
+│   └── basics/
+│       └── driver.cpp
+└── tools/                      # when needed: generators, maintenance scripts
 ```
 
 **Why the source directory is named like the package:** the include
 prefix `<libhello/…>` then follows directly from the directory structure.
 The package root stays free for metadata, and tools find the sources in a
 fixed place.
+
+**Why `data/` and `tools/`:** a package often brings files that are
+neither sources nor metadata: icons, fonts and translations it embeds,
+installs or reads at run time, and a script that regenerates a committed
+source from an outside database. In the source directory they would sit
+under the include prefix among the headers, and at the package root
+every project would name them differently; `data/` and `tools/` give
+them a fixed place. Tests keep their data in their own
+directory below `tests/`. CMake code stays in `cmake/`, also when it
+runs a tool.
+
+**`.clang-format` and `.clang-tidy`** in the package root hold what the
+package sets differently from the workspace: its include category
+([CODE-38](../spec/code.md#code-38)), and for a C package the C style.
 
 **Why the main header is named like the package** (`libhello.hpp`, not
 `hello.hpp`): the program `hello/hello/hello.cpp` includes
