@@ -116,7 +116,8 @@ and with `git filter-repo`, the old and the new path must both be given.
 The repository-wide files (`.clang-format`, `.clang-tidy`,
 `.editorconfig`, `.gitignore`, the CI workflows) are copied into the new
 repository by hand; the workspace's presets, manifest and pin are already
-there.
+there. The steps are under [Extracting a nested
+workspace](#extracting).
 
 ## Checks {#checks}
 
@@ -266,3 +267,68 @@ install what it requests.
    `cmake -P .github/scripts/check-layout.cmake` in the root. CI, the
    clang-tidy selection, the SBOM and the docs site find its packages by
    themselves.
+
+## Extracting a nested workspace {#extracting}
+
+`git subtree split` turns the history of `workspaces/<name>/` into a
+history of its own in which that directory is the root. It reads the
+repository and changes nothing in it: it keeps the commits that changed
+the directory and rewrites each so that the directory's content lies at
+the root. Message, author and date stay; the hashes are new, because
+content and parents change.
+
+1. **Split into a branch and push it** as the main branch of the new
+   repository:
+
+    ```bash
+    git subtree split --prefix=workspaces/greet -b greet-export
+    git push git@github.com:<owner>/greet.git greet-export:main
+    ```
+
+    Without `-b`, the command only prints the ID of the new tip. Run again
+    after further commits, it extends the same branch *(tested with Git
+    2.43)*. `git subtree push --prefix=workspaces/greet <repository> main`
+    does both steps at once. `--rejoin` merges the split history back into
+    the repository, so that the next split walks only the commits since
+    then; the price is that `git log` shows every later commit twice.
+    `--annotate='[greet] '` puts a prefix in front of each new message.
+2. **Copy the repository-wide files** into the new repository
+   ([above](#extraction)) and replace the names in them. The workspace's
+   own `CMakeLists.txt`, presets, policy file, manifest and pin are
+   already at its root.
+3. **Remove the workspace from the original repository:** the directory,
+   its `add_subdirectory()` in the root's `CMakeLists.txt`, its packages'
+   options and targets in the root's presets, and the ports in the root
+   manifest that only it requested ([DEP-2](../spec/dependencies.md#dep-2)).
+   If a root package uses one of its packages, it comes back as a
+   submodule in `external/<name>/` ([the container](#container)) or as a
+   dependency from vcpkg.
+
+On this repository, the split of `workspaces/greet` took less than a
+second and kept all six commits that changed it, and the new repository
+passed `cmake --workflow --preset ci` at its newest commit and at an older
+one *(tested)*. That old commits build is what the rules buy: the
+workspace was self-contained from its first commit, with its own
+`CMakeLists.txt`, presets and manifest and no path outside itself
+([LAY-14](../spec/layout.md#lay-14), [LAY-6](../spec/layout.md#lay-6),
+[DEP-1](../spec/dependencies.md#dep-1)). Without that, the extracted
+history is complete but does not build at the commits before the
+workspace became self-contained.
+
+**`git subtree split` or `git filter-repo`.** `split` takes exactly one
+prefix, which is all a nested workspace needs. `git filter-repo`, a tool
+of its own that this repository does not use, cuts once and rewrites the
+clone it runs in, so it wants a fresh one;
+`--subdirectory-filter workspaces/<name>/` makes the directory the root.
+It is the tool when the code to extract lies in several directories
+(`--path` more than once).
+
+| | `git subtree split` | `git filter-repo` |
+| --- | --- | --- |
+| Works on | the repository itself, which it leaves unchanged | a fresh clone, which it rewrites |
+| Paths | exactly one prefix | any number |
+| Repeatable | yes, extends the same branch; with `--rejoin` incrementally | meant as a single cut |
+
+Neither follows renames: they select by path, so what happened to the
+code before it moved into the prefix is missing from the result. With
+`git filter-repo`, the old path can be given as well.
