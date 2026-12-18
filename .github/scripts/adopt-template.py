@@ -32,7 +32,11 @@ workspaces/ is valid with them (docs/spec/presets.md, PRE-3). With --keep-nested
 fixtures of the layout checker (.github/layout-fixtures/) stay either way.
 
 Binary files (fuzz corpus inputs with zero bytes) are left as they are.
-Nothing is committed: review with `git status` and `git diff`, build with
+A name of another length moves the continuation lines of a wrapped
+declaration out of place, so the C and C++ sources are formatted at the
+end, with the first clang-format 19 or newer on the PATH (rule TOOL-6);
+without one, the script says so and the sources are to be formatted
+before the first commit. Nothing is committed: review with `git status` and `git diff`, build with
 `cmake --workflow --preset ci`, then commit.
 
 Usage: python3 .github/scripts/adopt-template.py --owner <owner> --repo <repo>
@@ -132,6 +136,25 @@ def replace_all(text: str, pairs: list[tuple[str, str]]) -> str:
     table = dict(pairs)
     pattern = re.compile("|".join(re.escape(old) for old, _ in pairs))
     return pattern.sub(lambda match: table[match.group(0)], text)
+
+
+FORMATTED = (".hpp", ".cpp", ".cppm", ".h", ".c")
+
+
+def find_clang_format() -> str | None:
+    """The first clang-format on the PATH of version 19 or newer, the
+    version the include order needs (MainIncludeChar, rule CODE-10):
+    clang-format, then clang-format-<n> from the newest; None if there is
+    none."""
+    for name in ["clang-format"] + [f"clang-format-{n}" for n in range(40, 18, -1)]:
+        path = shutil.which(name)
+        if path is None:
+            continue
+        version = subprocess.run([path, "--version"], capture_output=True, text=True).stdout
+        match = re.search(r"version (\d+)\.", version)
+        if match and int(match.group(1)) >= 19:
+            return path
+    return None
 
 
 def repository_files() -> list[Path]:
@@ -248,6 +271,16 @@ def main() -> None:
         if NESTED_EXAMPLE.parent.is_dir() and not any(NESTED_EXAMPLE.parent.iterdir()):
             NESTED_EXAMPLE.parent.rmdir()
     print(f"rewrote {len(updates)} files, renamed {renamed} paths, removed {len(TEMPLATE_ONLY)} template files")
+
+    sources = [str(f) for f in repository_files() if f.suffix in FORMATTED]
+    clang_format = find_clang_format()
+    if clang_format is None:
+        print("warning: no clang-format 19 or newer on the PATH: format the sources before the first"
+              " commit, or the format check fails: clang-format -i $(git ls-files"
+              " '*.hpp' '*.cpp' '*.cppm' '*.h' '*.c')", file=sys.stderr)
+    elif sources:
+        subprocess.run([clang_format, "-i", *sources], check=True)
+        print(f"formatted {len(sources)} sources with {clang_format}")
     print("next: git status; cmake --workflow --preset ci; commit;"
           " then .github/scripts/configure-repository.sh (docs/guide/template.md was the guide:"
           f" https://{OLD_OWNER}.github.io/{OLD_REPO}/guide/template/)")
