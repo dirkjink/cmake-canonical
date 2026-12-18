@@ -8,7 +8,7 @@ Reads the JUnit report of the test run (<build>/test-results.xml, written by
 the test preset "docs") - the authoritative record of what actually ran -
 and enriches each test with its rationale block: the "What is tested /
 Success criteria / Why it matters" comment run that opens the test
-(CONVENTION.md, section 9). Writes docs/tests/test-evidence.md, which the
+(docs/spec/testing.md, TEST-7). Writes docs/tests/test-evidence.md, which the
 Docs workflow feeds into the site.
 
 Where a test's rationale block lives:
@@ -218,7 +218,7 @@ def extract_rationales():
     if problems:
         sys.exit(
             "error: tests whose rationale block is missing or breaks the shape of"
-            " CONVENTION.md, section 9 (the three labels, in order, then a bare `//`"
+            " rule TEST-7 of docs/spec/testing.md (the three labels, in order, then a bare `//`"
             " line before any stage line):\n  " + "\n  ".join(problems)
         )
     return by_name, by_source
@@ -311,7 +311,7 @@ def main() -> None:
         by_package[key].append((name, status, seconds, rationale, source))
     if missing:
         sys.exit(
-            "error: tests without a rationale block (CONVENTION.md, section 9):\n  "
+            "error: tests without a rationale block (docs/spec/testing.md, TEST-7):\n  "
             + "\n  ".join(missing)
         )
 
@@ -328,7 +328,7 @@ def main() -> None:
         f"The run executed **{total}** ({totals['failures']} failed,"
         f" {totals['skipped']} skipped) in {totals['time']:.2f} s, with GCC on Linux"
         " (preset `docs`). How the rationale blocks are written:"
-        f" [`CONVENTION.md`, section 9]({REPO_URL}/blob/main/CONVENTION.md#9-tests)."
+        " [TEST-7](../spec/testing.md#test-7)."
         f" The coverage of the same run: [coverage report]({SITE_URL}/coverage/)."
     )
     out.append("")

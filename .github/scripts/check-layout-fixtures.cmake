@@ -8,11 +8,12 @@
 #   project without workspaces/ (main before nested workspaces existed),
 #   valid-no-vcpkg one that switched vcpkg off, valid-nested one with a
 #   nested workspace and real vcpkg ports and features.
-# - every other fixture is a violation: fixture.txt names the valid tree it
-#   starts from ("base:"), the one check it must fail ("expect:"), files to
-#   delete ("remove:") and what is wrong; the other files of the fixture
-#   replace or add to the base. It passes only if the checker fails with
-#   exactly that check and no other.
+# - every other fixture is a violation, named after the rule it violates:
+#   fixture.txt names the valid tree it starts from ("base:"), the rule ID
+#   the checker must report ("expect:", docs/spec/), files to delete
+#   ("remove:") and what is wrong; the other files of the fixture replace
+#   or add to the base. It passes only if the checker fails with exactly
+#   that rule and no other.
 #
 # Each tree is put together below build/layout-fixtures/ and made a git
 # repository of its own, because the checker lists files with git.
@@ -31,25 +32,25 @@ set(fixtures
   valid-flat
   valid-nested
   valid-no-vcpkg
-  c1-missing-presets
-  c1-package-not-added
-  c1-target-in-workspace
-  c2-policy-differs
-  c2-policy-missing
-  c2-presets-in-package
-  c3-depth
-  c4-not-a-package
-  c4-package-manifest
-  c5-feature-missing
-  c5-override-missing
-  c5-pin-differs
-  c5-port-missing
-  c5-test-port-missing
-  c6-parent-include
-  c6-parent-path
-  c6-source-dir
-  c7-cross-workspace
-  c7-root-order)
+  lay-1-not-a-package
+  lay-6-parent-include
+  lay-6-parent-path
+  lay-6-source-dir
+  lay-8-missing-presets
+  lay-9-target-in-workspace
+  lay-10-package-not-added
+  lay-11-root-order
+  lay-12-depth
+  lay-13-cross-workspace
+  pre-2-presets-in-package
+  pre-3-policy-differs
+  pre-3-policy-missing
+  dep-1-package-manifest
+  dep-2-feature-missing
+  dep-2-override-missing
+  dep-2-port-missing
+  dep-2-test-port-missing
+  dep-3-pin-differs)
 
 get_filename_component(source "${CMAKE_CURRENT_LIST_DIR}/../layout-fixtures" ABSOLUTE)
 set(work "${CMAKE_CURRENT_SOURCE_DIR}/build/layout-fixtures")
@@ -96,7 +97,7 @@ foreach(fixture IN LISTS fixtures)
     foreach(line IN LISTS lines)
       if(line MATCHES "^base: (.+)$")
         set(base "${CMAKE_MATCH_1}")
-      elseif(line MATCHES "^expect: (C[0-9])$")
+      elseif(line MATCHES "^expect: ([A-Z]+-[0-9]+)$")
         set(expect "${CMAKE_MATCH_1}")
       elseif(line MATCHES "^remove: (.+)$")
         list(APPEND remove "${CMAKE_MATCH_1}")
@@ -136,7 +137,7 @@ foreach(fixture IN LISTS fixtures)
 
   execute_process(COMMAND "${CMAKE_COMMAND}" -D "LAYOUT_ROOT=${tree}" -P "${checker}"
                   OUTPUT_VARIABLE output ERROR_VARIABLE output RESULT_VARIABLE result)
-  string(REGEX MATCHALL "\\[C[0-9]\\]" found "${output}")
+  string(REGEX MATCHALL "\\[[A-Z]+-[0-9]+\\]" found "${output}")
   list(REMOVE_DUPLICATES found)
   list(TRANSFORM found REPLACE "[][]" "")
   if(expect STREQUAL "")

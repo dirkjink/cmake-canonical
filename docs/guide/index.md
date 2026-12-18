@@ -15,14 +15,16 @@ documents being split, which still hold rule and explanation together.
 
 | Task | Read |
 | --- | --- |
-| Understand the layout and why it looks this way | [CMake structure guide](../cmake-project-structure-p1204r0-guide.md) |
-| Add a source, a subdirectory or a package | [CMake structure guide](../cmake-project-structure-p1204r0-guide.md), sections "Subdirectories" and "Checklist for a new package" |
-| Add a nested workspace, or move one out | [CMake structure guide](../cmake-project-structure-p1204r0-guide.md), section "Nested workspaces" |
-| Write code and tests | [Conventions](../project/CONVENTION.md) |
-| Add or update a dependency | [Third-party and external code](../THIRD_PARTY.md), [vcpkg](../VCPKG.md), [vcpkg overlay ports guide](../vcpkg-overlay-ports-guide.md) |
+| Understand the layout and why it looks this way | [The structure explained](structure.md) |
+| Add a source, a subdirectory or a package | [Adding code](adding-a-package.md) |
+| Add a nested workspace, or move one out | [Nested workspaces](nested-workspaces.md) |
+| Write tests | [Testing](testing.md) |
+| Write code | [Conventions](../project/CONVENTION.md) |
+| Add or update a dependency | [External dependencies](../cmake-project-structure-p1204r0-guide.md), [Third-party and external code](../THIRD_PARTY.md), [vcpkg](../VCPKG.md), [vcpkg overlay ports guide](../vcpkg-overlay-ports-guide.md) |
 | Set up a machine, change a tool version | [vcpkg](../VCPKG.md), section "Setup on a new machine"; [Toolset](../TOOLSET.md) |
 | Make a release | [Releases](../RELEASE.md) |
-| Work with an IDE | [CMake structure guide](../cmake-project-structure-p1204r0-guide.md), section "IDE support" |
+| Work with an IDE | [IDEs](ides.md) |
+| Know what is not solved or not tested | [Known limits](known-limits.md) |
 
 <!-- template:begin -->
 Only in the template:

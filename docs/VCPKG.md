@@ -58,23 +58,20 @@ workspace, the
 
 ## Rules
 
-**V1. One manifest per workspace, none per package.** The root has one, and
-so has every nested workspace (`workspaces/<name>/`, CMake structure guide,
-"Nested workspaces"). The packages have no manifest of their own. Besides
-the dependencies, the root manifest names the workspace: `name`,
+**V1. The root manifest names the workspace.** Where manifests live, what
+the root manifest covers and the one registry pin are rules
+[DEP-1 to DEP-4](spec/dependencies.md#manifests) now. Besides the
+dependencies, the root manifest names the workspace: `name`,
 `version-semver` (the release version, equal to the top-level `project()`,
 checked by the release workflow, RELEASE.md), `description`, `homepage` and
-`license`. A nested manifest is named after its directory (`_` becomes
-`-`). *Why:* each workspace then uses one version of each dependency, as
-with submodules (THIRD_PARTY.md, rule 1). A package built on its own uses
-the manifest of its **enclosing workspace** through
-`-DVCPKG_MANIFEST_DIR=<root or workspaces/<name>>`; without it,
+`license`. *Why one manifest per workspace:* each workspace then uses one
+version of each dependency, as with submodules (THIRD_PARTY.md, rule 1). A
+package built on its own uses the manifest of its **enclosing workspace**
+through `-DVCPKG_MANIFEST_DIR=<root or workspaces/<name>>`; without it,
 `find_package` does not find the dependency *(tested)*. In a build of the
 whole repository only the root manifest takes effect, its `overrides`
-included, so it requests every port, feature and override of every nested
-manifest, and every workspace pins the same registry; the layout check
-fails otherwise (check C5). Whether a nested manifest is complete shows its
-own standalone build in CI.
+included ([nested workspaces guide](guide/nested-workspaces.md#manifests)).
+Whether a nested manifest is complete shows its own standalone build in CI.
 
 **V2. Pin the registry in `vcpkg-configuration.json`, not with
 `builtin-baseline`.** Update the baseline with `vcpkg x-update-baseline`, in a
@@ -96,10 +93,10 @@ directories, so the `block()` and `SYSTEM` measures for source dependencies
 are not needed: `ci` with `-Werror`, `tidy`, `asan`, `shared` and `multi` are
 clean *(tested)*.
 
-**V4. An exported library that links a vcpkg dependency calls
-`find_dependency` in its package config.** Consumers of the installation need
-the dependency themselves: from their own vcpkg, or through
-`CMAKE_PREFIX_PATH` *(tested)*.
+**V4** is now [CMK-15](spec/cmake.md#cmk-15): an exported library that
+links a vcpkg dependency calls `find_dependency` in its package config.
+Consumers of the installation need the dependency themselves: from their
+own vcpkg, or through `CMAKE_PREFIX_PATH` *(tested)*.
 
 **V5. `VCPKG_ROOT` comes from the environment, never from
 `CMakePresets.json`.** Shell and CI export it; an IDE that does not inherit the
@@ -192,7 +189,7 @@ target_link_libraries(libhello PRIVATE fmt::fmt)
 The `if(NOT TARGET …)` guard is the form of THIRD_PARTY.md, rule 8: the
 package then also builds when the workspace provides `fmt::fmt` another way.
 
-and in `libhello-config.cmake.in`: `find_dependency(fmt)` (rule V4).
+and in `libhello-config.cmake.in`: `find_dependency(fmt)` ([CMK-15](spec/cmake.md#cmk-15)).
 
 **Update the baseline:**
 
@@ -227,7 +224,7 @@ cd workspaces/greet && cmake --workflow --preset ci
 
 **Add a dependency to a nested workspace:** `vcpkg add port <port>` in
 `workspaces/<name>/` and in the root, so that the root manifest stays a
-superset (check C5).
+superset ([DEP-2](spec/dependencies.md#dep-2)).
 
 **CI** (keep the cache directory between runs):
 

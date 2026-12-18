@@ -33,6 +33,12 @@ theme:
     - navigation.top
     - content.code.copy
 
+# A link to a missing heading anchor fails the --strict build, as a link to
+# a missing page does: rules are cited by their anchor ({#<id>}). Zensical
+# fails on it anyway; MkDocs only reports it without this setting (tested).
+validation:
+  anchors: warn
+
 markdown_extensions:
   - admonition
   - tables
@@ -61,16 +67,26 @@ nav:
       - Security policy: project/SECURITY.md
   - Specification:
       - Overview: spec/index.md
+      - Layout: spec/layout.md
+      - CMake: spec/cmake.md
+      - Presets: spec/presets.md
+      - Testing: spec/testing.md
+      - Dependencies: spec/dependencies.md
       - Enforcement: spec/enforcement.md
   - Guide:
       - Overview: guide/index.md
+      - The structure explained: guide/structure.md
+      - Nested workspaces: guide/nested-workspaces.md
+      - Adding code: guide/adding-a-package.md
+      - Testing: guide/testing.md
+      - IDEs: guide/ides.md
+      - Known limits: guide/known-limits.md
   # The documents that still hold rules and explanations together; they move
   # into the specification and the guide area by area (decision record 0002,
   # "Phases") and leave this section.
   - Documents (being split):
       - Conventions: project/CONVENTION.md
-      - Project structure at a glance: project-structure.md
-      - CMake structure guide: cmake-project-structure-p1204r0-guide.md
+      - External dependencies: cmake-project-structure-p1204r0-guide.md
       - Toolset: TOOLSET.md
       - Third-party and external code: THIRD_PARTY.md
       - vcpkg: VCPKG.md

@@ -1,3 +1,0 @@
-base: valid-nested
-expect: C5
-A test-only port of the nested workspace's feature "tests" that the root lacks.

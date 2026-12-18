@@ -3,7 +3,7 @@ updates:
   # vcpkg: the registry baseline in vcpkg-configuration.json (docs/VCPKG.md,
   # rule V2). A baseline update is its own, traceable change. Every nested
   # workspace (workspaces/<name>/) pins the same baseline, and the layout
-  # check fails when they differ (rule C5): the group updates all of them in
+  # check fails when they differ (rule DEP-3): the group updates all of them in
   # one pull request. GitHub documents group-by for several directories;
   # with vcpkg it is not tested here. Should the pull requests come one per
   # directory, the layout check fails them, and the pins are moved together

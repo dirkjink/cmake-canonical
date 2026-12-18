@@ -1,3 +1,0 @@
-base: valid-nested
-expect: C1
-The root does not add its package app.

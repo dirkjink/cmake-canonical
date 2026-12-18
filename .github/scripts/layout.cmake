@@ -4,7 +4,7 @@
 
 # The one discovery of the repository's layout: which directories are
 # workspaces and which are packages, found by their marker files, not by a
-# list kept by hand (CMake structure guide, "Nested workspaces"). Included
+# list kept by hand (docs/spec/layout.md, "Terms"). Included
 # by discover-layout.cmake (JSON for workflows and Python scripts) and by
 # check-layout.cmake (the layout rules); not used by any package.
 #

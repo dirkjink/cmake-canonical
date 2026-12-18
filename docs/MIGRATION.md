@@ -243,7 +243,7 @@ its first finding. Work through them in this order, each until it passes:
 | --- | --- | --- |
 | Warnings | `cmake --workflow --preset ci` (warnings are errors) | `-Wconversion`, `-Wpedantic` |
 | clang-tidy | `cmake --preset tidy && cmake --build --preset tidy` | missing includes (`misc-include-cleaner`), pointer arithmetic on `argv` *(both tested)* |
-| Rationale blocks | `python3 .github/scripts/generate-test-catalog.py --check` | every test lacks its block (CONVENTION.md, section 9) |
+| Rationale blocks | `python3 .github/scripts/generate-test-catalog.py --check` | every test lacks its block ([TEST-7](spec/testing.md#test-7)) |
 | API reference | `cmake --workflow --preset docs` | undocumented public API: Doxygen fails *(tested)* |
 | Sanitizers | `cmake --preset asan && cmake --build --preset asan && ctest --preset asan` | memory errors and undefined behavior the tests never showed |
 | Spelling | `codespell` | comments and strings |
@@ -258,9 +258,9 @@ its first finding. Work through them in this order, each until it passes:
 - **Test frameworks:** the rationale check recognizes test executables
   with their own `main()`, GoogleTest's `TEST()` family, and `add_test` in
   CMake. Tests in another framework (Catch2, doctest) move to GoogleTest
-  (CONVENTION.md, section 9), or the check learns their form.
+  ([TEST-5](spec/testing.md#test-5)), or the check learns their form.
 - **Fuzz targets:** code that reads input from outside gets fuzz targets
-  (CONVENTION.md, section 9). They can follow later: without any, the Fuzz
+  ([TEST-8](spec/testing.md#test-8)). They can follow later: without any, the Fuzz
   workflow has nothing to run and skips its job.
 
 ## Step 6: Pull request and merge

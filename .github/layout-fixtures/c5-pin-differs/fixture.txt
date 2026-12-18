@@ -1,3 +1,0 @@
-base: valid-nested
-expect: C5
-The nested workspace pins another registry baseline.

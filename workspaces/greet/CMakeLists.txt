@@ -1,7 +1,7 @@
 # Nested workspace (superbuild) "greet": composes its packages like the
 # repository root does, and builds on its own with its own presets and
 # manifest. workspaces/greet/ is the unit that can move into a repository
-# of its own (CMake structure guide, "Nested workspaces"); its packages
+# of its own (docs/guide/nested-workspaces.md); its packages
 # depend only on each other and on the ports of its vcpkg.json.
 cmake_minimum_required(VERSION 3.28...4.4)
 if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)

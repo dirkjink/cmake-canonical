@@ -241,9 +241,9 @@ jobs:
           nested=$(cmake -D LAYOUT_SELECT=nested -P .github/scripts/discover-layout.cmake)
           echo "nested=$nested" >> "$GITHUB_OUTPUT"
 
-  # The layout rules C1 to C7 (CMake structure guide, "Nested workspaces")
-  # on the repository, then on the fixture trees: each valid tree must pass,
-  # each violation must fail with exactly its own check. Reads the sources
+  # The layout rules (docs/spec/enforcement.md, "Layout checker") on the
+  # repository, then on the fixture trees: each valid tree must pass, each
+  # violation must fail with exactly the rule it is named after. Reads the sources
   # only, so it runs for every change, like the formatting check.
   layout:
     name: Layout
@@ -506,7 +506,7 @@ jobs:
           if-no-files-found: error
 
   # The rationale blocks of the tests feed the test-evidence page of the docs
-  # site (CONVENTION.md, section 9); a missing or malformed one fails here,
+  # site (docs/spec/testing.md, TEST-7); a missing or malformed one fails here,
   # before it can reach the page. Reads the sources only, no build needed,
   # so it runs for every change: the job "Changes" counts its script,
   # generate-test-catalog.py, as documentation.

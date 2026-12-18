@@ -4,8 +4,8 @@
 # SPDX-License-Identifier: MIT
 
 # Builds every package on its own, as a consumer would, and then runs its
-# functional tests against the installation (CMake structure guide,
-# "Workspace and dependencies between packages" and "Nested workspaces").
+# functional tests against the installation (docs/spec/layout.md, LAY-2;
+# docs/spec/testing.md, TEST-3).
 # The packages come from the layout discovery (discover-layout.cmake), in
 # build order, so there is no list to keep in sync.
 #
@@ -19,7 +19,7 @@
 # package of a nested workspace sees only its workspace's prefix, a root
 # package also those of the nested workspaces. So a nested package that
 # finds a package outside its workspace fails here, as it would after its
-# workspace has moved into a repository of its own (rule R5).
+# workspace has moved into a repository of its own (rule LAY-13).
 #
 # Needs VCPKG_ROOT, CMake, Ninja, git and jq. Build trees go to
 # build/standalone/<package path>.
