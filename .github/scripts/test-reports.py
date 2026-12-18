@@ -50,6 +50,56 @@ class CatalogTests(unittest.TestCase):
             listed = {path.as_posix() for path in catalog.tracked_files("*.test.cpp")}
             self.assertEqual(listed, set(names))
 
+    BLOCK = ("  // What is tested: x.\n  // Success criteria: y.\n"
+             "  // Why it matters: z.\n")
+
+    def in_repo(self, files: dict[str, str]):
+        """A temporary git work tree holding \\a files, as the current
+        directory until the test ends."""
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        previous = Path.cwd()
+        self.addCleanup(os.chdir, previous)
+        os.chdir(temp.name)
+        subprocess.run(["git", "init", "-q"], check=True)
+        for name, text in files.items():
+            Path(name).parent.mkdir(parents=True, exist_ok=True)
+            Path(name).write_text(text)
+
+    def test_a_test_name_on_the_next_line_is_found(self):
+        self.in_repo({"a.test.cpp": "TEST(Suite,\n     AVeryLongName) {\n" + self.BLOCK + "}\n"})
+        by_name, _ = catalog.extract_rationales()
+        self.assertIn("Suite.AVeryLongName", by_name)
+
+    def test_a_test_name_on_the_next_line_needs_a_block(self):
+        self.in_repo({"a.test.cpp": "TEST(Suite,\n     AVeryLongName) {\n}\n"})
+        with self.assertRaises(SystemExit) as raised:
+            catalog.extract_rationales()
+        self.assertIn("Suite.AVeryLongName has no rationale block", str(raised.exception))
+
+    def test_a_packages_fuzz_macro_is_a_fuzz_target(self):
+        self.in_repo({"lib/x.fuzz.cpp": "LIBX_FUZZ_TARGET(Parse) {\n" + self.BLOCK + "}\n"})
+        _, by_source = catalog.extract_rationales()
+        self.assertIn(Path("lib/x.fuzz.cpp"), by_source)
+
+    def test_a_packages_fuzz_macro_needs_a_block(self):
+        self.in_repo({"lib/x.fuzz.cpp": "LIBX_FUZZ_TARGET(Parse) {\n  return;\n}\n"})
+        with self.assertRaises(SystemExit) as raised:
+            catalog.extract_rationales()
+        self.assertIn("LIBX_FUZZ_TARGET() has no rationale block", str(raised.exception))
+
+    def test_the_input_of_a_test_needs_no_block(self):
+        self.in_repo({"lib/tests/probe/probe.cpp":
+                      "// Not a test: the input of libx-tests.probe, which builds it.\n"
+                      "int main() { return 0; }\n"})
+        self.assertEqual(catalog.extract_rationales(), ({}, {}))
+
+    def test_a_program_below_tests_needs_a_block(self):
+        self.in_repo({"lib/tests/probe/probe.cpp": "int main() { return 0; }\n"})
+        with self.assertRaises(SystemExit) as raised:
+            catalog.extract_rationales()
+        self.assertIn("probe.cpp:1: main() has no rationale block", str(raised.exception))
+
 
 class SbomTests(unittest.TestCase):
     def test_spdx_id_holds_only_allowed_characters(self):

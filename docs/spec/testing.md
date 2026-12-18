@@ -75,10 +75,14 @@ Every test MUST open with three comments in this order: `What is tested:`,
 `Success criteria:`, `Why it matters:`. A label MAY continue over indented
 lines; there is no fourth label. Given/When/Then comments that follow MUST
 be separated by a line holding only `//`. The block MUST stand at the top
-of `main()` of a test executable or of `LLVMFuzzerTestOneInput()` of a fuzz
-target, at the top of the body of a GoogleTest `TEST(Suite, Name)`, or,
-for a test that only runs a program, as `#` comments directly above its
-`add_test(NAME <name> …)`.
+of `main()` of a test executable or of the entry point of a fuzz target
+(`LLVMFuzzerTestOneInput()`, or the body of the package's macro
+`<PKG>_FUZZ_TARGET(<Name>)` that defines it, [TEST-8](#test-8)), at the
+top of the body of a GoogleTest `TEST(Suite, Name)`, or, for a test that
+only runs a program, as `#` comments directly above its
+`add_test(NAME <name> …)`. A program below a package's `tests/` that is no
+test but the input of one, built or run by it, MUST instead carry a
+comment line `// Not a test: <the test>` naming that test.
 
 ```cpp
 int main() {
@@ -99,7 +103,8 @@ int main() {
 Code that processes data from outside or computes bounds MUST have a fuzz
 target: a file `*.fuzz.cpp` next to the code, registered with the
 package's function `<pkg>_add_fuzz_target()`, that defines
-`LLVMFuzzerTestOneInput`, checks the invariants of the code under test and
+`LLVMFuzzerTestOneInput`, directly or through a macro of the package named
+`<PKG>_FUZZ_TARGET`, checks the invariants of the code under test and
 calls `std::abort()` when one breaks. Its corpus MUST live in
 `<pkg>/fuzz/corpus/<target>/` and hold at least one input. Every test run
 with static libraries (the replay links like a unit test,
