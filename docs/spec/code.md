@@ -100,7 +100,8 @@ line:
 4. the C++ standard library;
 5. C and system headers.
 
-- *Enforced by:* [review](enforcement.md#review)
+- *Enforced by:* [formatting](enforcement.md#clang-format), with the
+  package's `.clang-format` of [CODE-38](#code-38)
 - *Rationale:* [Include order](../guide/code.md#include-order)
 
 ### CODE-11: C headers in C++ {#code-11}
@@ -121,6 +122,16 @@ the workspace's and sets `PointerAlignment: Right`.
 
 - *Enforced by:* [formatting](enforcement.md#clang-format)
 - *Rationale:* [Formatting](../guide/code.md#formatting)
+
+### CODE-38: Every package names its headers to the formatter {#code-38}
+
+Every package MUST have a `.clang-format` of its own that inherits the
+workspace's and gives the package's include prefix, `'^<<name>/'`,
+priority 1 in `IncludeCategories`, so that the formatter can keep the
+include order of [CODE-10](#code-10).
+
+- *Enforced by:* [layout checker](enforcement.md#layout)
+- *Rationale:* [Include order](../guide/code.md#include-order)
 
 ## Naming
 

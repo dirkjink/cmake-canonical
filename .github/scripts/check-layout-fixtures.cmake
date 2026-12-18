@@ -74,7 +74,9 @@ set(fixtures
   dep-2-platform
   dep-3-pin-differs
   dep-13-gitlink-outside
-  test-8-fuzz-option-missing)
+  test-8-fuzz-option-missing
+  code-38-format-missing
+  code-38-other-prefix)
 
 get_filename_component(source "${CMAKE_CURRENT_LIST_DIR}/../layout-fixtures" ABSOLUTE)
 set(work "${CMAKE_CURRENT_SOURCE_DIR}/build/layout-fixtures")

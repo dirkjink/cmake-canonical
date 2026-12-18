@@ -20,7 +20,7 @@ package: [docs/guide/adding-a-package.md](docs/guide/adding-a-package.md).
 ```sh
 cmake --workflow --preset ci                      # build and tests, warnings as errors
 cmake --preset tidy && cmake --build --preset tidy   # clang-tidy, findings are errors
-clang-format --dry-run --Werror $(git ls-files '*.hpp' '*.cpp' '*.cppm' '*.h' '*.c')
+clang-format --dry-run --Werror $(git ls-files '*.hpp' '*.cpp' '*.cppm' '*.h' '*.c')   # clang-format 19 or newer
 codespell
 ```
 

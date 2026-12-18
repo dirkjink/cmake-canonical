@@ -3,8 +3,9 @@
 # SPDX-License-Identifier: MIT
 
 # Checks the layout rules of the specification (docs/spec/layout.md,
-# presets.md, dependencies.md) on the layout layout.cmake finds. Every
-# finding is printed with the ID of the rule it violates,
+# presets.md, dependencies.md, and CODE-38 of code.md) on the layout
+# layout.cmake finds. Every finding is printed with the ID of the rule it
+# violates,
 #   layout: [<rule ID>] <path>: <what is wrong>
 # and any finding fails the script. A project without workspaces/ that
 # follows the rules passes unchanged. docs/spec/enforcement.md, "Layout
@@ -44,6 +45,9 @@
 #         external/<name> of a workspace
 # TEST-8  the preset "fuzz" of every workspace whose build holds a package
 #         with a fuzz target (*.fuzz.cpp) sets the package's <PKG>_FUZZING
+# CODE-38 every package has a .clang-format that names its own include
+#         prefix ('^<<name>/'), so clang-format sorts its headers into
+#         their group
 #
 # The checks of LAY-6 and LAY-13 are heuristics on the text
 # (layout_read_cmake() drops comments line by line; paths built from
@@ -736,13 +740,32 @@ foreach(ws IN ITEMS . ${nested})
   endforeach()
 endforeach()
 
+# --- CODE-38: every package tells clang-format its own headers ------------------------
+# The include order is sorted by clang-format; only the package's own
+# .clang-format knows which headers are the package's (its prefix as
+# priority 1). Without it, they would silently share the group of the
+# other packages.
+foreach(path IN LISTS packages)
+  layout_id(id "${path}")
+  layout_get(name LAYOUT_PKG_${id}_NAME)
+  set(config "${root}/${path}/.clang-format")
+  set(content "")
+  if(EXISTS "${config}")
+    file(READ "${config}" content)
+  endif()
+  string(FIND "${content}" "'^<${name}/'" position)
+  if(position EQUAL -1)
+    finding(CODE-38 "${path}/.clang-format" "missing, or without the category '^<${name}/' for the package's own headers")
+  endif()
+endforeach()
+
 # --- Result ---------------------------------------------------------------------------
 list(LENGTH findings count)
 if(count GREATER 0)
   foreach(text IN LISTS findings)
     message("layout: ${text}")
   endforeach()
-  message(FATAL_ERROR "layout: ${count} finding(s); the rules: docs/spec/ (layout.md, presets.md, dependencies.md)")
+  message(FATAL_ERROR "layout: ${count} finding(s); the rules: docs/spec/ (layout.md, presets.md, dependencies.md, code.md)")
 endif()
 list(LENGTH nested nested_count)
 list(LENGTH packages package_count)

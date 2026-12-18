@@ -85,7 +85,7 @@ The workspace MUST pass its checks with these versions:
 
 | Tool | Supported | Tested | Lower bound shown by |
 | --- | --- | --- | --- |
-| clang-format | 15 or newer | 15.0.7, 16.0.6, 17.0.6, 18.1.3, 19.1.1, 20.1.2, 21.1.8, 22.1.8, 23.1.5; identical output | 14 does not know `InsertBraces` |
+| clang-format | 19 or newer | 19.1.7, 20.1.2, 21.1.8, 22.1.0; identical output | 18 does not know `MainIncludeChar`, which finds the own header of a file among `<…>` includes ([CODE-10](code.md#code-10)) |
 | clang-tidy | 17 or newer | 17.0.1, 18.1.3, 19.1.1, 20.1.2, 21.1.6, 22.1.8, 23.1.6; no findings | 15 and 16 report a naming error for the compiler-generated template parameter `expr-type` |
 | codespell | 2.3 or newer | 2.3.0, 2.4.3 | 2.2.6 does not know the inline `codespell:ignore` comment |
 | clangd | 18 | 18.1.3 | – |
