@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Regression tests for template adoption; run with Python's standard library."""
+
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = Path(".github/scripts/adopt-template.py")
+
+
+class AdoptionTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        files = subprocess.check_output(
+            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+            cwd=ROOT, text=True,
+        )
+        for name in set(files.split("\0")) - {""}:
+            source = ROOT / name
+            if source.is_file():
+                target = self.root / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, target)
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+
+    def snapshot(self):
+        return {p.relative_to(self.root): p.read_bytes()
+                for p in self.root.rglob("*") if p.is_file()
+                and ".git" not in p.relative_to(self.root).parts}
+
+    def adopt(self, *args):
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), "--owner", "Example-Org", "--repo", "sample-project",
+             "--name", "widget", *args], cwd=self.root, capture_output=True, text=True,
+        )
+
+    def test_description_round_trip_and_build(self):
+        description = 'A "quoted" description: C:\\new # hello\nSecond line'
+        result = self.adopt("--description", description)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        manifest = json.loads((self.root / "vcpkg.json").read_text())
+        self.assertEqual(manifest["description"], description)
+        line = next(line for line in (self.root / "mkdocs.yml").read_text().splitlines()
+                    if line.startswith("site_description:"))
+        self.assertEqual(json.loads(line.split(":", 1)[1]), description)
+        self.assertFalse((self.root / SCRIPT).exists())
+        self.assertFalse((self.root / "workspaces").exists())
+        for command in (["cmake", "-S", ".", "-B", "build/check", "-G", "Ninja"],
+                        ["cmake", "--build", "build/check", "-j", "2"],
+                        ["ctest", "--test-dir", "build/check", "--output-on-failure",
+                         "--no-tests=error"]):
+            result = subprocess.run(command, cwd=self.root, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_reserved_names_leave_tree_unchanged(self):
+        before = self.snapshot()
+        for name in ("class", "namespace", "co_await", "std", "main", "all", "test", "install", "a__b"):
+            with self.subTest(name=name):
+                result = self.adopt("--name", name)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(self.snapshot(), before)
+
+    def test_nested_target_collision_leaves_tree_unchanged(self):
+        before = self.snapshot()
+        result = self.adopt("--name", "greet", "--keep-nested-example")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_existing_destination_leaves_tree_unchanged(self):
+        (self.root / "libwidget").mkdir()
+        (self.root / "libwidget/keep.txt").write_text("keep me")
+        before = self.snapshot()
+        result = self.adopt()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_invalid_json_leaves_tree_unchanged(self):
+        (self.root / "invalid.json").write_text("{")
+        before = self.snapshot()
+        result = self.adopt()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_keep_nested_example(self):
+        result = self.adopt("--keep-nested-example")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.root / "workspaces/greet/libgreet/CMakeLists.txt").is_file())
+        presets = json.loads((self.root / "CMakePresets.json").read_text())
+        docs = next(p for p in presets["configurePresets"] if p["name"] == "docs")
+        self.assertEqual(docs["cacheVariables"]["LIBGREET_BUILD_API_DOCS"], "ON")
+
+    def test_removed_example_name_is_available(self):
+        result = self.adopt("--name", "greet")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        presets = json.loads((self.root / "CMakePresets.json").read_text())
+        docs = next(p for p in presets["configurePresets"] if p["name"] == "docs")
+        fuzz = next(p for p in presets["configurePresets"] if p["name"] == "fuzz")
+        self.assertEqual(docs["cacheVariables"]["LIBGREET_BUILD_API_DOCS"], "ON")
+        self.assertEqual(fuzz["cacheVariables"]["LIBGREET_FUZZING"], "ON")
+        build = next(p for p in presets["buildPresets"] if p["name"] == "docs")
+        self.assertEqual(build["targets"], ["all", "libgreet_api_docs"])
+
+
+if __name__ == "__main__":
+    unittest.main()
