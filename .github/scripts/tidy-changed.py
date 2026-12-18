@@ -26,11 +26,14 @@ root or of a library package (below).
 A build file is a CMakeLists.txt, a *.cmake, or a file CMake configures
 (two suffixes, the last .in: version.hpp.in, libfoo-config.cmake.in; a
 requirements.in of pip-compile is none). A change to one counts by where
-it is:
+it is, with workspaces and packages taken from the layout discovery
+(layout.py, which runs discover-layout.cmake):
 
-- at the root, or in a library package (its name starts with "lib", as
-  the canonical layout names them) outside a tests/ directory: every file,
-  because a library's usage requirements reach every consumer;
+- directly in a workspace (the root or workspaces/<name>/), or in a
+  library package (its name starts with "lib", as the canonical layout
+  names them) outside a tests/ directory: every file, because a
+  workspace's settings and a library's usage requirements reach every
+  consumer, in a nested workspace and in the root alike;
 - anywhere else, so in a program package or in a library's tests: every
   compiled file below the build file's directory, which is all it can
   change.
@@ -67,7 +70,9 @@ import os
 import re
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+
+from layout import discover, package_of, workspace_paths
 
 HEADER_SUFFIXES = {".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp"}
 SOURCE_SUFFIXES = {".c", ".cc", ".cpp", ".cxx"}
@@ -152,15 +157,18 @@ def only_comments_changed(base: str, head: str, file: str) -> bool:
     return True
 
 
-def build_file_scope(file: str) -> str | None:
+def build_file_scope(file: str, layout: dict) -> str | None:
     """The directory whose files the build file \\a file can affect, with a
     trailing slash, or None when it can affect every file."""
-    parts = Path(file).parts
-    if len(parts) == 1:
+    parent = PurePosixPath(file).parent.as_posix()
+    if parent in workspace_paths(layout):
         return None
-    if parts[0].startswith("lib") and "tests" not in parts[1:-1]:
-        return None
-    return Path(file).parent.as_posix() + "/"
+    package = package_of(layout, file)
+    if package is not None and package["kind"] == "library":
+        inside = PurePosixPath(file).relative_to(package["path"]).parts[:-1]
+        if "tests" not in inside:
+            return None
+    return parent + "/"
 
 
 def includes_by_file(root: Path) -> dict[str, list[str]]:
@@ -264,6 +272,7 @@ def main() -> int:
     args = parser.parse_args()
 
     root = Path(git("rev-parse", "--show-toplevel").strip())
+    layout = discover(root)
     build_dir = args.build_dir.resolve()
     changed = changed_files(args.base, args.head)
     print(f"{files(len(changed))} changed")
@@ -280,7 +289,7 @@ def main() -> int:
         ):
             print(f"{file}: only comments changed, ignored")
             continue
-        scope = build_file_scope(file)
+        scope = build_file_scope(file, layout)
         if scope is None:
             reason = file
         else:

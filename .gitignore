@@ -13,6 +13,9 @@
 /.cache/
 /.idea/
 /.vs/
+# Python's bytecode of layout.py, which the scripts in .github/scripts/
+# import.
+/.github/scripts/__pycache__/
 
 # Build trees of IDE default profiles: CLion may add a "Debug" profile next
 # to the presets, building into cmake-build-debug/ in the source tree.

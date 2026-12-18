@@ -55,6 +55,8 @@ import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path, PurePosixPath
 
+from layout import discover, package_of
+
 CHECK_ONLY = sys.argv[1:] == ["--check"]
 ARGS = [] if CHECK_ONLY else sys.argv[1:]
 BUILD_DIR = Path(ARGS[0] if len(ARGS) > 0 else "build/docs")
@@ -285,6 +287,8 @@ def main() -> None:
     commands = test_commands()
     targets = executable_sources()
 
+    # Grouped by package, nested workspaces included (layout.py).
+    layout = discover()
     by_package = defaultdict(list)
     missing = []
     for name, status, seconds in cases:
@@ -302,7 +306,9 @@ def main() -> None:
         if rationale is None:
             missing.append(name)
             continue
-        by_package[source.parts[0]].append((name, status, seconds, rationale, source))
+        package = package_of(layout, source.as_posix())
+        key = package["name"] if package else source.parts[0]
+        by_package[key].append((name, status, seconds, rationale, source))
     if missing:
         sys.exit(
             "error: tests without a rationale block (CONVENTION.md, section 9):\n  "

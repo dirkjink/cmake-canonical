@@ -1,0 +1,265 @@
+# Copyright (c) 2026 dirkjink
+# Distributed under the terms of the MIT License.
+# SPDX-License-Identifier: MIT
+
+# The one discovery of the repository's layout: which directories are
+# workspaces and which are packages, found by their marker files, not by a
+# list kept by hand (CMake structure guide, "Nested workspaces"). Included
+# by discover-layout.cmake (JSON for workflows and Python scripts) and by
+# check-layout.cmake (the layout rules); not used by any package.
+#
+# - Files: `git ls-files --cached --others --exclude-standard` in the root,
+#   so what is committed or would be, never ignored build output. The root
+#   must therefore be inside a git work tree. Walking the directories
+#   instead would also find build/, site/ and vcpkg_installed/.
+# - Workspaces: the root, and every directory directly below workspaces/.
+# - Packages: a directory directly below a workspace that is not special
+#   (below) and whose CMakeLists.txt calls project().
+# - Special at every workspace level: docs, third_party, external, build,
+#   workspaces, vcpkg-ports (overlay ports, docs/VCPKG.md, rule V6) and
+#   every directory whose name starts with "." (tool settings such as
+#   .github).
+# - Order: the order of the add_subdirectory() calls in the workspace's
+#   CMakeLists.txt, each nested workspace expanded where the root adds it.
+#   That is the producer-before-consumer order a build of single packages
+#   needs. Packages a workspace does not add follow, sorted by path.
+# - Kind: "library" if the name starts with "lib", else "program".
+#
+# The results are global properties, read with layout_get():
+#   LAYOUT_ROOT, LAYOUT_FILES, LAYOUT_NESTED (paths workspaces/<name>),
+#   LAYOUT_LOOSE (files directly in workspaces/), LAYOUT_PACKAGES (paths,
+#   in order), and per workspace and package (id: layout_id(<path>)):
+#   LAYOUT_WS_<id>_ADDED, _PACKAGES, _OTHER (directories that are neither
+#   special nor packages); LAYOUT_PKG_<id>_NAME, _WORKSPACE, _KIND, _TESTS.
+
+include_guard(GLOBAL)
+
+set(LAYOUT_SPECIAL_DIRS docs third_party external build workspaces vcpkg-ports)
+
+function(layout_get out name)
+  get_property(value GLOBAL PROPERTY "${name}")
+  set(${out} "${value}" PARENT_SCOPE)
+endfunction()
+
+# The id of a workspace or package path for property names: "." -> "_".
+function(layout_id out path)
+  string(MAKE_C_IDENTIFIER "${path}" id)
+  set(${out} "${id}" PARENT_SCOPE)
+endfunction()
+
+# The CMake code of <file> without line comments: everything from "#" to the
+# end of the line is dropped. A "#" inside a quoted argument is dropped as
+# well, and only the first line of a bracket comment #[[ ... ]] is.
+function(layout_read_cmake file out)
+  file(READ "${file}" text)
+  string(REGEX REPLACE "#[^\n]*" "" text "${text}")
+  set(${out} "${text}" PARENT_SCOPE)
+endfunction()
+
+# The directories <cmake_lists> adds, in order, as written: without a
+# leading ./ or ${CMAKE_CURRENT_SOURCE_DIR}/ and a trailing /.
+function(layout_added_dirs cmake_lists out)
+  set(added "")
+  if(EXISTS "${cmake_lists}")
+    layout_read_cmake("${cmake_lists}" text)
+    string(REGEX MATCHALL "add_subdirectory[ \t\r\n]*\\([ \t\r\n]*\"?[^ \t\r\n\")]+" calls "${text}")
+    foreach(call IN LISTS calls)
+      string(REGEX REPLACE "^add_subdirectory[ \t\r\n]*\\([ \t\r\n]*\"?" "" dir "${call}")
+      string(REGEX REPLACE "^(\\./|\\$\\{CMAKE_CURRENT_SOURCE_DIR\\}/)" "" dir "${dir}")
+      string(REGEX REPLACE "/+$" "" dir "${dir}")
+      list(APPEND added "${dir}")
+    endforeach()
+  endif()
+  set(${out} "${added}" PARENT_SCOPE)
+endfunction()
+
+function(_layout_git_files root out)
+  find_program(LAYOUT_GIT git)
+  if(NOT LAYOUT_GIT)
+    message(FATAL_ERROR "layout: git is needed to list the files")
+  endif()
+  execute_process(
+    COMMAND "${LAYOUT_GIT}" ls-files --cached --others --exclude-standard
+    WORKING_DIRECTORY "${root}"
+    OUTPUT_VARIABLE text ERROR_VARIABLE error RESULT_VARIABLE result)
+  if(NOT result EQUAL 0)
+    message(FATAL_ERROR "layout: ${root} is not inside a git work tree: ${error}")
+  endif()
+  string(REGEX REPLACE "\n$" "" text "${text}")
+  string(REPLACE "\n" ";" listed "${text}")
+  # --cached also lists files deleted from the work tree but not yet from
+  # the index.
+  set(files "")
+  foreach(file IN LISTS listed)
+    if(EXISTS "${root}/${file}" AND NOT IS_DIRECTORY "${root}/${file}")
+      list(APPEND files "${file}")
+    endif()
+  endforeach()
+  set(${out} "${files}" PARENT_SCOPE)
+endfunction()
+
+# Whether <name> is a special directory: never a package, never checked as
+# one.
+function(layout_is_special name out)
+  if(name MATCHES "^\\." OR name IN_LIST LAYOUT_SPECIAL_DIRS)
+    set(${out} TRUE PARENT_SCOPE)
+  else()
+    set(${out} FALSE PARENT_SCOPE)
+  endif()
+endfunction()
+
+# Whether the CMakeLists.txt <file> calls project().
+function(layout_calls_project file out)
+  set(found FALSE)
+  if(EXISTS "${file}")
+    layout_read_cmake("${file}" text)
+    if(text MATCHES "(^|[^A-Za-z0-9_])[Pp][Rr][Oo][Jj][Ee][Cc][Tt][ \t\r\n]*\\(")
+      set(found TRUE)
+    endif()
+  endif()
+  set(${out} ${found} PARENT_SCOPE)
+endfunction()
+
+# One workspace: its packages, the other directories at its level, and the
+# directories its CMakeLists.txt adds.
+function(_layout_workspace root files ws)
+  if(ws STREQUAL ".")
+    set(prefix "")
+  else()
+    set(prefix "${ws}/")
+  endif()
+  string(LENGTH "${prefix}" prefix_length)
+  set(dirs "")
+  foreach(file IN LISTS files)
+    if(prefix_length GREATER 0)
+      string(FIND "${file}" "${prefix}" position)
+      if(NOT position EQUAL 0)
+        continue()
+      endif()
+      string(SUBSTRING "${file}" ${prefix_length} -1 file)
+    endif()
+    if(file MATCHES "^([^/]+)/")
+      list(APPEND dirs "${CMAKE_MATCH_1}")
+    endif()
+  endforeach()
+  list(REMOVE_DUPLICATES dirs)
+  list(SORT dirs)
+
+  set(packages "")
+  set(other "")
+  foreach(dir IN LISTS dirs)
+    layout_is_special("${dir}" special)
+    if(special)
+      continue()
+    endif()
+    layout_calls_project("${root}/${prefix}${dir}/CMakeLists.txt" is_package)
+    if(is_package)
+      list(APPEND packages "${dir}")
+    else()
+      list(APPEND other "${dir}")
+    endif()
+  endforeach()
+  layout_added_dirs("${root}/${prefix}CMakeLists.txt" added)
+
+  layout_id(id "${ws}")
+  set_property(GLOBAL PROPERTY LAYOUT_WS_${id}_PACKAGES "${packages}")
+  set_property(GLOBAL PROPERTY LAYOUT_WS_${id}_OTHER "${other}")
+  set_property(GLOBAL PROPERTY LAYOUT_WS_${id}_ADDED "${added}")
+endfunction()
+
+# The packages of workspace <ws> as paths, in the order it adds them.
+function(_layout_ordered ws out)
+  layout_id(id "${ws}")
+  layout_get(packages LAYOUT_WS_${id}_PACKAGES)
+  layout_get(added LAYOUT_WS_${id}_ADDED)
+  if(ws STREQUAL ".")
+    set(prefix "")
+  else()
+    set(prefix "${ws}/")
+  endif()
+  set(ordered "")
+  foreach(dir IN LISTS added)
+    if(dir IN_LIST packages AND NOT "${prefix}${dir}" IN_LIST ordered)
+      list(APPEND ordered "${prefix}${dir}")
+    endif()
+  endforeach()
+  foreach(dir IN LISTS packages)
+    if(NOT "${prefix}${dir}" IN_LIST ordered)
+      list(APPEND ordered "${prefix}${dir}")
+    endif()
+  endforeach()
+  set(${out} "${ordered}" PARENT_SCOPE)
+endfunction()
+
+function(layout_discover root)
+  get_filename_component(root "${root}" ABSOLUTE)
+  _layout_git_files("${root}" files)
+
+  set(nested "")
+  set(loose "")
+  foreach(file IN LISTS files)
+    if(file MATCHES "^workspaces/([^/]+)/")
+      list(APPEND nested "workspaces/${CMAKE_MATCH_1}")
+    elseif(file MATCHES "^workspaces/[^/]+$")
+      list(APPEND loose "${file}")
+    endif()
+  endforeach()
+  list(REMOVE_DUPLICATES nested)
+  list(SORT nested)
+
+  foreach(ws IN ITEMS . ${nested})
+    _layout_workspace("${root}" "${files}" "${ws}")
+  endforeach()
+
+  # Root order, nested workspaces expanded where the root adds them; those
+  # it does not add come before its own packages (they may be producers,
+  # never consumers, of the root's packages).
+  layout_get(root_added LAYOUT_WS___ADDED)
+  set(order "")
+  foreach(dir IN LISTS root_added)
+    if(dir IN_LIST nested AND NOT dir IN_LIST order)
+      list(APPEND order "${dir}")
+    endif()
+  endforeach()
+  foreach(ws IN LISTS nested)
+    if(NOT ws IN_LIST order)
+      list(APPEND order "${ws}")
+    endif()
+  endforeach()
+  set(packages "")
+  foreach(ws IN LISTS order)
+    _layout_ordered("${ws}" ws_packages)
+    list(APPEND packages ${ws_packages})
+  endforeach()
+  _layout_ordered("." root_packages)
+  list(APPEND packages ${root_packages})
+
+  foreach(path IN LISTS packages)
+    layout_id(id "${path}")
+    get_filename_component(name "${path}" NAME)
+    get_filename_component(ws "${path}" DIRECTORY)
+    if(ws STREQUAL "")
+      set(ws ".")
+    endif()
+    if(name MATCHES "^lib")
+      set(kind library)
+    else()
+      set(kind program)
+    endif()
+    if("${path}/tests/CMakeLists.txt" IN_LIST files)
+      set(tests TRUE)
+    else()
+      set(tests FALSE)
+    endif()
+    set_property(GLOBAL PROPERTY LAYOUT_PKG_${id}_NAME "${name}")
+    set_property(GLOBAL PROPERTY LAYOUT_PKG_${id}_WORKSPACE "${ws}")
+    set_property(GLOBAL PROPERTY LAYOUT_PKG_${id}_KIND "${kind}")
+    set_property(GLOBAL PROPERTY LAYOUT_PKG_${id}_TESTS "${tests}")
+  endforeach()
+
+  set_property(GLOBAL PROPERTY LAYOUT_ROOT "${root}")
+  set_property(GLOBAL PROPERTY LAYOUT_FILES "${files}")
+  set_property(GLOBAL PROPERTY LAYOUT_NESTED "${order}")
+  set_property(GLOBAL PROPERTY LAYOUT_LOOSE "${loose}")
+  set_property(GLOBAL PROPERTY LAYOUT_PACKAGES "${packages}")
+endfunction()

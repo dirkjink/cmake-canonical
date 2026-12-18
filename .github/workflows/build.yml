@@ -4,10 +4,12 @@
 
 # Runs every check of README, *Usage*: the workflow presets "ci" (on every
 # supported compiler, docs/TOOLSET.md) and "multi", the presets "shared", "asan"
-# and "tidy", the standalone build against an installation, the formatting
-# check, codespell and the gitlink check. Further jobs check that the build is reproducible and
-# that every test carries a well-formed rationale block. The dependency scan
-# runs alongside, outside the required check.
+# and "tidy", the standalone build of every package against an installation,
+# the formatting check, codespell and the gitlink check. Further jobs check
+# that the build is reproducible and that every test carries a well-formed
+# rationale block. Packages come from the layout discovery
+# (.github/scripts/discover-layout.cmake), never from a list here. The
+# dependency scan runs alongside, outside the required check.
 # The job "Build" summarizes all of them and is the required status check
 # for "main". A pull request that changes only documentation skips the jobs
 # that build, test or scan the code (job "Changes"); in a pull request "tidy"
@@ -149,7 +151,7 @@ jobs:
   # configures and runs clang-tidy on the changed source files and on those
   # that include a changed header (.github/scripts/tidy-changed.py: a build
   # file of a program package or of a library's tests adds that directory's
-  # files; one of the root or a library, .clang-tidy, the presets or vcpkg
+  # files; one of a workspace or a library, .clang-tidy, the presets or vcpkg
   # build the whole preset; changed comments in CMake files count for
   # nothing; CONVENTION.md, section 10). A push to main, the weekly and a
   # manual run build the whole preset, so what the selection misses
@@ -218,20 +220,22 @@ jobs:
         uses: ./.github/actions/save-vcpkg
 
   # Each package on its own, then its functional tests against the
-  # installation (README, *Usage*). Only this build catches a package that
-  # includes a sibling's private headers (README, *Conventions*). Without the
-  # presets, the vcpkg toolchain and the workspace manifest are passed
-  # explicitly (docs/VCPKG.md, rule V1 and *Recipes*).
+  # installation (README, *Usage*), in build order and with the manifest of
+  # its workspace (.github/scripts/standalone-build.sh). Only this build
+  # catches a package that includes a sibling's private headers (README,
+  # *Conventions*), and, with a prefix per workspace, a package of a nested
+  # workspace that uses a package outside it. Without the presets, the vcpkg
+  # toolchain and the workspace manifest are passed explicitly
+  # (docs/VCPKG.md, rule V1 and *Recipes*).
   standalone:
     name: Standalone against an installation (gcc-13)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       CC: gcc-13
       CXX: g++-13
-      VCPKG_ARGS: --toolchain ${{ github.workspace }}/vcpkg/scripts/buildsystems/vcpkg.cmake -DVCPKG_MANIFEST_DIR=${{ github.workspace }}
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -243,30 +247,8 @@ jobs:
         with:
           cache-key: standalone-gcc-13
 
-      - name: Build, test and install libhello
-        run: |
-          cmake -S libhello -B build/libhello -G Ninja $VCPKG_ARGS
-          cmake --build build/libhello
-          ctest --test-dir build/libhello --output-on-failure
-          cmake --install build/libhello --prefix "$RUNNER_TEMP/prefix"
-
-      - name: Test libhello against the installation
-        run: |
-          cmake -S libhello/tests -B build/libhello-tests -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
-          cmake --build build/libhello-tests
-          ctest --test-dir build/libhello-tests --output-on-failure
-
-      - name: Build, test and install hello against the installation
-        run: |
-          cmake -S hello -B build/hello -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
-          cmake --build build/hello
-          ctest --test-dir build/hello --output-on-failure
-          cmake --install build/hello --prefix "$RUNNER_TEMP/prefix"
-
-      - name: Test the installed hello
-        run: |
-          cmake -S hello/tests -B build/hello-tests -G Ninja -DCMAKE_PROGRAM_PATH="$RUNNER_TEMP/prefix/bin"
-          ctest --test-dir build/hello-tests --output-on-failure
+      - name: Build, test and install every package, test against the installation
+        run: .github/scripts/standalone-build.sh "$RUNNER_TEMP/prefix"
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
@@ -322,9 +304,15 @@ jobs:
               && cmake --preset ci -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=OFF \
               && cmake --build --preset ci)
           done
-          for file in libhello/libhello.a hello/hello; do
-            sha256sum "$RUNNER_TEMP"/a/src/build/ci/$file \
-              "$RUNNER_TEMP"/b/other/place/src/build/ci/$file | tee hashes.txt
+          # Every package's library or program (layout discovery): a
+          # library lib<name> builds lib<name>.a, a program its own name.
+          layout=$(cmake -P .github/scripts/discover-layout.cmake)
+          mapfile -t files < <(jq -r '.packages[]
+            | if .kind == "library" then "\(.path)/\(.name).a" else "\(.path)/\(.name)" end' <<<"$layout")
+          test "${#files[@]}" -gt 0
+          for file in "${files[@]}"; do
+            sha256sum "$RUNNER_TEMP/a/src/build/ci/$file" \
+              "$RUNNER_TEMP/b/other/place/src/build/ci/$file" | tee hashes.txt
             test "$(cut -d' ' -f1 hashes.txt | sort -u | wc -l)" -eq 1
           done
 
