@@ -159,7 +159,10 @@ run.
 
 - *What:* the documentation site builds with Zensical and with MkDocs, both
   with `--strict` (a link to a missing page or anchor fails), and every
-  page of the navigation is present.
+  page of the navigation is present. Before, the job "Build site" builds
+  the API references with the preset `docs`, where every Doxygen warning
+  is an error, an undocumented element and a function without `\param` or
+  `\return` included.
 - *Runs:* `.github/workflows/docs.yml`, jobs "Build site" and "Build site
   (MkDocs)", on every pull request and every push to `main`; both are
   required checks.
