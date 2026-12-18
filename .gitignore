@@ -1,13 +1,17 @@
 # Everything transient lives below build/: one directory per preset
 # (binaryDir) plus its install staging area (installDir).
 /build/
+# The same for every nested workspace built on its own with its presets.
+/workspaces/*/build/
 
 # Local, per-developer presets (may include CMakePresets.json).
 /CMakeUserPresets.json
+/workspaces/*/CMakeUserPresets.json
 
 # Created by a manual "vcpkg install" in the workspace root; the presets
 # install into build/<preset>/vcpkg_installed/ instead (docs/VCPKG.md).
 /vcpkg_installed/
+/workspaces/*/vcpkg_installed/
 
 # Tool caches that insist on living in the source tree.
 /.cache/

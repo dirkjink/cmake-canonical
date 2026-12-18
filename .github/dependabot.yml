@@ -1,16 +1,27 @@
 version: 2
 updates:
   # vcpkg: the registry baseline in vcpkg-configuration.json (docs/VCPKG.md,
-  # rule V2). A baseline update is its own, traceable change.
+  # rule V2). A baseline update is its own, traceable change. Every nested
+  # workspace (workspaces/<name>/) pins the same baseline, and the layout
+  # check fails when they differ (rule C5): the group updates all of them in
+  # one pull request. GitHub documents group-by for several directories;
+  # with vcpkg it is not tested here. Should the pull requests come one per
+  # directory, the layout check fails them, and the pins are moved together
+  # by hand.
   # The baseline is a master commit, which Dependabot takes for older than
   # any release tag: it proposes tags that are older than the baseline (a
   # step back, see #4). All tags up to the newest one older than the
   # baseline are ignored; when the baseline moves past a newer tag by hand,
   # raise the bound to that tag.
   - package-ecosystem: vcpkg
-    directory: /
+    directories:
+      - /
+      - /workspaces/*
     schedule:
       interval: weekly
+    groups:
+      vcpkg-baseline:
+        group-by: dependency-name
     ignore:
       - dependency-name: "https://github.com/microsoft/vcpkg"
         # every tag up to 2026.10.16 is older than the baseline 0e54c56 of

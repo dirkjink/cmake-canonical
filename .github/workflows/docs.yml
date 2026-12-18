@@ -26,6 +26,7 @@ on:
       # from the packages, their tests and the build setup.
       - libhello/**
       - hello/**
+      - workspaces/**
       - CMakeLists.txt
       - CMakePresets.json
       - CMakePresets.policy.json

@@ -16,7 +16,8 @@
         "docs-policy"
       ],
       "cacheVariables": {
-        "LIBHELLO_BUILD_API_DOCS": "ON"
+        "LIBHELLO_BUILD_API_DOCS": "ON",
+        "LIBGREET_BUILD_API_DOCS": "ON"
       }
     },
     {
@@ -36,7 +37,8 @@
       "configurePreset": "docs",
       "targets": [
         "all",
-        "libhello_api_docs"
+        "libhello_api_docs",
+        "libgreet_api_docs"
       ]
     },
     {
