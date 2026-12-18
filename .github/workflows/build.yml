@@ -150,7 +150,7 @@ jobs:
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
-        if: always()
+        if: always() && env.VCPKG_ROOT != ''
         uses: ./.github/actions/save-vcpkg
 
   # The other presets (docs/guide/quality.md, "Running the checks
@@ -230,7 +230,7 @@ jobs:
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
-        if: always()
+        if: always() && env.VCPKG_ROOT != ''
         uses: ./.github/actions/save-vcpkg
 
   # The layout of the repository, for the jobs that need a matrix: the
@@ -316,7 +316,7 @@ jobs:
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
-        if: always()
+        if: always() && env.VCPKG_ROOT != ''
         uses: ./.github/actions/save-vcpkg
 
   # Every nested workspace on its own, with its own presets and manifest, as
@@ -354,7 +354,7 @@ jobs:
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
-        if: always()
+        if: always() && env.VCPKG_ROOT != ''
         uses: ./.github/actions/save-vcpkg
 
   # The workspace is built twice from copies of the source at different
@@ -420,7 +420,7 @@ jobs:
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
-        if: always()
+        if: always() && env.VCPKG_ROOT != ''
         uses: ./.github/actions/save-vcpkg
 
   # Formatting (.clang-format), spelling (.codespellrc) and the gitlinks of
@@ -512,7 +512,7 @@ jobs:
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
-        if: always()
+        if: always() && env.VCPKG_ROOT != ''
         uses: ./.github/actions/save-vcpkg
 
       - name: Generate the SPDX SBOM
@@ -615,7 +615,7 @@ jobs:
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
-        if: always() && needs.changes.outputs.code == 'true'
+        if: always() && env.VCPKG_ROOT != '' && needs.changes.outputs.code == 'true'
         uses: ./.github/actions/save-vcpkg
 
   # template:end
