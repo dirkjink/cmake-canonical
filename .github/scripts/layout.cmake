@@ -11,7 +11,15 @@
 # - Files: `git ls-files --cached --others --exclude-standard` in the root,
 #   so what is committed or would be, never ignored build output. The root
 #   must therefore be inside a git work tree. Walking the directories
-#   instead would also find build/, site/ and vcpkg_installed/.
+#   instead would also find build/, site/ and vcpkg_installed/. Paths are
+#   listed unquoted (core.quotePath=false), so a non-ASCII name is a path
+#   like any other; a path git still has to quote (a control character, a
+#   '"' or a '\') or one with a ';' (CMake's list separator) stops the
+#   discovery with an error.
+# - Links: a gitlink (a submodule) and a symbolic link to a directory are
+#   no directories of this repository: git lists them as one entry and none
+#   of the files behind them. They are not in the file list but in
+#   LAYOUT_GITLINKS and LAYOUT_DIR_LINKS, for the checks to judge.
 # - Workspaces: the root, and every directory directly below workspaces/.
 # - Packages: a directory directly below a workspace that is not special
 #   (below) and whose CMakeLists.txt calls project().
@@ -30,7 +38,8 @@
 # - Kind: "library" if the name starts with "lib", else "program".
 #
 # The results are global properties, read with layout_get():
-#   LAYOUT_ROOT, LAYOUT_FILES, LAYOUT_NESTED (paths workspaces/<name>),
+#   LAYOUT_ROOT, LAYOUT_FILES, LAYOUT_GITLINKS, LAYOUT_DIR_LINKS,
+#   LAYOUT_NESTED (paths workspaces/<name>),
 #   LAYOUT_LOOSE (files directly in workspaces/), LAYOUT_PACKAGES (paths,
 #   in order), and per workspace and package (id: layout_id(<path>)):
 #   LAYOUT_WS_<id>_ADDED, _PACKAGES, _OTHER (directories that are neither
@@ -84,20 +93,26 @@ function(layout_nocase word out)
 endfunction()
 
 # The directories <cmake_lists> adds, in order, as written: without a
-# leading ./ or ${CMAKE_CURRENT_SOURCE_DIR}/ and a trailing /.
+# leading ./, ${CMAKE_CURRENT_SOURCE_DIR}/, ${CMAKE_CURRENT_LIST_DIR}/ or
+# ${PROJECT_SOURCE_DIR}/ (all four the workspace's own directory) and a
+# trailing /. Only add_subdirectory itself counts, not a command whose name
+# ends in it (my_add_subdirectory): the text gets a leading newline and the
+# call a character before it that cannot be part of a name. A newline, not
+# a ^: before CMake 4.1 (policy CMP0186), ^ matches again where each search
+# of string(REGEX MATCHALL) continues.
 function(layout_added_dirs cmake_lists out)
   set(added "")
   if(EXISTS "${cmake_lists}")
     layout_read_cmake("${cmake_lists}" text)
     layout_nocase(add_subdirectory command)
-    string(REGEX MATCHALL "${command}[ \t\r\n]*\\([ \t\r\n]*\"?[^ \t\r\n\")]+" calls "${text}")
+    string(REGEX MATCHALL "[^A-Za-z0-9_]${command}[ \t\r\n]*\\([ \t\r\n]*\"?[^ \t\r\n\")]+" calls "\n${text}")
     foreach(call IN LISTS calls)
       # MATCH, not REPLACE with ^: before CMake 4.1 (policy CMP0186), a
       # REPLACE matches ^ again where it continues.
       string(REGEX MATCH "${command}[ \t\r\n]*\\([ \t\r\n]*\"?(.*)" unused "${call}")
       set(dir "${CMAKE_MATCH_1}")
-      if(dir MATCHES "^(\\./|\\$\\{CMAKE_CURRENT_SOURCE_DIR\\}/)(.*)")
-        set(dir "${CMAKE_MATCH_2}")
+      if(dir MATCHES "^(\\./|\\$\\{(CMAKE_CURRENT_SOURCE_DIR|CMAKE_CURRENT_LIST_DIR|PROJECT_SOURCE_DIR)\\}/)(.*)")
+        set(dir "${CMAKE_MATCH_3}")
       endif()
       string(REGEX REPLACE "/+$" "" dir "${dir}")
       list(APPEND added "${dir}")
@@ -106,24 +121,62 @@ function(layout_added_dirs cmake_lists out)
   set(${out} "${added}" PARENT_SCOPE)
 endfunction()
 
-function(_layout_git_files root out)
-  find_program(LAYOUT_GIT git)
-  if(NOT LAYOUT_GIT)
-    message(FATAL_ERROR "layout: git is needed to list the files")
-  endif()
+# git ls-files in <root> with <args>, one path per list element, unquoted.
+function(_layout_git_list root out)
   execute_process(
-    COMMAND "${LAYOUT_GIT}" ls-files --cached --others --exclude-standard
+    COMMAND "${LAYOUT_GIT}" -c core.quotePath=false ls-files ${ARGN}
     WORKING_DIRECTORY "${root}"
     OUTPUT_VARIABLE text ERROR_VARIABLE error RESULT_VARIABLE result)
   if(NOT result EQUAL 0)
     message(FATAL_ERROR "layout: ${root} is not inside a git work tree: ${error}")
   endif()
+  if(text MATCHES "(^|\n)([^\n]*;[^\n]*)")
+    message(FATAL_ERROR "layout: ${CMAKE_MATCH_2}: a path with a ';', CMake's list separator, is not supported; rename it")
+  endif()
   string(REGEX REPLACE "\n$" "" text "${text}")
   string(REPLACE "\n" ";" listed "${text}")
+  foreach(file IN LISTS listed)
+    if(file MATCHES "^\"" OR file MATCHES "\t\"")
+      message(FATAL_ERROR "layout: ${file}: a path with a control character, '\"' or '\\' is not supported; rename it")
+    endif()
+  endforeach()
+  set(${out} "${listed}" PARENT_SCOPE)
+endfunction()
+
+function(_layout_git_files root out)
+  find_program(LAYOUT_GIT git)
+  if(NOT LAYOUT_GIT)
+    message(FATAL_ERROR "layout: git is needed to list the files")
+  endif()
+  # Tracked entries with their mode, to tell gitlinks (160000) apart; then
+  # the untracked files, where an embedded repository shows as "<dir>/".
+  _layout_git_list("${root}" staged --cached --stage)
+  _layout_git_list("${root}" untracked --others --exclude-standard)
+  set(listed "")
+  set(gitlinks "")
+  foreach(entry IN LISTS staged)
+    # <mode> <object> <stage>\t<path>
+    if(entry MATCHES "^([0-7]+) [0-9a-f]+ [0-3]\t(.*)$")
+      set(path "${CMAKE_MATCH_2}")
+      if(CMAKE_MATCH_1 STREQUAL "160000")
+        list(APPEND gitlinks "${path}")
+      elseif(NOT path IN_LIST listed)
+        list(APPEND listed "${path}")
+      endif()
+    endif()
+  endforeach()
+  foreach(path IN LISTS untracked)
+    if(path MATCHES "^(.*)/$")
+      list(APPEND gitlinks "${CMAKE_MATCH_1}")
+    else()
+      list(APPEND listed "${path}")
+    endif()
+  endforeach()
   # --cached also lists files deleted from the work tree but not yet from
   # the index.
   set(files "")
-  foreach(file IN LISTS listed)
+  set(dir_links "")
+  foreach(file IN LISTS listed gitlinks)
     set(excluded FALSE)
     foreach(tree IN LISTS LAYOUT_EXCLUDED_TREES)
       string(FIND "${file}" "${tree}/" at)
@@ -131,11 +184,31 @@ function(_layout_git_files root out)
         set(excluded TRUE)
       endif()
     endforeach()
-    if(NOT excluded AND EXISTS "${root}/${file}" AND NOT IS_DIRECTORY "${root}/${file}")
+    if(excluded OR file IN_LIST gitlinks)
+      continue()
+    endif()
+    if(IS_SYMLINK "${root}/${file}" AND IS_DIRECTORY "${root}/${file}")
+      list(APPEND dir_links "${file}")
+    elseif(EXISTS "${root}/${file}" AND NOT IS_DIRECTORY "${root}/${file}")
       list(APPEND files "${file}")
     endif()
   endforeach()
+  set(kept_gitlinks "")
+  foreach(file IN LISTS gitlinks)
+    set(excluded FALSE)
+    foreach(tree IN LISTS LAYOUT_EXCLUDED_TREES)
+      string(FIND "${file}" "${tree}/" at)
+      if(at EQUAL 0)
+        set(excluded TRUE)
+      endif()
+    endforeach()
+    if(NOT excluded)
+      list(APPEND kept_gitlinks "${file}")
+    endif()
+  endforeach()
   set(${out} "${files}" PARENT_SCOPE)
+  set(${out}_GITLINKS "${kept_gitlinks}" PARENT_SCOPE)
+  set(${out}_DIR_LINKS "${dir_links}" PARENT_SCOPE)
 endfunction()
 
 # Whether <name> is a special directory: never a package, never checked as
@@ -234,6 +307,8 @@ endfunction()
 function(layout_discover root)
   get_filename_component(root "${root}" ABSOLUTE)
   _layout_git_files("${root}" files)
+  set(gitlinks "${files_GITLINKS}")
+  set(dir_links "${files_DIR_LINKS}")
 
   set(nested "")
   set(loose "")
@@ -299,6 +374,8 @@ function(layout_discover root)
 
   set_property(GLOBAL PROPERTY LAYOUT_ROOT "${root}")
   set_property(GLOBAL PROPERTY LAYOUT_FILES "${files}")
+  set_property(GLOBAL PROPERTY LAYOUT_GITLINKS "${gitlinks}")
+  set_property(GLOBAL PROPERTY LAYOUT_DIR_LINKS "${dir_links}")
   set_property(GLOBAL PROPERTY LAYOUT_NESTED "${order}")
   set_property(GLOBAL PROPERTY LAYOUT_LOOSE "${loose}")
   set_property(GLOBAL PROPERTY LAYOUT_PACKAGES "${packages}")

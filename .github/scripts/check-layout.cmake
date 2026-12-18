@@ -10,15 +10,19 @@
 # follows the rules passes unchanged. docs/spec/enforcement.md, "Layout
 # checker", lists the rules checked here:
 #
-# LAY-1   every directory at workspace level is special or a package
-# LAY-6   in the CMake files of workspaces and packages no CMAKE_SOURCE_DIR,
-#         CMAKE_BINARY_DIR or ../, no include() from outside the directory;
-#         in sources no #include "../..."
-# LAY-7   nothing but directories in workspaces/
+# LAY-1   every directory at workspace level is special or a package; a
+#         symbolic link to a directory there is neither
+# LAY-6   in the CMake files of workspaces (their CMakeLists.txt and the
+#         *.cmake files beside it) and packages no CMAKE_SOURCE_DIR,
+#         CMAKE_BINARY_DIR or .. path, no include() from outside the
+#         directory; in sources no #include "../..."; no symbolic link in a
+#         package to a directory outside it
+# LAY-7   nothing but directories in workspaces/, no symbolic links
 # LAY-8   workspace markers: CMakeLists.txt that calls project(),
 #         CMakePresets.json; with a root manifest, vcpkg.json and
 #         vcpkg-configuration.json in every nested workspace
-# LAY-9   a workspace's CMakeLists.txt defines no target
+# LAY-9   a workspace's CMakeLists.txt, and a *.cmake file beside it,
+#         defines no target
 # LAY-10  every package and nested workspace added exactly once by its
 #         workspace
 # LAY-11  the root adds its nested workspaces before its own packages
@@ -28,12 +32,18 @@
 # PRE-2   CMakePresets.json and CMakePresets.policy.json only in a workspace
 #         root
 # PRE-3   with workspaces/, the policy file in the root and in every nested
-#         workspace, byte for byte the same
+#         workspace, byte for byte the same, and included by the
+#         workspace's CMakePresets.json
 # DEP-1   no vcpkg.json or vcpkg-configuration.json inside a package
 # DEP-2   the root manifest requests every port, feature and override a
-#         nested manifest requests; no nested manifest without a root one
+#         nested manifest requests, the default features and every
+#         platform included; no nested manifest without a root one
 # DEP-3   identical registry pin
 # DEP-4   a nested manifest named after its directory ("_" -> "-")
+# DEP-13  a gitlink (submodule) only as third_party/<name> or
+#         external/<name> of a workspace
+# TEST-8  the preset "fuzz" of every workspace whose build holds a package
+#         with a fuzz target (*.fuzz.cpp) sets the package's <PKG>_FUZZING
 #
 # The checks of LAY-6 and LAY-13 are heuristics on the text
 # (layout_read_cmake() drops comments line by line; paths built from
@@ -53,11 +63,43 @@ layout_get(root LAYOUT_ROOT)
 layout_get(files LAYOUT_FILES)
 layout_get(nested LAYOUT_NESTED)
 layout_get(packages LAYOUT_PACKAGES)
+layout_get(gitlinks LAYOUT_GITLINKS)
+layout_get(dir_links LAYOUT_DIR_LINKS)
 
 set(findings "")
 macro(finding rule path text)
   list(APPEND findings "[${rule}] ${path}: ${text}")
 endmacro()
+
+# The CMake files of workspace <ws> itself: its CMakeLists.txt and every
+# *.cmake or *.cmake.in directly in its directory.
+function(workspace_cmake_files ws out)
+  if(ws STREQUAL ".")
+    set(prefix "")
+  else()
+    set(prefix "${ws}/")
+  endif()
+  set(result "")
+  foreach(file IN LISTS files)
+    if(prefix STREQUAL "")
+      set(rest "${file}")
+    else()
+      string(FIND "${file}" "${prefix}" position)
+      if(NOT position EQUAL 0)
+        continue()
+      endif()
+      string(LENGTH "${prefix}" length)
+      string(SUBSTRING "${file}" ${length} -1 rest)
+    endif()
+    if(rest MATCHES "/")
+      continue()
+    endif()
+    if(rest STREQUAL "CMakeLists.txt" OR rest MATCHES "\\.cmake(\\.in)?$")
+      list(APPEND result "${file}")
+    endif()
+  endforeach()
+  set(${out} "${result}" PARENT_SCOPE)
+endfunction()
 
 set(all_names_lower "")
 foreach(path IN LISTS packages)
@@ -102,14 +144,19 @@ foreach(ws IN ITEMS . ${nested})
     if(NOT calls_project)
       finding(LAY-8 "${prefix}CMakeLists.txt" "a workspace calls project()")
     endif()
-    layout_read_cmake("${cmake_lists}" text)
-    layout_nocase(add_library add_library)
-    layout_nocase(add_executable add_executable)
-    layout_nocase(add_custom_target add_custom_target)
-    if(text MATCHES "(^|[^A-Za-z0-9_])(${add_library}|${add_executable}|${add_custom_target})[ \t\r\n]*\\(")
-      finding(LAY-9 "${prefix}CMakeLists.txt" "defines a target (${CMAKE_MATCH_2}), a workspace only adds packages")
-    endif()
   endif()
+  # The workspace's CMake files: its CMakeLists.txt and every *.cmake
+  # directly beside it, which it may include().
+  workspace_cmake_files("${ws}" ws_cmake_files)
+  layout_nocase(add_library add_library)
+  layout_nocase(add_executable add_executable)
+  layout_nocase(add_custom_target add_custom_target)
+  foreach(file IN LISTS ws_cmake_files)
+    layout_read_cmake("${root}/${file}" text)
+    if(text MATCHES "(^|[^A-Za-z0-9_])(${add_library}|${add_executable}|${add_custom_target})[ \t\r\n]*\\(")
+      finding(LAY-9 "${file}" "defines a target (${CMAKE_MATCH_2}), a workspace only adds packages")
+    endif()
+  endforeach()
 
   # Every package, and at the root every nested workspace, added once.
   layout_id(id "${ws}")
@@ -177,6 +224,33 @@ if(nested)
       endif()
     endforeach()
   endif()
+  # Every workspace's CMakePresets.json includes the policy file; without
+  # the include, its presets would silently lose the policy's.
+  foreach(ws IN ITEMS . ${nested})
+    if(ws STREQUAL ".")
+      set(presets_file "CMakePresets.json")
+    else()
+      set(presets_file "${ws}/CMakePresets.json")
+    endif()
+    if(NOT EXISTS "${root}/${presets_file}")
+      continue()  # LAY-8
+    endif()
+    file(READ "${root}/${presets_file}" presets)
+    set(included FALSE)
+    string(JSON include_count ERROR_VARIABLE error LENGTH "${presets}" include)
+    if(NOT error AND include_count GREATER 0)
+      math(EXPR last "${include_count} - 1")
+      foreach(i RANGE ${last})
+        string(JSON entry GET "${presets}" include ${i})
+        if(entry STREQUAL policy OR entry STREQUAL "./${policy}")
+          set(included TRUE)
+        endif()
+      endforeach()
+    endif()
+    if(NOT included)
+      finding(PRE-3 "${presets_file}" "does not include ${policy}, every workspace's presets build on the policy")
+    endif()
+  endforeach()
 endif()
 
 # --- LAY-12: one level of nesting -----------------------------------------------------
@@ -212,10 +286,70 @@ foreach(path IN LISTS packages)
   endforeach()
 endforeach()
 
+# --- LAY-1, LAY-6, LAY-7, DEP-13: links to directories -------------------------------
+# A symbolic link to a directory is listed by git as one entry, without the
+# files behind it: at workspace level it would pass for a package's
+# directory, in workspaces/ for a nested workspace, in a package it may
+# reach anywhere.
+foreach(link IN LISTS dir_links)
+  get_filename_component(parent "${link}" DIRECTORY)
+  get_filename_component(name "${link}" NAME)
+  if(parent STREQUAL "workspaces")
+    finding(LAY-7 "${link}" "a symbolic link, a nested workspace is a directory of this repository")
+    continue()
+  endif()
+  if(parent STREQUAL "" OR "${parent}" IN_LIST nested)
+    layout_is_special("${name}" special)
+    if(NOT special)
+      finding(LAY-1 "${link}" "a symbolic link to a directory, neither a special directory nor a package")
+    endif()
+    continue()
+  endif()
+  foreach(path IN LISTS packages)
+    string(FIND "${link}" "${path}/" position)
+    if(position EQUAL 0)
+      file(REAL_PATH "${root}/${path}" package_dir)
+      file(REAL_PATH "${root}/${link}" target)
+      string(FIND "${target}/" "${package_dir}/" inside)
+      if(NOT inside EQUAL 0)
+        finding(LAY-6 "${link}" "a symbolic link to ${target}, outside the package ${path}")
+      endif()
+    endif()
+  endforeach()
+endforeach()
+# A submodule only where DEP-13 puts dependencies.
+foreach(link IN LISTS gitlinks)
+  set(allowed FALSE)
+  foreach(ws IN ITEMS . ${nested})
+    if(ws STREQUAL ".")
+      set(prefix "")
+    else()
+      set(prefix "${ws}/")
+    endif()
+    foreach(dir IN ITEMS third_party external)
+      string(LENGTH "${prefix}${dir}/" length)
+      string(FIND "${link}" "${prefix}${dir}/" position)
+      if(position EQUAL 0)
+        string(SUBSTRING "${link}" ${length} -1 rest)
+        if(NOT rest MATCHES "/" AND NOT rest STREQUAL "")
+          set(allowed TRUE)
+        endif()
+      endif()
+    endforeach()
+  endforeach()
+  if(NOT allowed)
+    finding(DEP-13 "${link}" "a submodule (gitlink) belongs in third_party/<name> or external/<name> of a workspace")
+  endif()
+endforeach()
+
 # --- DEP-2, DEP-3: the root manifest covers every nested one --------------------------
-# The requests of a manifest as "port" and "port:feature", from
+# The requests of a manifest as "port", "port:feature" and, unless
+# "default-features" is false, "port:default" (the port's default features,
+# which a request with "default-features": false does not install), from
 # "dependencies" and, unless TOP_LEVEL_ONLY is given, from the dependencies
-# of every feature.
+# of every feature. A request with a "platform" expression gets it
+# appended, "port@<expression>": it installs the port on those platforms
+# only.
 function(manifest_requests json out)
   set(requests "")
   string(JSON feature_count ERROR_VARIABLE error LENGTH "${json}" features)
@@ -238,11 +372,21 @@ function(manifest_requests json out)
       string(JSON type TYPE "${json}" ${keys} ${i})
       if(type STREQUAL "STRING")
         string(JSON port GET "${json}" ${keys} ${i})
-        list(APPEND requests "${port}")
+        list(APPEND requests "${port}" "${port}:default")
         continue()
       endif()
       string(JSON port GET "${json}" ${keys} ${i} name)
-      list(APPEND requests "${port}")
+      string(JSON platform ERROR_VARIABLE platform_error GET "${json}" ${keys} ${i} platform)
+      if(platform_error OR platform STREQUAL "")
+        set(platform "")
+      else()
+        set(platform "@${platform}")
+      endif()
+      list(APPEND requests "${port}${platform}")
+      string(JSON default_features ERROR_VARIABLE default_error GET "${json}" ${keys} ${i} default-features)
+      if(default_error OR NOT default_features STREQUAL "OFF")
+        list(APPEND requests "${port}:default${platform}")
+      endif()
       string(JSON feature_count ERROR_VARIABLE feature_error LENGTH "${json}" ${keys} ${i} features)
       if(feature_error OR feature_count EQUAL 0)
         continue()
@@ -255,12 +399,25 @@ function(manifest_requests json out)
         else()
           string(JSON feature GET "${json}" ${keys} ${i} features ${j} name)
         endif()
-        list(APPEND requests "${port}:${feature}")
+        list(APPEND requests "${port}:${feature}${platform}")
       endforeach()
     endforeach()
   endforeach()
   list(REMOVE_DUPLICATES requests)
   set(${out} "${requests}" PARENT_SCOPE)
+endfunction()
+
+# Whether <request> of a nested manifest is among the <list> of the root's
+# requests: the same request, or for one with a platform expression the
+# request without it (the root installs it on every platform).
+function(request_covered request list out)
+  set(covered FALSE)
+  if(request IN_LIST list)
+    set(covered TRUE)
+  elseif(request MATCHES "^([^@]+)@" AND CMAKE_MATCH_1 IN_LIST list)
+    set(covered TRUE)
+  endif()
+  set(${out} ${covered} PARENT_SCOPE)
 endfunction()
 
 # The JSON of member <key> of <json>, or "" if it has none.
@@ -297,14 +454,24 @@ foreach(ws IN LISTS nested)
   manifest_requests("${manifest}" requests)
   manifest_requests("${manifest}" top_requests TOP_LEVEL_ONLY)
   foreach(request IN LISTS requests)
-    if(request IN_LIST top_requests AND request IN_LIST root_requests
-       AND NOT request IN_LIST root_top_requests)
-      finding(DEP-2 "${ws}/vcpkg.json" "requests \"${request}\" in its dependencies, which the root manifest requests only in a feature")
-    elseif(NOT request IN_LIST root_requests)
-      if(request MATCHES "^([^:]+):(.+)$")
-        finding(DEP-2 "${ws}/vcpkg.json" "requests feature \"${CMAKE_MATCH_2}\" of \"${CMAKE_MATCH_1}\", which the root manifest does not")
+    request_covered("${request}" "${root_requests}" in_root)
+    request_covered("${request}" "${root_top_requests}" in_root_top)
+    # For the message: the request without its platform, and the platform.
+    set(where "")
+    set(bare "${request}")
+    if(request MATCHES "^([^@]+)@(.*)$")
+      set(bare "${CMAKE_MATCH_1}")
+      set(where " (platform ${CMAKE_MATCH_2})")
+    endif()
+    if(request IN_LIST top_requests AND in_root AND NOT in_root_top)
+      finding(DEP-2 "${ws}/vcpkg.json" "requests \"${bare}\"${where} in its dependencies, which the root manifest requests only in a feature")
+    elseif(NOT in_root)
+      if(bare MATCHES "^([^:]+):default$")
+        finding(DEP-2 "${ws}/vcpkg.json" "requests the default features of \"${CMAKE_MATCH_1}\"${where}, which the root manifest turns off (\"default-features\": false)")
+      elseif(bare MATCHES "^([^:]+):(.+)$")
+        finding(DEP-2 "${ws}/vcpkg.json" "requests feature \"${CMAKE_MATCH_2}\" of \"${CMAKE_MATCH_1}\"${where}, which the root manifest does not, or only on other platforms")
       else()
-        finding(DEP-2 "${ws}/vcpkg.json" "requests port \"${request}\", which the root manifest does not")
+        finding(DEP-2 "${ws}/vcpkg.json" "requests port \"${bare}\"${where}, which the root manifest does not, or only on other platforms")
       endif()
     endif()
   endforeach()
@@ -363,14 +530,8 @@ endforeach()
 set(cmake_files "")
 set(source_files "")
 foreach(ws IN ITEMS . ${nested})
-  if(ws STREQUAL ".")
-    set(cmake_lists "CMakeLists.txt")
-  else()
-    set(cmake_lists "${ws}/CMakeLists.txt")
-  endif()
-  if(EXISTS "${root}/${cmake_lists}")
-    list(APPEND cmake_files "${cmake_lists}")
-  endif()
+  workspace_cmake_files("${ws}" ws_cmake_files)
+  list(APPEND cmake_files ${ws_cmake_files})
 endforeach()
 foreach(path IN LISTS packages)
   foreach(file IN LISTS files)
@@ -401,8 +562,10 @@ foreach(file IN LISTS cmake_files)
   if(text MATCHES "${word_start}(CMAKE_SOURCE_DIR|CMAKE_BINARY_DIR)([^A-Za-z0-9_]|$)")
     finding(LAY-6 "${file}" "uses ${CMAKE_MATCH_2}, which is the enclosing root's directory in a workspace build, use PROJECT_SOURCE_DIR, PROJECT_BINARY_DIR or the CMAKE_CURRENT_ variants")
   endif()
-  if(text MATCHES "\\.\\./")
-    finding(LAY-6 "${file}" "uses a ../ path, a workspace or package reaches nothing outside its directory")
+  # ".." as a path segment: "../x", "${CMAKE_CURRENT_SOURCE_DIR}/..",
+  # add_subdirectory(.. parent); not the "..." of a version range.
+  if(text MATCHES "(^|[^A-Za-z0-9_.])\\.\\.([/ \t\r\n\")]|$)")
+    finding(LAY-6 "${file}" "uses a .. path, a workspace or package reaches nothing outside its directory")
   endif()
   string(REGEX MATCHALL "${not_name}${include_command}[ \t\r\n]*\\([ \t\r\n]*\"?[^ \t\r\n\")]+" includes "\n${text}")
   foreach(include IN LISTS includes)
@@ -467,6 +630,110 @@ foreach(dir IN LISTS root_added)
   elseif(dir IN_LIST nested AND NOT seen_package STREQUAL "")
     finding(LAY-11 "CMakeLists.txt" "adds ${dir} after the package ${seen_package}, nested workspaces come first, they may be producers of the root's packages")
   endif()
+endforeach()
+
+# --- TEST-8: the fuzz preset knows every fuzz target ----------------------------------
+# The configure preset <name> of a workspace's presets (CMakePresets.json
+# and the files it includes), with the cache variables of the presets it
+# inherits: the value of <variable>, or "" if none sets it.
+function(preset_cache_variable presets_dir preset variable out)
+  set(value "")
+  set(documents "")
+  file(READ "${presets_dir}/CMakePresets.json" main)
+  list(APPEND documents "CMakePresets.json")
+  string(JSON include_count ERROR_VARIABLE error LENGTH "${main}" include)
+  if(NOT error AND include_count GREATER 0)
+    math(EXPR last "${include_count} - 1")
+    foreach(i RANGE ${last})
+      string(JSON included GET "${main}" include ${i})
+      if(EXISTS "${presets_dir}/${included}")
+        list(APPEND documents "${included}")
+      endif()
+    endforeach()
+  endif()
+  set(pending "${preset}")
+  set(visited "")
+  while(pending AND value STREQUAL "")
+    list(POP_FRONT pending current)
+    if(current IN_LIST visited)
+      continue()
+    endif()
+    list(APPEND visited "${current}")
+    foreach(document IN LISTS documents)
+      file(READ "${presets_dir}/${document}" json)
+      string(JSON count ERROR_VARIABLE error LENGTH "${json}" configurePresets)
+      if(error OR count EQUAL 0)
+        continue()
+      endif()
+      math(EXPR last "${count} - 1")
+      foreach(i RANGE ${last})
+        string(JSON name GET "${json}" configurePresets ${i} name)
+        if(NOT name STREQUAL current)
+          continue()
+        endif()
+        string(JSON found ERROR_VARIABLE missing GET "${json}" configurePresets ${i} cacheVariables ${variable})
+        if(NOT missing AND value STREQUAL "")
+          set(value "${found}")
+        endif()
+        string(JSON inherits_type ERROR_VARIABLE no_inherits TYPE "${json}" configurePresets ${i} inherits)
+        if(no_inherits)
+          continue()
+        elseif(inherits_type STREQUAL "STRING")
+          string(JSON parent GET "${json}" configurePresets ${i} inherits)
+          list(APPEND pending "${parent}")
+        else()
+          string(JSON parents LENGTH "${json}" configurePresets ${i} inherits)
+          if(parents GREATER 0)
+            math(EXPR last_parent "${parents} - 1")
+            foreach(j RANGE ${last_parent})
+              string(JSON parent GET "${json}" configurePresets ${i} inherits ${j})
+              list(APPEND pending "${parent}")
+            endforeach()
+          endif()
+        endif()
+      endforeach()
+    endforeach()
+  endwhile()
+  set(${out} "${value}" PARENT_SCOPE)
+endfunction()
+
+foreach(ws IN ITEMS . ${nested})
+  if(ws STREQUAL ".")
+    set(prefix "")
+    set(ws_dir "${root}")
+  else()
+    set(prefix "${ws}/")
+    set(ws_dir "${root}/${ws}")
+  endif()
+  if(NOT EXISTS "${ws_dir}/CMakePresets.json")
+    continue()  # LAY-8
+  endif()
+  foreach(path IN LISTS packages)
+    layout_id(id "${path}")
+    layout_get(package_ws LAYOUT_PKG_${id}_WORKSPACE)
+    # The root builds every package; a nested workspace its own.
+    if(NOT ws STREQUAL "." AND NOT package_ws STREQUAL ws)
+      continue()
+    endif()
+    set(fuzz_target "")
+    foreach(file IN LISTS files)
+      string(FIND "${file}" "${path}/" position)
+      if(position EQUAL 0 AND file MATCHES "\\.fuzz\\.cpp$")
+        set(fuzz_target "${file}")
+        break()
+      endif()
+    endforeach()
+    if(fuzz_target STREQUAL "")
+      continue()
+    endif()
+    layout_get(name LAYOUT_PKG_${id}_NAME)
+    string(TOUPPER "${name}_FUZZING" option)
+    preset_cache_variable("${ws_dir}" fuzz "${option}" value)
+    string(TOUPPER "${value}" value)
+    if(NOT value MATCHES "^(ON|TRUE|YES|1)$")
+      finding(TEST-8 "${prefix}CMakePresets.json" "the preset fuzz does not set ${option} to ON, so the fuzz target ${fuzz_target} is never fuzzed")
+    endif()
+  endforeach()
 endforeach()
 
 # --- Result ---------------------------------------------------------------------------

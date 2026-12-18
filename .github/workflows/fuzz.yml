@@ -48,11 +48,12 @@ jobs:
       # path as in <package>_add_fuzz_target(): <package>/<path>.fuzz.cpp ->
       # target <path with "." for "/">.fuzz, so there is no list to keep in
       # sync. The package, nested workspaces included, comes from the layout
-      # discovery (.github/scripts/layout.py).
+      # discovery (.github/scripts/layout.py). The layout checker's
+      # fixtures are no packages, and their fuzz targets are never built.
       - name: List the fuzz targets
         id: list
         run: |
-          targets=$(git ls-files '*.fuzz.cpp' | python3 -c '
+          targets=$(git ls-files '*.fuzz.cpp' ':(exclude).github/layout-fixtures/**' | python3 -c '
           import json, sys
           sys.path.insert(0, ".github/scripts")
           from layout import discover, package_of

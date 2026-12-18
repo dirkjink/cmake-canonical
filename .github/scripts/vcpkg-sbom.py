@@ -52,6 +52,14 @@ BUILD_TOOL_PREFIX = "vcpkg-"
 # Host-only dependencies of ports, used while building, not linked.
 BUILD_TOOL_PORTS = {"pkgconf"}
 PROJECT_RE = re.compile(r"^\s*project\(\s*([\w-]+)\s+VERSION\s+([0-9][0-9.]*)", re.MULTILINE)
+# What SPDX 2.3 allows in an SPDX identifier after "SPDXRef-".
+SPDX_ID_INVALID = re.compile(r"[^A-Za-z0-9.-]")
+
+
+def spdx_id(name: str) -> str:
+    """The SPDX identifier of the package \\a name: a package name may hold
+    "_" (lib<name> of the template), which SPDX does not allow in an ID."""
+    return "SPDXRef-package-" + SPDX_ID_INVALID.sub("-", name)
 
 
 def project_version(cmake_lists: Path) -> tuple[str, str]:
@@ -110,12 +118,20 @@ def main() -> None:
     # order.
     for package in discover()["packages"]:
         name, package_version = project_version(Path(package["path"]) / "CMakeLists.txt")
-        package_id = f"SPDXRef-package-{name}"
+        package_id = spdx_id(name)
+        if any(p["SPDXID"] == package_id for p in packages):
+            sys.exit(f"error: {package['path']}: the SPDX ID {package_id} is taken by another package")
         packages.append(own_package(name, package_version, package_id))
         relationships.append(
             {"spdxElementId": root_id, "relationshipType": "CONTAINS", "relatedSpdxElement": package_id}
         )
 
+    # The triplet directory exists only once a port is installed; its
+    # parent, the install root, always has vcpkg's own vcpkg/ directory. A
+    # path that is no install root at all is a mistake, not "no ports".
+    if not (triplet_dir.parent / "vcpkg").is_dir():
+        sys.exit(f"error: {triplet_dir.parent} is not a vcpkg install root (no vcpkg/ directory),"
+                 " give <installed>/<triplet>")
     ports = sorted(triplet_dir.glob("share/*/vcpkg.spdx.json")) if triplet_dir.is_dir() else []
     # Every port the manifest requests must be in the installed tree: a
     # wrong triplet directory or a failed install would otherwise give an

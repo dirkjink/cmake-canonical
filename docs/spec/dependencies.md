@@ -26,7 +26,9 @@ MUST use the manifest of its enclosing workspace (`VCPKG_MANIFEST_DIR`).
 
 The root `vcpkg.json` MUST request every port, every feature (the
 dependencies of features included) and every override that the manifest
-of a nested workspace requests. A nested workspace MUST NOT have a
+of a nested workspace requests, the default features of a port included
+unless the nested manifest turns them off (`"default-features": false`),
+and with no narrower `platform` expression than the nested request. A nested workspace MUST NOT have a
 manifest when the root has none.
 
 - *Enforced by:* [layout checker](enforcement.md#layout)
@@ -143,6 +145,7 @@ workspace uses at a released version. It MUST be added with
 `.gitmodules`, and every entry a gitlink.
 
 - *Enforced by:* [gitlinks](enforcement.md#gitlinks);
+  [layout checker](enforcement.md#layout) (where a gitlink is);
   [review](enforcement.md#review)
 - *Rationale:* [One directory per dependency](../guide/submodules.md#directories)
 

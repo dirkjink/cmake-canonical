@@ -36,8 +36,17 @@ runs:
     - name: Read vcpkg baseline
       id: baseline
       shell: bash
+      # The baseline is read into a variable first: a failing command
+      # substitution inside echo's argument would not stop the step, and an
+      # empty ref makes the checkout below take vcpkg's default branch,
+      # unpinned (rule DEP-6).
       run: |
-        echo "sha=$(jq -er '."default-registry".baseline' vcpkg-configuration.json)" >> "$GITHUB_OUTPUT"
+        sha=$(jq -er '."default-registry".baseline' vcpkg-configuration.json)
+        if ! [[ $sha =~ ^[0-9a-f]{40}$ ]]; then
+          echo "::error::vcpkg-configuration.json: default-registry.baseline '$sha' is not a commit SHA (rule DEP-6)"
+          exit 1
+        fi
+        echo "sha=$sha" >> "$GITHUB_OUTPUT"
         mkdir -p .vcpkg-cache
         echo "VCPKG_ROOT=$GITHUB_WORKSPACE/vcpkg" >> "$GITHUB_ENV"
         echo "VCPKG_BINARY_SOURCES=clear;files,$GITHUB_WORKSPACE/.vcpkg-cache,readwrite" >> "$GITHUB_ENV"

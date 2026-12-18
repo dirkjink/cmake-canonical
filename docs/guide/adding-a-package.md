@@ -58,7 +58,7 @@ it has been built on its own and tested against its installation.
    ([CMK-13](../spec/cmake.md#cmk-13)); in a nested workspace only
    packages of the same nested workspace ([LAY-13](../spec/layout.md#lay-13)).
 9. **Paths** inside the package only: no `CMAKE_SOURCE_DIR`,
-   `CMAKE_BINARY_DIR` or `../`, no `#include "../…"`
+   `CMAKE_BINARY_DIR` or `..` path, no `#include "../…"`
    ([LAY-6](../spec/layout.md#lay-6)); no CMake code of the workspace or
    another package ([LAY-5](../spec/layout.md#lay-5)).
 10. **Dependencies:** no manifest and no presets in the package

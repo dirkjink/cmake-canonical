@@ -57,6 +57,54 @@ class SelectionTests(unittest.TestCase):
         sources, _ = tidy.affected_sources(set(changed), tidy.includes_by_file(self.root))
         self.assertEqual(sources, {"main.cpp"})
 
+    def test_non_ascii_path_is_listed_unquoted(self):
+        Path("größe.cpp").write_text("int f();\n")
+        Path("main.cpp").write_text('#include "größe.hpp"\n')
+        Path("größe.hpp").write_text("// declarations\n")
+        base = self.commit()
+        Path("größe.cpp").write_text("int f() { return 0; }\n")
+        Path("größe.hpp").write_text("// changed declarations\n")
+        changed = tidy.changed_files(base, self.commit())
+        self.assertEqual(set(changed), {"größe.cpp", "größe.hpp"})
+        sources, _ = tidy.affected_sources({"größe.hpp"}, tidy.includes_by_file(self.root))
+        self.assertEqual(sources, {"main.cpp"})
+
+    def test_layout_discovery_requires_full_analysis(self):
+        self.assertEqual(tidy.global_change([".github/scripts/layout.py"]),
+                         ".github/scripts/layout.py")
+
+    def only_comments(self, before: str, after: str) -> bool:
+        Path("CMakeLists.txt").write_text(before)
+        base = self.commit()
+        Path("CMakeLists.txt").write_text(after)
+        return tidy.only_comments_changed(base, self.commit(), "CMakeLists.txt")
+
+    def test_comment_and_whitespace_change_is_ignored(self):
+        self.assertTrue(self.only_comments(
+            "# old\nset(x 1)\n#[[ block\n]]\n",
+            "# new\n\nset(x  1) # trailing\n#[[ changed\nblock ]]\n"))
+
+    def test_hash_in_quoted_argument_is_code(self):
+        self.assertFalse(self.only_comments(
+            'check_cxx_source_compiles("\n#include <atomic>\nint main() {}" ok)\n',
+            'check_cxx_source_compiles("\n#include <thread>\nint main() {}" ok)\n'))
+
+    def test_hash_in_bracket_argument_is_code(self):
+        self.assertFalse(self.only_comments(
+            "file(WRITE x.h [=[\n#define LIMIT 1\n]=])\n",
+            "file(WRITE x.h [=[\n#define LIMIT 2\n]=])\n"))
+
+    def test_removed_bracket_comment_end_is_code(self):
+        self.assertFalse(self.only_comments(
+            "#[[ note\n]]\nset(x 1)\n#[[ other ]]\n",
+            "#[[ note\nset(x 1)\n#[[ other ]]\n"))
+
+    def test_added_file_is_code(self):
+        Path("other.txt").write_text("x\n")
+        base = self.commit()
+        Path("CMakeLists.txt").write_text("# only a comment\n")
+        self.assertFalse(tidy.only_comments_changed(base, self.commit(), "CMakeLists.txt"))
+
 
 if __name__ == "__main__":
     unittest.main()

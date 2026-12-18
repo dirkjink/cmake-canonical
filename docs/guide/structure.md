@@ -15,10 +15,11 @@ workspace `workspaces/greet/` with the library `libgreet` and the program
 `greet` ([nested workspaces](nested-workspaces.md)). All code excerpts
 come from it.
 
-**Test basis:** CMake 4.4.5 with the generators Ninja, Ninja Multi-Config
-and Unix Makefiles; GCC 13.3, GCC 14.2 and Clang 18.1 on Linux. macOS and
-Windows are not tested ([known limits](known-limits.md)). The versions the
-template supports and tests today are listed in [toolset](../spec/toolset.md).
+**Test basis:** the structure was worked out with CMake 4.4.5 and the
+generators Ninja, Ninja Multi-Config and Unix Makefiles, on Linux, the
+only supported platform ([TOOL-2](../spec/toolset.md#tool-2)). The versions
+the template supports and tests today are listed in
+[toolset](../spec/toolset.md).
 
 **Why CMake 3.28 as the minimum** ([CMK-1](../spec/cmake.md#cmk-1)): the
 structure uses file sets (3.23), `PROJECT_IS_TOP_LEVEL` (3.21),
@@ -525,8 +526,11 @@ endif()
 
 `cxx_std_20` as a `PUBLIC` requirement travels to every consumer, also
 after installation; `CMAKE_CXX_STANDARD` would only apply in the package's
-own build. `LIBHELLO_STATIC_DEFINE` keeps consumers of a static library on
-Windows from seeing `dllimport`; this is not tested.
+own build. `LIBHELLO_STATIC_DEFINE` empties the export macro in a static
+build; on Linux it only drops the visibility attribute, and it is what
+would keep consumers of a static library from `dllimport` on Windows, a
+platform the template does not support
+([TOOL-2](../spec/toolset.md#tool-2)).
 
 **8. The API reference as an option of the package**
 ([CMK-16](../spec/cmake.md#cmk-16)):
@@ -567,13 +571,10 @@ target_link_libraries(hello_objects PUBLIC hello::hello)
 add_executable(hello hello/hello.cpp)
 target_link_libraries(hello PRIVATE hello_objects)
 
-if(APPLE)
-  set(hello_rpath_origin @loader_path)
-else()
-  set(hello_rpath_origin $ORIGIN)
-endif()
-file(RELATIVE_PATH hello_bin_to_lib ${CMAKE_INSTALL_FULL_BINDIR} ${CMAKE_INSTALL_FULL_LIBDIR})
-set_target_properties(hello PROPERTIES INSTALL_RPATH ${hello_rpath_origin}/${hello_bin_to_lib})
+file(RELATIVE_PATH hello_bin_to_lib
+  ${CMAKE_INSTALL_FULL_BINDIR} ${CMAKE_INSTALL_FULL_LIBDIR})
+set_target_properties(hello PROPERTIES
+  INSTALL_RPATH $ORIGIN/${hello_bin_to_lib})
 install(TARGETS hello)
 ```
 
@@ -597,8 +598,8 @@ installation. The installed program therefore did not find
 `libhello.so.0.1`; this only showed up in the test against the installation.
 With `$ORIGIN/../lib` it runs, even after moving the whole installation
 (tested). `file(RELATIVE_PATH)` takes differing `CMAKE_INSTALL_LIBDIR`
-values such as `lib64` into account. `@loader_path` for macOS is not
-tested.
+values such as `lib64` into account. `$ORIGIN` is the Linux form, the
+only supported platform ([TOOL-2](../spec/toolset.md#tool-2)).
 
 ## Installation and package export {#installation}
 

@@ -31,7 +31,8 @@ and build output. Keywords and the rule format:
 ### LAY-1: Every directory at workspace level has a kind {#lay-1}
 
 Every directory directly below a workspace MUST be a package or a special
-directory.
+directory. A symbolic link to a directory is neither and MUST NOT stand
+there.
 
 - *Enforced by:* [layout checker](enforcement.md#layout)
 - *Rationale:* [Kinds of directory](../guide/structure.md#kinds-of-directory)
@@ -77,8 +78,10 @@ cross-cutting concerns go into presets.
 ### LAY-6: Paths stay inside the directory {#lay-6}
 
 The CMake files of a workspace or package MUST NOT use `CMAKE_SOURCE_DIR`
-or `CMAKE_BINARY_DIR`, a `../` path, or `include()` a file outside their
-directory. Sources MUST NOT `#include "../…"`.
+or `CMAKE_BINARY_DIR`, a `..` path, or `include()` a file outside their
+directory; the CMake files of a workspace are its `CMakeLists.txt` and the
+`*.cmake` files beside it. Sources MUST NOT `#include "../…"`. A symbolic
+link in a package MUST NOT point to a directory outside the package.
 
 - *Enforced by:* [layout checker](enforcement.md#layout) (heuristic);
   [nested workspace standalone](enforcement.md#workspace-standalone)
@@ -89,7 +92,8 @@ directory. Sources MUST NOT `#include "../…"`.
 ### LAY-7: `workspaces/` holds nested workspaces only {#lay-7}
 
 A nested workspace MUST be a directory directly below `workspaces/` in
-the root, and `workspaces/` MUST hold nothing else. A nested workspace
+the root, and `workspaces/` MUST hold nothing else, no symbolic link and
+no submodule either. A nested workspace
 SHOULD carry the name the repository would get after extraction.
 
 - *Enforced by:* [layout checker](enforcement.md#layout)

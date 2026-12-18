@@ -105,10 +105,13 @@ calls `std::abort()` when one breaks. Its corpus MUST live in
 with static libraries (the replay links like a unit test,
 [TEST-1](#test-1)) MUST replay the empty input and the corpus, linked
 with `<pkg>/fuzz/regression_main.cpp`; a missing, empty or unreadable
-corpus MUST fail it.
+corpus MUST fail it. The preset `fuzz` of every workspace whose build
+holds the package MUST set the package's option `<PKG>_FUZZING` to `ON`
+([PRE-3](presets.md#pre-3)), or the target is never fuzzed.
 
 - *Enforced by:* [unit and functional tests](enforcement.md#tests)
   (regression); [fuzzing](enforcement.md#fuzzing);
+  [layout checker](enforcement.md#layout) (the option in the preset);
   [review](enforcement.md#review) (which code needs a target)
 - *Rationale:* [Fuzzing](../guide/testing.md#fuzzing)
 
