@@ -858,7 +858,7 @@ The policy file holds `base`, `vcpkg`, `flags`, the presets `dev`, `shared`, `ci
 
 ## Nested workspaces
 
-A nested workspace is a group of packages in `workspaces/<name>/` that builds inside the repository and on its own, and that can later move into a repository of its own with its history: a DSL library and its compiler program, for example. Without the container, such a group at the root could not be told from a program package. Its dependencies would be declared only in the root. Whether it stands on its own would be a convention, because CMake has no sandbox. The rules below make it a directory kind of its own, give it its own markers, and a checker verifies them. The decisions and the options that were rejected are in the [design document](design/nested-workspaces.md).
+A nested workspace is a group of packages in `workspaces/<name>/` that builds inside the repository and on its own, and that can later move into a repository of its own with its history: a DSL library and its compiler program, for example. Without the container, such a group at the root could not be told from a program package. Its dependencies would be declared only in the root. Whether it stands on its own would be a convention, because CMake has no sandbox. The rules below make it a directory kind of its own, give it its own markers, and a checker verifies them. The decisions and the options that were rejected are in the [decision record 0001](decisions/0001-nested-workspaces.md).
 
 ```
 repository/

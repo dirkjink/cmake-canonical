@@ -1,4 +1,4 @@
-# Nested workspaces: design
+# 0001: Nested workspaces
 
 **Status:** implemented (decided and implemented on 2026-12-18). The rules
 in force are in the CMake structure guide:
