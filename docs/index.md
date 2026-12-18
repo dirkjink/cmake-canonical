@@ -20,9 +20,8 @@ when it is done.
 
 | Document (being split) | Contents |
 | --- | --- |
-| [Conventions](project/CONVENTION.md) | C and C++ coding conventions, with reasons |
 | [Toolset](TOOLSET.md) | supported and tested versions of CMake, compilers and code quality tools |
-| [SBOM and vulnerability scan](VCPKG.md) | the SBOM from vcpkg's data and the OSV scan of the shipped ports |
+| [SBOM](VCPKG.md) | the SBOM from vcpkg's data |
 | [Releases](RELEASE.md) | how to make a release; reproducible source archive, SBOM and SLSA provenance |
 
 | Other pages | Contents |

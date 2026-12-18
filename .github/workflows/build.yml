@@ -154,7 +154,7 @@ jobs:
   # file of a program package or of a library's tests adds that directory's
   # files; one of a workspace or a library, .clang-tidy, the presets or vcpkg
   # build the whole preset; changed comments in CMake files count for
-  # nothing; CONVENTION.md, section 10). A push to main, the weekly and a
+  # nothing; rule QA-4). A push to main, the weekly and a
   # manual run build the whole preset, so what the selection misses
   # surfaces there.
   presets:
@@ -339,7 +339,7 @@ jobs:
 
   # The workspace is built twice from copies of the source at different
   # paths; both builds must give the same bytes. This guards the preset
-  # "ci"'s -ffile-prefix-map and -Wdate-time (CONVENTION.md, section 2): a
+  # "ci"'s -ffile-prefix-map and -Wdate-time (rule QA-2): a
   # build that embeds its path or time fails here. With debug information
   # (RelWithDebInfo), which records the source and build paths, and with the
   # preset's build directory below the sources, which the map covers. The

@@ -19,7 +19,8 @@ documents being split, which still hold rule and explanation together.
 | Add a source, a subdirectory or a package | [Adding code](adding-a-package.md) |
 | Add a nested workspace, or move one out | [Nested workspaces](nested-workspaces.md) |
 | Write tests | [Testing](testing.md) |
-| Write code | [Conventions](../project/CONVENTION.md) |
+| Write code | [The code conventions explained](code.md) |
+| Pass clang-tidy, the sanitizers and the other checks | [Quality checks explained](quality.md) |
 | Choose a source for a dependency | [External dependencies](dependencies.md) |
 | Add or update a dependency through vcpkg | [vcpkg](vcpkg.md) |
 | Add, update or remove a git submodule | [Git submodules](submodules.md) |

@@ -152,8 +152,8 @@ out; a `PRIVATE` file set is not installed even when `install()` names it
 (tested).
 
 **File extensions, file names, `#pragma once` and includes with the
-package prefix** are rules for the code: [CONVENTION.md](../project/CONVENTION.md),
-section 3. Two reasons concern the structure. `""` includes fall back to
+package prefix** are rules for the code: [CODE-3 to CODE-9](../spec/code.md#files),
+explained in the [code guide](code.md#files). Two reasons concern the structure. `""` includes fall back to
 the system paths and can find a foreign header of the same name there,
 while the prefix keeps names apart after installation (`utility.hpp`) and
 lets the build tree and the installation use the same include lines.
@@ -200,9 +200,9 @@ in parallel, every include reveals where the file lives.
 
 **Namespaces and directories.** The namespace determines the directory,
 not the other way round: every namespace has exactly one place in the
-tree, but not every directory opens a namespace. The rules are in
-[CONVENTION.md](../project/CONVENTION.md), section 5, "Namespaces and
-directories". Their reasons:
+tree, but not every directory opens a namespace. The rules are
+[CODE-14 to CODE-19](../spec/code.md#code-14), explained in the
+[code guide](code.md#namespaces). Their reasons for the structure:
 
 - P1204R0 only requires that a library's namespaces, public and internal
   alike, start with the library name without `lib`. The paper says nothing
@@ -542,7 +542,7 @@ Doxygen is needed only for the docs site; the preset `docs` switches the
 option on. The file belongs to the package (principle 1). It reads the
 public headers, the generated ones included, and `docs/libhello.dox`, and
 fails on every undocumented element of the public API
-([CONVENTION.md](../project/CONVENTION.md), section 8).
+([CODE-36](../spec/code.md#code-36)).
 
 ## Program package {#program-package}
 
@@ -731,7 +731,7 @@ blocks provide what is shared: `base` (generator, directories,
 with `-Werror` and no absolute paths in the objects, `multi` with both
 configurations in one tree, `tidy` with clang-tidy on every compiled file
 (in a pull request only on the affected files,
-[CONVENTION.md](../project/CONVENTION.md), section 10), `asan` with the
+[QA-4](../spec/quality.md#qa-4)), `asan` with the
 sanitizers, `docs` for the docs site and `fuzz` for the fuzz targets.
 
 ```json
@@ -761,7 +761,7 @@ sanitizers, `docs` for the docs site and `fuzz` for the fuzz targets.
 `ci`, `asan`, `docs` and `fuzz` repeat the warning flags of `flags`,
 because a preset cannot append to `CMAKE_CXX_FLAGS`, only replace it.
 `ci` adds the prefix map for reproducible builds
-([CONVENTION.md](../project/CONVENTION.md), section 2). `asan` adds
+([QA-2](../spec/quality.md#qa-2)). `asan` adds
 `-fno-sanitize-recover=undefined`, so that undefined behavior fails the
 test instead of only printing. `fuzz` instruments all code for libFuzzer
 (`fuzzer-no-link`); only the fuzz targets link libFuzzer's `main`

@@ -92,7 +92,7 @@ Inside the package, copy the pattern of `lib<name>`:
 `<pkg>_add_unit_test()` and `<pkg>_add_fuzz_target()` in its
 `CMakeLists.txt`, `cmake/<pkg>-api-docs.cmake` and `docs/<pkg>.dox` for the
 API reference, `fuzz/regression_main.cpp` and `fuzz/corpus/` for fuzzing
-(CONVENTION.md, sections 8 and 9). A program package follows `<name>`.
+([CODE-36](spec/code.md#code-36), [TEST-8](spec/testing.md#test-8)). A program package follows `<name>`.
 
 ## Keeping up with the template
 

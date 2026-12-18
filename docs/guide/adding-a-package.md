@@ -20,8 +20,7 @@ List its files in the package's `CMakeLists.txt`. Give it a
 `CMakeLists.txt` of its own only if it is added conditionally, and let
 that file add only sources, header `FILES`, unit tests and fuzz targets
 ([CMK-11](../spec/cmake.md#cmk-11)). Whether it opens a nested namespace:
-[CONVENTION.md](../project/CONVENTION.md), section 5, "Namespaces and
-directories". If it needs dependencies, settings or consumers of its own,
+[CODE-15 and CODE-16](../spec/code.md#code-15). If it needs dependencies, settings or consumers of its own,
 make it a package instead.
 
 ## A package {#package}
@@ -54,7 +53,7 @@ it has been built on its own and tested against its installation.
    warning flags, no `-Werror` and no other build policy
    ([PRE-1](../spec/presets.md#pre-1)).
 7. **Includes** everywhere `<package/…>`, also internally
-   ([CONVENTION.md](../project/CONVENTION.md), section 3).
+   ([CODE-9](../spec/code.md#code-9)).
 8. **Other packages** only by export name
    ([CMK-13](../spec/cmake.md#cmk-13)); in a nested workspace only
    packages of the same nested workspace ([LAY-13](../spec/layout.md#lay-13)).
