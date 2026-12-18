@@ -105,7 +105,8 @@ def parse_args() -> argparse.Namespace:
 
 
 def replacements(args: argparse.Namespace) -> list[tuple[str, str]]:
-    """Ordered (old, new) pairs: the longer, more specific ones first."""
+    """Ordered (old, new) pairs: the longer, more specific ones first, for
+    replace_all()."""
     holder = args.holder or args.owner
     name = args.name
     pairs = [
@@ -120,6 +121,17 @@ def replacements(args: argparse.Namespace) -> list[tuple[str, str]]:
         ("hello", name),
     ]
     return pairs
+
+
+def replace_all(text: str, pairs: list[tuple[str, str]]) -> str:
+    """\\a text with every old string of \\a pairs replaced, in one pass: a
+    replacement is never replaced again, so an owner "hello-org" stays
+    "hello-org" and does not become "<name>-org". Where several old strings
+    match at the same place, the first pair wins; the leftmost match
+    always does, so "Copyright (c) 2026 dirkjink" goes before "dirkjink"."""
+    table = dict(pairs)
+    pattern = re.compile("|".join(re.escape(old) for old, _ in pairs))
+    return pattern.sub(lambda match: table[match.group(0)], text)
 
 
 def repository_files() -> list[Path]:
@@ -191,8 +203,7 @@ def main() -> None:
             document = json.loads(new)
             drop_nested_presets(document)
             new = json.dumps(document, indent=2) + "\n"
-        for old, replacement in pairs:
-            new = new.replace(old, replacement)
+        new = replace_all(new, pairs)
         if path.suffix == ".json":
             document = json.loads(new)
             if path == Path("vcpkg.json") and args.description is not None:

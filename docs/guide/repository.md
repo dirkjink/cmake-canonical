@@ -74,7 +74,7 @@ reason:
 | Finding | Why it stays |
 | --- | --- |
 | Code-Review | One maintainer: no second person approves a pull request ([settings](#settings)). |
-| Branch-Protection (partial) | Required approvals, code owner reviews and stale review dismissal need a second reviewer, for the same reason. |
+| Branch-Protection (partial) | Required approvals, code owner reviews, stale review dismissal and last push approval need a second reviewer, for the same reason. Branches need not be up to date before the merge: every push to `main` runs every check again (`configure-repository.sh`). |
 | Pinned-Dependencies (partial) | The SLSA generator is referenced by its tag ([REPO-1](../spec/repository.md#repo-1)). |
 | SAST (partial) | CodeQL skips pull requests that change only documentation ([QA-11](../spec/quality.md#qa-11)); there is no code to analyze. |
 | CII-Best-Practices | The repository applies for no OpenSSF best practices badge. |

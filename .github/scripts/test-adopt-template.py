@@ -36,6 +36,7 @@ class AdoptionTests(unittest.TestCase):
                 and ".git" not in p.relative_to(self.root).parts}
 
     def adopt(self, *args):
+        # Later options win: a test may override --owner, --repo or --name.
         return subprocess.run(
             [sys.executable, str(SCRIPT), "--owner", "Example-Org", "--repo", "sample-project",
              "--name", "widget", *args], cwd=self.root, capture_output=True, text=True,
@@ -58,6 +59,18 @@ class AdoptionTests(unittest.TestCase):
                          "--no-tests=error"]):
             result = subprocess.run(command, cwd=self.root, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_names_with_hello_are_kept(self):
+        result = self.adopt("--owner", "hello-org", "--repo", "hello-world",
+                            "--holder", "Hello and hello labs")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        manifest = json.loads((self.root / "vcpkg.json").read_text())
+        self.assertEqual(manifest["name"], "hello-world")
+        self.assertIn("site_url: https://hello-org.github.io/hello-world/",
+                      (self.root / "mkdocs.yml").read_text())
+        self.assertIn("Copyright (c) ", (self.root / "LICENSE").read_text())
+        self.assertIn(" Hello and hello labs", (self.root / "LICENSE").read_text())
+        self.assertTrue((self.root / "libwidget/CMakeLists.txt").is_file())
 
     def test_reserved_names_leave_tree_unchanged(self):
         before = self.snapshot()

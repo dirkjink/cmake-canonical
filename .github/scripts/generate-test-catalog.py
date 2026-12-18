@@ -68,6 +68,9 @@ SITE_URL = "https://dirkjink.github.io/cmake-canonical"
 # Code that is not developed here, foreign or our own (rule DEP-22):
 # its tests, if any, are not part of the evidence.
 EXCLUDED_DIRS = ("third_party/", "external/")
+# The layout checker's fixtures: trees no build compiles, whose sources
+# are no tests (docs/guide/nested-workspaces.md, "Checks").
+FIXTURES = ".github/layout-fixtures/"
 
 # GoogleTest's test definitions; the body starts after the first "{".
 TEST_RE = re.compile(r"^\s*(?:TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\(\s*(\w+)\s*,\s*(\w+)\s*\)")
@@ -96,10 +99,13 @@ LABEL_LINE_RE = re.compile(r"^[A-Z][A-Za-z' ]{2,40}:(\s|$)")
 
 def tracked_files(*patterns: str) -> list[Path]:
     """The repository's files as they are on disk: new ones not yet committed
-    included, deleted or renamed ones (still in the index) left out."""
-    out = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard",
-                          "--", *patterns], check=True, capture_output=True, text=True).stdout.split()
-    return sorted({Path(p) for p in out if not p.startswith(EXCLUDED_DIRS) and Path(p).is_file()})
+    included, deleted or renamed ones (still in the index) left out.
+    NUL-separated: a path with a space or a non-ASCII character (which git
+    otherwise quotes) is one path, not skipped."""
+    out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard",
+                          "--", *patterns], check=True, capture_output=True, text=True).stdout
+    return sorted({Path(p) for p in out.split("\0")
+                   if p and not p.startswith((*EXCLUDED_DIRS, FIXTURES)) and Path(p).is_file()})
 
 
 def parse_block(comment: list[str], raw: list[str], reached_stage: bool,

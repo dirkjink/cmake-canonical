@@ -14,13 +14,25 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-mapfile -t gitlinks < <(git ls-files --stage | awk '$1 == "160000" { sub(/^[^\t]*\t/, ""); print }')
+# NUL-separated throughout: a path or a submodule name may hold spaces or
+# non-ASCII characters, which git otherwise quotes.
+gitlinks=()
+while IFS= read -r -d '' entry; do
+	# <mode> <object> <stage>\t<path>
+	if [[ ${entry%% *} == 160000 ]]; then
+		gitlinks+=("${entry#*$'\t'}")
+	fi
+done < <(git ls-files -z --stage)
 declare -A entries=()
 if [[ -f .gitmodules ]]; then
-	while read -r key path; do
+	# -z: each entry is "<key>\n<value>\0"; the key is
+	# submodule.<name>.path, and the name may contain spaces and dots.
+	while IFS= read -r -d '' entry; do
+		key=${entry%%$'\n'*}
+		path=${entry#*$'\n'}
 		name=${key#submodule.}
 		entries[$path]=${name%.path}
-	done < <(git config --file .gitmodules --get-regexp '^submodule\..*\.path$' || true)
+	done < <(git config -z --file .gitmodules --get-regexp '^submodule\..*\.path$' || true)
 fi
 
 status=0
@@ -30,8 +42,8 @@ for path in "${gitlinks[@]}"; do
 	if [[ -z ${entries[$path]+set} ]]; then
 		echo "error: $path is a gitlink without an entry in .gitmodules (an embedded repository?)" >&2
 		status=1
-	elif ! git config --file .gitmodules "submodule.${entries[$path]}.url" >/dev/null; then
-		echo "error: the entry for $path in .gitmodules has no url" >&2
+	elif [[ -z $(git config --file .gitmodules --get "submodule.${entries[$path]}.url" || true) ]]; then
+		echo "error: the entry for $path in .gitmodules has no url, or an empty one" >&2
 		status=1
 	fi
 done

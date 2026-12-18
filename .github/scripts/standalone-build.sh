@@ -59,12 +59,29 @@ prefix_of() {
   if [ "$1" = . ]; then echo "$prefix_root/$libraries/root"; else echo "$prefix_root/$libraries/${1#workspaces/}"; fi
 }
 
-nested_prefixes=""
-while IFS= read -r ws; do
-  nested_prefixes="$nested_prefixes;$(prefix_of "$ws")"
-done < <(jq -r '.nested[].path' <<<"$layout")
+# The lists are read into arrays first, not by a loop on a pipe or a
+# process substitution: there the loop's stdin is the list, and every
+# cmake, ctest and test program in the loop inherits it, so a test that
+# reads stdin would swallow the remaining packages and the script would
+# still exit with 0. A failing jq stops the script here (set -e), which it
+# would not inside a process substitution.
+nested_list=$(jq -r '.nested[].path' <<<"$layout")
+package_list=$(jq -r '.packages[] | [.path, .workspace, .kind, (.tests | tostring)] | @tsv' <<<"$layout")
+mapfile -t nested < <(printf '%s' "$nested_list" | sed '/^$/d')
+mapfile -t packages < <(printf '%s' "$package_list" | sed '/^$/d')
+if [ "${#packages[@]}" -eq 0 ]; then
+  echo "error: the layout discovery found no package" >&2
+  exit 1
+fi
 
-while IFS=$'\t' read -r path ws kind tests; do
+nested_prefixes=""
+for ws in "${nested[@]}"; do
+  nested_prefixes="$nested_prefixes;$(prefix_of "$ws")"
+done
+
+built=0
+for row in "${packages[@]}"; do
+  IFS=$'\t' read -r path ws kind tests <<<"$row"
   prefix=$(prefix_of "$ws")
   search=$prefix
   if [ "$ws" = . ]; then search="$prefix$nested_prefixes"; fi
@@ -73,24 +90,27 @@ while IFS=$'\t' read -r path ws kind tests; do
   vcpkg_args=(--toolchain "$toolchain" "-DVCPKG_MANIFEST_DIR=$manifest")
 
   group "$path: build, test and install ($kind, $libraries, manifest of workspace $ws)"
+  # stdin from /dev/null: no configure step, build or test reads input.
   cmake -S "$path" -B "$trees/$path" -G Ninja "${vcpkg_args[@]}" \
-    "-DCMAKE_PREFIX_PATH=$search" "-DBUILD_SHARED_LIBS=$shared"
-  cmake --build "$trees/$path"
-  ctest --test-dir "$trees/$path" --output-on-failure --no-tests=error
-  cmake --install "$trees/$path" --prefix "$prefix"
+    "-DCMAKE_PREFIX_PATH=$search" "-DBUILD_SHARED_LIBS=$shared" </dev/null
+  cmake --build "$trees/$path" </dev/null
+  ctest --test-dir "$trees/$path" --output-on-failure --no-tests=error </dev/null
+  cmake --install "$trees/$path" --prefix "$prefix" </dev/null
   endgroup
 
   if [ "$tests" = true ]; then
     group "$path/tests: against the installation"
     if [ "$kind" = library ]; then
       cmake -S "$path/tests" -B "$trees/$path-tests" -G Ninja "${vcpkg_args[@]}" \
-        "-DCMAKE_PREFIX_PATH=$search"
+        "-DCMAKE_PREFIX_PATH=$search" </dev/null
     else
       cmake -S "$path/tests" -B "$trees/$path-tests" -G Ninja \
-        "-DCMAKE_PROGRAM_PATH=$prefix/bin"
+        "-DCMAKE_PROGRAM_PATH=$prefix/bin" </dev/null
     fi
-    cmake --build "$trees/$path-tests"
-    ctest --test-dir "$trees/$path-tests" --output-on-failure --no-tests=error
+    cmake --build "$trees/$path-tests" </dev/null
+    ctest --test-dir "$trees/$path-tests" --output-on-failure --no-tests=error </dev/null
     endgroup
   fi
-done < <(jq -r '.packages[] | [.path, .workspace, .kind, (.tests | tostring)] | @tsv' <<<"$layout")
+  built=$((built + 1))
+done
+echo "built, tested and installed ${built} of ${#packages[@]} package(s) ($libraries)"

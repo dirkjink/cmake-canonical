@@ -130,7 +130,17 @@ the CI matrix, the standalone build, `tidy-changed.py`, the test-evidence
 page, the SBOM, the coverage filters, the API references and the list of
 fuzz targets use as well. It lists files with
 `git ls-files --cached --others --exclude-standard`, so ignored build
-output never counts, and it therefore needs a git checkout.
+output never counts, and it therefore needs a git checkout. Paths come
+unquoted (`core.quotePath=false`), so a non-ASCII name is checked like any
+other; a path that git still quotes (a control character, `"` or `\`) or
+one with a `;` stops the checker with an error. git lists a submodule
+(a gitlink) and a symbolic link to a directory as one entry without the
+files behind it; the checker judges these entries themselves: a gitlink
+outside `third_party/` and `external/` breaks
+[DEP-13](../spec/dependencies.md#dep-13), a directory link at workspace
+level [LAY-1](../spec/layout.md#lay-1), in `workspaces/`
+[LAY-7](../spec/layout.md#lay-7), in a package to a directory outside it
+[LAY-6](../spec/layout.md#lay-6).
 
 Which rules the checker enforces, and which other checks back them, is in
 [enforcement](../spec/enforcement.md#layout).
@@ -154,10 +164,12 @@ early, with a file name.
 
 **Tests of the checker.** `.github/scripts/check-layout-fixtures.cmake`
 runs it on the trees in `.github/layout-fixtures/`. `valid-nested`,
-`valid-flat` (a project without `workspaces/`) and `valid-no-vcpkg` must
-pass; every other fixture describes one violation as a change to a valid
-tree, is named after the rule it violates, and must fail with exactly that
-rule (`expect:` in its `fixture.txt`). `valid-nested` and the fixtures of
+`valid-flat` (a project without `workspaces/`), `valid-no-vcpkg` and
+`valid-submodules` must pass; every other fixture describes one violation
+as a change to a valid tree, is named after the rule it violates, and must
+fail with exactly that rule (`expect:` in its `fixture.txt`). What a file
+cannot express, `fixture.txt` adds after the tree's `git init`: a gitlink
+(`gitlink: <path>`) or a symbolic link (`symlink: <path> -> <target>`). `valid-nested` and the fixtures of
 DEP-2 and DEP-3 use real ports and features (`fmt`, `curl[ssl]`, `catch2`
 in a feature `tests`, an override of `fmt`), resolved by vcpkg at the
 pinned baseline (tested with `vcpkg install --dry-run`). The fixture tests
@@ -174,6 +186,10 @@ purpose, so they never count as part of the repository's layout:
   build, the SBOM, the coverage filters, the API references, the
   test-evidence page and the fuzz targets never see them, independent of
   the rule that `.github/` is special.
+- The test-evidence check (`generate-test-catalog.py`, `FIXTURES`) and the
+  list of fuzz targets in `fuzz.yml` (a pathspec) find test sources with
+  `git ls-files` themselves and skip the tree: a fixture may hold a
+  `*.fuzz.cpp`, which is no test.
 - `tidy-changed.py` ignores a changed file there (`FIXTURES`): no build
   compiles the fixtures, and their presets, manifests and build files
   change nothing of the real build. The full clang-tidy run does not reach

@@ -471,8 +471,14 @@ jobs:
           python3 .github/scripts/check-docs.py --self-test
           python3 .github/scripts/check-docs.py
 
-      - name: Test incremental analysis selection
-        run: python3 .github/scripts/test-tidy-changed.py
+      # The scripts' own regression tests: the incremental clang-tidy
+      # selection, the test-evidence check, the SBOM and the dependency
+      # scan (with a stub for the OSV API). The adoption script's tests
+      # build the adopted tree and run in the job "Template adoption".
+      - name: Test the scripts
+        run: |
+          python3 .github/scripts/test-tidy-changed.py
+          python3 .github/scripts/test-reports.py
 
   # SBOM of what ships, scanned against OSV (rule QA-9; docs/guide/vcpkg.md,
   # "Vulnerability scan"). Deliberately not part of the required check

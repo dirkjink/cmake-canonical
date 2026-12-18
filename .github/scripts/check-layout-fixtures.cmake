@@ -14,6 +14,11 @@
 #   ("remove:") and what is wrong; the other files of the fixture replace
 #   or add to the base. It passes only if the checker fails with exactly
 #   that rule and no other.
+# - a valid-* tree may also be built from a base (fixture.txt without
+#   "expect:"); it must pass.
+# - what files cannot express, fixture.txt adds after "git init":
+#   "gitlink: <path>" records a gitlink (a submodule) at <path> in the
+#   index, "symlink: <path> -> <target>" creates a symbolic link.
 #
 # Each tree is put together below build/layout-fixtures/ and made a git
 # repository of its own, because the checker lists files with git.
@@ -32,15 +37,25 @@ set(fixtures
   valid-flat
   valid-nested
   valid-no-vcpkg
+  valid-submodules
   lay-1-not-a-package
+  lay-1-non-ascii
+  lay-1-symlink
   lay-6-parent-include
   lay-6-parent-path
   lay-6-source-dir
   lay-6-environment
+  lay-6-parent-dir
+  lay-6-parent-subdirectory
+  lay-6-symlink-outside
+  lay-6-workspace-cmake
+  lay-7-symlink
   lay-8-missing-presets
   lay-9-target-in-workspace
   lay-9-uppercase
+  lay-9-workspace-cmake
   lay-10-package-not-added
+  lay-10-prefixed-command
   lay-11-root-order
   lay-12-depth
   lay-13-cross-workspace
@@ -48,20 +63,26 @@ set(fixtures
   pre-2-presets-in-package
   pre-3-policy-differs
   pre-3-policy-missing
+  pre-3-include-missing
   dep-1-package-manifest
   dep-2-feature-missing
   dep-2-override-missing
   dep-2-port-missing
   dep-2-root-feature-only
   dep-2-test-port-missing
-  dep-3-pin-differs)
+  dep-2-default-features
+  dep-2-platform
+  dep-3-pin-differs
+  dep-13-gitlink-outside
+  test-8-fuzz-option-missing)
 
 get_filename_component(source "${CMAKE_CURRENT_LIST_DIR}/../layout-fixtures" ABSOLUTE)
 set(work "${CMAKE_CURRENT_SOURCE_DIR}/build/layout-fixtures")
 set(checker "${CMAKE_CURRENT_LIST_DIR}/check-layout.cmake")
 find_program(GIT git REQUIRED)
 
-execute_process(COMMAND "${GIT}" ls-files --cached --others --exclude-standard
+# Unquoted: a fixture may hold a non-ASCII path on purpose.
+execute_process(COMMAND "${GIT}" -c core.quotePath=false ls-files --cached --others --exclude-standard
                 WORKING_DIRECTORY "${source}" OUTPUT_VARIABLE listed RESULT_VARIABLE result)
 if(NOT result EQUAL 0)
   message(FATAL_ERROR "cannot list ${source}")
@@ -89,6 +110,8 @@ foreach(fixture IN LISTS fixtures)
   set(tree "${work}/${fixture}")
   set(expect "")
   set(remove "")
+  set(gitlinks "")
+  set(symlinks "")
   set(meta "${source}/${fixture}/fixture.txt")
   if(NOT IS_DIRECTORY "${source}/${fixture}")
     message("fixtures: ${fixture} is listed but does not exist")
@@ -105,10 +128,14 @@ foreach(fixture IN LISTS fixtures)
         set(expect "${CMAKE_MATCH_1}")
       elseif(line MATCHES "^remove: (.+)$")
         list(APPEND remove "${CMAKE_MATCH_1}")
+      elseif(line MATCHES "^gitlink: (.+)$")
+        list(APPEND gitlinks "${CMAKE_MATCH_1}")
+      elseif(line MATCHES "^symlink: (.+) -> (.+)$")
+        list(APPEND symlinks "${CMAKE_MATCH_1}|${CMAKE_MATCH_2}")
       endif()
     endforeach()
-    if(base STREQUAL "" OR expect STREQUAL "")
-      message("fixtures: ${fixture}/fixture.txt needs \"base:\" and \"expect:\"")
+    if(base STREQUAL "" OR (expect STREQUAL "" AND NOT fixture MATCHES "^valid-"))
+      message("fixtures: ${fixture}/fixture.txt needs \"base:\", and \"expect:\" unless it is a valid-* tree")
       list(APPEND failures "${fixture}")
       continue()
     endif()
@@ -138,6 +165,24 @@ foreach(fixture IN LISTS fixtures)
   if(NOT result EQUAL 0)
     message(FATAL_ERROR "git init failed in ${tree}")
   endif()
+  foreach(link IN LISTS symlinks)
+    string(REPLACE "|" ";" link "${link}")
+    list(GET link 0 path)
+    list(GET link 1 target)
+    get_filename_component(dir "${tree}/${path}" DIRECTORY)
+    file(MAKE_DIRECTORY "${dir}")
+    file(CREATE_LINK "${target}" "${tree}/${path}" SYMBOLIC)
+  endforeach()
+  foreach(path IN LISTS gitlinks)
+    # Any commit ID will do: the checker reads the index, not the commit.
+    file(MAKE_DIRECTORY "${tree}/${path}")
+    execute_process(
+      COMMAND "${GIT}" update-index --add --cacheinfo "160000,0123456789abcdef0123456789abcdef01234567,${path}"
+      WORKING_DIRECTORY "${tree}" RESULT_VARIABLE result)
+    if(NOT result EQUAL 0)
+      message(FATAL_ERROR "cannot record the gitlink ${path} in ${tree}")
+    endif()
+  endforeach()
 
   execute_process(COMMAND "${CMAKE_COMMAND}" -D "LAYOUT_ROOT=${tree}" -P "${checker}"
                   OUTPUT_VARIABLE output ERROR_VARIABLE output RESULT_VARIABLE result)
