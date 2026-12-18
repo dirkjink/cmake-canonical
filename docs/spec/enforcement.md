@@ -10,9 +10,11 @@ A check that lists "none yet" is named by no rule: it guards a practice
 of the repository (security analysis, settings, the documentation itself)
 for which the specification has no rule yet.
 
-The required status check for `main` is the job "Build" of the Build
-workflow ([branch protection](#branch-protection)). It passes only if every
-job of that workflow passes, except the dependency scan. For a pull request
+The required status checks for `main` are the job "Build" of the Build
+workflow and the jobs "Build site" and "Build site (MkDocs)" of the Docs
+workflow, which runs on every pull request
+([branch protection](#branch-protection)). "Build" passes only if every
+job of its workflow passes, except the dependency scan. For a pull request
 that changes only documentation, the jobs that build, test or scan the code
 are skipped and count as passed; the layout check, the formatting,
 spelling, gitlink and rationale checks and the documentation check still
@@ -25,9 +27,11 @@ run.
 ### Compiler warnings as errors {#compile}
 
 - *What:* every translation unit compiles without a warning under the
-  flags of the policy presets, with `CMAKE_COMPILE_WARNING_AS_ERROR`.
+  flags of the policy presets, with `CMAKE_COMPILE_WARNING_AS_ERROR`: set
+  by the preset `ci`, on the command line for the others.
 - *Runs:* jobs "Linux (gcc-13, gcc-14, clang-18, clang-20)" with the
-  workflow preset `ci`; jobs "Preset multi, shared, asan" (gcc-13).
+  workflow preset `ci`; jobs "Preset multi, shared, asan" (gcc-13); the
+  Docs workflow with the preset `docs`.
 - *Enforces:* LAY-11, PRE-4, PRE-6, CODE-2, QA-1, QA-2, TOOL-3, TOOL-5.
 
 ### Unit and functional tests {#tests}
@@ -63,10 +67,12 @@ run.
 ### Standalone build {#standalone}
 
 - *What:* every package built, tested and installed on its own with the
-  manifest of its workspace, then its `tests/` against the installation;
-  one installation prefix per workspace
+  manifest of its workspace, then its `tests/` against the installation,
+  once with static and once with shared libraries; one installation
+  prefix per workspace; a `ctest` that finds no test fails
   (`.github/scripts/standalone-build.sh`).
-- *Runs:* job "Standalone against an installation (gcc-13)".
+- *Runs:* jobs "Standalone against an installation (static, shared;
+  gcc-13)".
 - *Enforces:* LAY-2, LAY-13, CMK-9, CMK-12, CMK-13, CMK-14, CMK-15, TEST-3, DEP-1, DEP-7.
 
 ### Nested workspace standalone {#workspace-standalone}
@@ -145,8 +151,8 @@ run.
 
 - *What:* CodeQL's queries on the C and C++ code and on the workflows.
 - *Runs:* `.github/workflows/codeql.yml`, jobs "Analyze (c-cpp)" and
-  "Analyze (actions)", on every pull request, every push to `main` and
-  weekly.
+  "Analyze (actions)", on every pull request that changes more than
+  documentation, every push to `main` and weekly.
 - *Enforces:* none yet.
 
 ### Site build {#site-build}
@@ -155,7 +161,8 @@ run.
   with `--strict` (a link to a missing page or anchor fails), and every
   page of the navigation is present.
 - *Runs:* `.github/workflows/docs.yml`, jobs "Build site" and "Build site
-  (MkDocs)", on changes to the documentation or what it is generated from.
+  (MkDocs)", on every pull request and every push to `main`; both are
+  required checks.
 - *Enforces:* CMK-16, PRE-4, CODE-36, TOOL-7.
 
 ### Fuzzing {#fuzzing}
@@ -189,8 +196,9 @@ run.
 - *What:* what stops at configure time: an in-source build (the guard in
   every file with `project()`), a generator that does not match an
   existing tree (CMake itself), and, once the repository has a submodule,
-  a missing submodule and one at another commit than recorded (the check
-  the top-level `CMakeLists.txt` gets with the first submodule).
+  a missing submodule (the check the top-level `CMakeLists.txt` gets with
+  the first submodule, which only warns about a submodule at another
+  commit than recorded).
 - *Runs:* every configure, locally and in CI.
 - *Enforces:* CMK-2.
 
@@ -204,9 +212,10 @@ run.
 
 ### Branch protection {#branch-protection}
 
-- *What:* `main` accepts changes only through pull requests whose check
-  "Build" from GitHub Actions passed, with all review conversations
-  resolved; no force push, no deletion.
+- *What:* `main` accepts changes only through pull requests whose checks
+  "Build", "Build site" and "Build site (MkDocs)" from GitHub Actions
+  passed, with all review conversations resolved; no force push, no
+  deletion, and no bypass, for administrators either.
 - *Runs:* repository settings, applied by
   `.github/scripts/configure-repository.sh`; not re-checked
   automatically.

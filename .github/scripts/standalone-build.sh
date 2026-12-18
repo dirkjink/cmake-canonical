@@ -15,24 +15,38 @@
 # test its tests/ against the installation: a library through
 # CMAKE_PREFIX_PATH, a program through CMAKE_PROGRAM_PATH.
 #
-# Each workspace installs into a prefix of its own below <prefix root>. A
+# Each workspace installs into a prefix of its own below
+# <prefix root>/<static|shared>, so the two kinds never mix. A
 # package of a nested workspace sees only its workspace's prefix, a root
 # package also those of the nested workspaces. So a nested package that
 # finds a package outside its workspace fails here, as it would after its
 # workspace has moved into a repository of its own (rule LAY-13).
 #
-# Needs VCPKG_ROOT, CMake, Ninja, git and jq. Build trees go to
-# build/standalone/<package path>.
+# The libraries are static by default; "shared" builds them as shared
+# libraries (BUILD_SHARED_LIBS), so that the functional tests run against a
+# shared installation too: exports, RPATH and the installed package
+# configuration (rule TEST-3). Every ctest run fails when it finds no test,
+# so a test that drops out of the build cannot pass unnoticed.
 #
-# Usage: .github/scripts/standalone-build.sh <prefix root>
+# Needs VCPKG_ROOT, CMake, Ninja, git and jq. Build trees go to
+# build/standalone/<static|shared>/<package path>.
+#
+# Usage: .github/scripts/standalone-build.sh <prefix root> [static|shared]
 
 set -euo pipefail
 
-if [ $# -ne 1 ]; then
-  echo "usage: $0 <prefix root>" >&2
+if [ $# -lt 1 ] || [ $# -gt 2 ]; then
+  echo "usage: $0 <prefix root> [static|shared]" >&2
   exit 2
 fi
 prefix_root=$1
+libraries=${2:-static}
+case "$libraries" in
+  static) shared=OFF ;;
+  shared) shared=ON ;;
+  *) echo "usage: $0 <prefix root> [static|shared]" >&2; exit 2 ;;
+esac
+trees=build/standalone/$libraries
 root=$PWD
 toolchain=${VCPKG_ROOT:?VCPKG_ROOT is not set (docs/guide/vcpkg.md)}/scripts/buildsystems/vcpkg.cmake
 layout=$(cmake -P "$root/.github/scripts/discover-layout.cmake")
@@ -42,7 +56,7 @@ endgroup() { if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::endgroup::"; fi; }
 
 # The prefix of a workspace: root, or the nested workspace's name.
 prefix_of() {
-  if [ "$1" = . ]; then echo "$prefix_root/root"; else echo "$prefix_root/${1#workspaces/}"; fi
+  if [ "$1" = . ]; then echo "$prefix_root/$libraries/root"; else echo "$prefix_root/$libraries/${1#workspaces/}"; fi
 }
 
 nested_prefixes=""
@@ -58,25 +72,25 @@ while IFS=$'\t' read -r path ws kind tests; do
   if [ "$ws" != . ]; then manifest=$root/$ws; fi
   vcpkg_args=(--toolchain "$toolchain" "-DVCPKG_MANIFEST_DIR=$manifest")
 
-  group "$path: build, test and install ($kind, manifest of workspace $ws)"
-  cmake -S "$path" -B "build/standalone/$path" -G Ninja "${vcpkg_args[@]}" \
-    "-DCMAKE_PREFIX_PATH=$search"
-  cmake --build "build/standalone/$path"
-  ctest --test-dir "build/standalone/$path" --output-on-failure
-  cmake --install "build/standalone/$path" --prefix "$prefix"
+  group "$path: build, test and install ($kind, $libraries, manifest of workspace $ws)"
+  cmake -S "$path" -B "$trees/$path" -G Ninja "${vcpkg_args[@]}" \
+    "-DCMAKE_PREFIX_PATH=$search" "-DBUILD_SHARED_LIBS=$shared"
+  cmake --build "$trees/$path"
+  ctest --test-dir "$trees/$path" --output-on-failure --no-tests=error
+  cmake --install "$trees/$path" --prefix "$prefix"
   endgroup
 
   if [ "$tests" = true ]; then
     group "$path/tests: against the installation"
     if [ "$kind" = library ]; then
-      cmake -S "$path/tests" -B "build/standalone/$path-tests" -G Ninja "${vcpkg_args[@]}" \
+      cmake -S "$path/tests" -B "$trees/$path-tests" -G Ninja "${vcpkg_args[@]}" \
         "-DCMAKE_PREFIX_PATH=$search"
     else
-      cmake -S "$path/tests" -B "build/standalone/$path-tests" -G Ninja \
+      cmake -S "$path/tests" -B "$trees/$path-tests" -G Ninja \
         "-DCMAKE_PROGRAM_PATH=$prefix/bin"
     fi
-    cmake --build "build/standalone/$path-tests"
-    ctest --test-dir "build/standalone/$path-tests" --output-on-failure
+    cmake --build "$trees/$path-tests"
+    ctest --test-dir "$trees/$path-tests" --output-on-failure --no-tests=error
     endgroup
   fi
 done < <(jq -r '.packages[] | [.path, .workspace, .kind, (.tests | tostring)] | @tsv' <<<"$layout")

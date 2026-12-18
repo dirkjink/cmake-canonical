@@ -102,7 +102,8 @@ Every file of the repository MUST pass codespell with the workspace's
 ### QA-9: The shipped ports are scanned {#qa-9}
 
 The SBOM of the vcpkg ports that ship MUST be scanned against the OSV
-database on every pull request, every push to `main` and weekly; a known
+database on every pull request that changes more than documentation,
+every push to `main` and weekly; a known
 advisory MUST fail the scan. The scan MUST NOT be part of the required
 check.
 

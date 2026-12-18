@@ -11,34 +11,20 @@
 #
 # Pull requests build the site without deploying it, so a change that breaks
 # the docs (a failing --strict build, a Doxygen warning, a test without a
-# rationale) shows up before the merge rather than as a stale site afterwards.
+# rationale) fails a required check before the merge rather than leaving a
+# stale site afterwards.
 
 name: Docs
 
+# On every pull request and every push to main, without a path filter: the
+# jobs "Build site" and "Build site (MkDocs)" are required status checks
+# next to "Build" (.github/scripts/configure-repository.sh), and a required
+# check that never starts would block the merge. A filter that names the
+# packages would also miss every package added later.
 on:
   push:
     branches: [main]
-    paths: &paths
-      - docs/**
-      - mkdocs.yml
-      - "*.md"
-      # The test evidence, the coverage and the API reference are generated
-      # from the packages, their tests and the build setup.
-      - libhello/**
-      - hello/**
-      - workspaces/**
-      - CMakeLists.txt
-      - CMakePresets.json
-      - CMakePresets.policy.json
-      - vcpkg.json
-      - vcpkg-configuration.json
-      - .github/workflows/docs.yml
-      - .github/scripts/**
-      - .github/actions/**
-      - .github/docs-requirements.txt
-      - .github/mkdocs-requirements.txt
   pull_request:
-    paths: *paths
   workflow_dispatch:
 
 permissions:
@@ -47,6 +33,12 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# bash with -e and -o pipefail for every run step (GitHub's default shell
+# leaves pipefail off): a failing command in a pipe fails the step.
+defaults:
+  run:
+    shell: bash
 
 jobs:
   build:

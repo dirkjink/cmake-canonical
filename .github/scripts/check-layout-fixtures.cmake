@@ -36,12 +36,15 @@ set(fixtures
   lay-6-parent-include
   lay-6-parent-path
   lay-6-source-dir
+  lay-6-environment
   lay-8-missing-presets
   lay-9-target-in-workspace
+  lay-9-uppercase
   lay-10-package-not-added
   lay-11-root-order
   lay-12-depth
   lay-13-cross-workspace
+  lay-13-other-case
   pre-2-presets-in-package
   pre-3-policy-differs
   pre-3-policy-missing
@@ -49,6 +52,7 @@ set(fixtures
   dep-2-feature-missing
   dep-2-override-missing
   dep-2-port-missing
+  dep-2-root-feature-only
   dep-2-test-port-missing
   dep-3-pin-differs)
 

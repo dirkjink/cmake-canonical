@@ -62,7 +62,10 @@ platform, ships both. Rules and recipes for submodules: the
   than the baseline. When the baseline moves past a newer tag by hand,
   raise that bound;
 - **the actions** of the workflows and of the composite actions under
-  `.github/actions/`, pinned by commit SHA;
+  `.github/actions/`, pinned by commit SHA. The steps of
+  `github/codeql-action` (init, analyze, upload-sarif) come grouped in one
+  pull request: merged one at a time, they ran in different versions, and
+  CodeQL failed on `main` *(observed twice)*;
 - **the Python tools**, pinned by hash: codespell
   (`.github/requirements.txt`), Zensical and MkDocs Material
   (`.github/docs-requirements.txt`, `.github/mkdocs-requirements.txt`).
@@ -71,7 +74,10 @@ platform, ships both. Rules and recipes for submodules: the
   `pip-compile --generate-hashes`; the command is at the top of each
   file.
 
-A Dependabot pull request runs every check like any other.
+A Dependabot pull request runs every check like any other. Besides the
+weekly updates, Dependabot's security updates open a pull request as
+soon as an advisory affects a pinned action or Python tool
+(`.github/scripts/configure-repository.sh` turns them on).
 
 ## Pins that Dependabot does not move {#pins}
 

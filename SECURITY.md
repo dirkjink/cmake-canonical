@@ -33,7 +33,12 @@ time for a fix before you disclose the vulnerability.
   to every run as an artifact (`docs/guide/vcpkg.md`, "The SBOM" and
   "Vulnerability scan"). Dependabot proposes updates of the vcpkg registry baseline, the
   SHA-pinned actions and the hash-pinned Python tools
-  (`.github/dependabot.yml`).
+  (`.github/dependabot.yml`), and opens a security update as soon as an
+  advisory affects one of them.
+- **Changes reach `main` only through checked pull requests.** The branch
+  protection requires the checks "Build", "Build site" and "Build site
+  (MkDocs)" and allows no bypass, for administrators either
+  (`.github/scripts/configure-repository.sh`).
 - **The build is reproducible.** The same commit with the same compiler gives
   byte-identical artifacts, wherever the source is checked out and with debug
   information. The Build workflow checks this on every change.
@@ -53,5 +58,5 @@ time for a fix before you disclose the vulnerability.
 - **Code that processes outside data is fuzzed.** Such code gets a libFuzzer
   target with its invariants (`docs/spec/testing.md`, TEST-8). The Fuzz workflow
   explores every target nightly with AddressSanitizer and
-  UndefinedBehaviorSanitizer; every test run replays the checked-in
-  findings.
+  UndefinedBehaviorSanitizer; every test run with static libraries
+  replays the checked-in corpus and findings, and fails without them.

@@ -34,16 +34,12 @@ add_executable(hello hello/hello.cpp)
 target_link_libraries(hello PRIVATE hello_objects)
 
 # CMake strips the build RPATH on install. A relative install RPATH keeps a
-# shared libhello in the same prefix loadable and the install relocatable.
-if(APPLE)
-  set(hello_rpath_origin @loader_path)
-else()
-  set(hello_rpath_origin $ORIGIN)
-endif()
+# shared libhello in the same prefix loadable and the install relocatable
+# ($ORIGIN: Linux, the only supported platform, docs/spec/toolset.md).
 file(RELATIVE_PATH hello_bin_to_lib
   ${CMAKE_INSTALL_FULL_BINDIR} ${CMAKE_INSTALL_FULL_LIBDIR})
 set_target_properties(hello PROPERTIES
-  INSTALL_RPATH ${hello_rpath_origin}/${hello_bin_to_lib})
+  INSTALL_RPATH $ORIGIN/${hello_bin_to_lib})
 
 install(TARGETS hello)
 

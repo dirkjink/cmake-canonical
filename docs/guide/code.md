@@ -228,7 +228,7 @@ A library builds with hidden visibility ([CMK-8](../spec/cmake.md#cmk-8)),
 so only symbols marked with its export macro (`LIBHELLO_EXPORT` from
 `<libhello/export.hpp>`) are ABI ([CODE-25](../spec/code.md#code-25)):
 `LIBHELLO_EXPORT std::string greet(...);` for a function,
-`class LIBHELLO_EXPORT parser` for a class as a whole. A polymorphic class
+`class LIBHELLO_EXPORT Parser` for a class as a whole. A polymorphic class
 is marked so that its vtable and type information come from the library
 alone; with libstdc++, `dynamic_cast` and `catch` still work across the
 boundary without the mark *(tested)*, but that depends on the standard

@@ -30,8 +30,9 @@ Once `workspaces/` exists, every workspace MUST have
 presets `base`, `vcpkg`, `flags`, `docs-policy` and `fuzz-policy`, and
 the presets `dev`, `shared`, `ci`, `multi`, `tidy` and `asan` with their
 build, test and workflow presets. `CMakePresets.json` holds only what
-names packages: the presets `docs` and `fuzz`, inheriting `docs-policy`
-and `fuzz-policy`, with their build, test and workflow presets. Without
+names packages: the preset `docs`, inheriting `docs-policy`, and, once a
+package of the workspace has a fuzz target, the preset `fuzz`, inheriting
+`fuzz-policy`, with their build, test and workflow presets. Without
 `workspaces/`, a single `CMakePresets.json` MAY hold everything.
 
 - *Enforced by:* [layout checker](enforcement.md#layout)
@@ -39,8 +40,13 @@ and `fuzz-policy`, with their build, test and workflow presets. Without
 
 ### PRE-4: The presets {#pre-4}
 
-Every workspace MUST provide these configure presets, with build and test
-presets of the same name:
+Every workspace MUST provide these configure presets, `fuzz` only once a
+package has a fuzz target. Each MUST have a build preset of the same name
+and, if it runs tests, a test preset of the same name; `multi` has the
+build and test presets `multi-debug` and `multi-release` instead, one per
+configuration. Every test preset MUST fail when it finds no test
+(`"noTestsAction": "error"`): a test that drops out of the build must not
+pass unnoticed.
 
 | Preset | Generator | Configuration | Libraries | Tests | Workflow preset |
 | --- | --- | --- | --- | --- | --- |
@@ -69,10 +75,13 @@ The hidden preset `base`, which every configure preset inherits, MUST set
 - *Enforced by:* [review](enforcement.md#review)
 - *Rationale:* [Presets](../guide/structure.md#presets)
 
-### PRE-6: Warnings are errors only in `ci` {#pre-6}
+### PRE-6: Warnings are errors in `ci`, `docs` and CI {#pre-6}
 
-Only the preset `ci` MUST treat warnings as errors, and it MUST do so with
-`CMAKE_COMPILE_WARNING_AS_ERROR`, not with a compiler flag.
+The presets `ci` and `docs` MUST treat warnings as errors, and they MUST
+do so with `CMAKE_COMPILE_WARNING_AS_ERROR`, not with a compiler flag. The
+other presets MUST NOT set it. CI MUST build every other preset it compiles
+with warnings as errors too, by setting
+`-DCMAKE_COMPILE_WARNING_AS_ERROR=ON` on the command line.
 
 - *Enforced by:* [compiler warnings as errors](enforcement.md#compile)
 - *Rationale:* [Presets](../guide/structure.md#presets)

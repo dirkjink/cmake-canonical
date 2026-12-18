@@ -29,20 +29,25 @@ export VCPKG_ROOT=~/vcpkg
 cmake --workflow --preset ci                      # static, Release, -Werror, all tests
 cmake --preset tidy && cmake --build --preset tidy   # clang-tidy on every file, findings are errors
 cmake --preset asan && cmake --build --preset asan && ctest --preset asan   # ASan + UBSan
-clang-format --dry-run --Werror $(git ls-files '*.hpp' '*.cpp')   # formatting check
+clang-format --dry-run --Werror $(git ls-files '*.hpp' '*.cpp' '*.cppm' '*.h' '*.c')   # formatting check
 codespell                                         # US English spelling, settings in .codespellrc
 cmake --preset dev    && cmake --build --preset dev    && ctest --preset dev
 cmake --preset shared && cmake --build --preset shared && ctest --preset shared
 cmake --workflow --preset docs                    # coverage build, JUnit report, API reference (Doxygen)
 python3 .github/scripts/generate-test-catalog.py --check   # every test has a rationale block
 
-# Fuzzing (Clang only): libFuzzer + ASan + UBSan; every test run replays the corpus anyway
+# Fuzzing (Clang only): libFuzzer + ASan + UBSan; every static test run replays the corpus anyway
 CXX=clang++-20 cmake --preset fuzz && cmake --build --preset fuzz
+mkdir -p /tmp/corpus   # libFuzzer adds new inputs to the first directory, which must exist
 build/fuzz/libhello/libhello.core.text.fuzz -max_total_time=60 /tmp/corpus libhello/fuzz/corpus/libhello.core.text.fuzz
 
 # Docs site locally, after the docs workflow preset; in a venv with
 # pip install --require-hashes -r .github/docs-requirements.txt
-gcovr --root . --filter 'libhello/libhello/' --filter 'hello/hello/' --exclude '.*\.test\.cpp$' --exclude '.*\.fuzz\.cpp$' \
+# one --filter per package's source directory, as the Docs workflow takes
+# them from the layout discovery
+gcovr --root . --filter 'libhello/libhello/' --filter 'hello/hello/' \
+      --filter 'workspaces/greet/libgreet/libgreet/' --filter 'workspaces/greet/greet/greet/' \
+      --exclude '.*\.test\.cpp$' --exclude '.*\.fuzz\.cpp$' \
       --gcov-executable gcov-13 --html-details build/docs/coverage/index.html build/docs
 python3 .github/scripts/generate-test-catalog.py && python3 .github/scripts/generate-doc-pages.py
 zensical serve                                    # http://localhost:8000, links to coverage/API go to Pages
@@ -63,7 +68,8 @@ cmake -P .github/scripts/check-layout-fixtures.cmake
 (cd workspaces/greet && cmake --workflow --preset ci)
 
 # Every package on its own, in build order, then its tests against the installation
-.github/scripts/standalone-build.sh /tmp/prefix
+.github/scripts/standalone-build.sh /tmp/prefix          # static libraries
+.github/scripts/standalone-build.sh /tmp/prefix shared   # shared libraries
 
 # One package on its own, then its functional tests against the installation;
 # without a preset, pass the vcpkg toolchain and the manifest of its workspace
@@ -86,7 +92,8 @@ build fails.
 ([QA-1](../spec/quality.md#qa-1)) are set once, in the hidden preset
 `flags` of the policy file, and every preset repeats them
 ([structure guide](structure.md#presets)). Why they belong to the presets
-and why `-Werror` only applies in `ci` is explained there as well.
+and where `-Werror` applies ([PRE-6](../spec/presets.md#pre-6)) is
+explained there as well.
 
 ## Reproducible builds {#reproducible}
 
@@ -191,14 +198,16 @@ can change; then the script builds the whole preset. A build file
 (`CMakeLists.txt`, `*.cmake`, a configured file such as `version.hpp.in`
 or `*-config.cmake.in`) counts by where it is:
 
-- directly in a workspace (the root or `workspaces/<name>/`), or in a
-  library package (`lib*`) outside its `tests/`: the whole preset, because
-  a workspace's settings and a library's usage requirements reach every
+- directly in a workspace (the root or `workspaces/<name>/`), in a
+  library package (`lib*`) outside its `tests/`, or outside every package
+  (a `cmake/` directory of a workspace): the whole preset, because a
+  workspace's settings and a library's usage requirements reach every
   consumer. Workspaces and packages come from the layout discovery
   (`.github/scripts/layout.py`), so a library of a nested workspace counts
   as a library;
-- in a program package, or in a library's `tests/`: every compiled file
-  below the build file's directory.
+- in a package's `tests/`: every compiled file of that `tests/` tree;
+- elsewhere in a program package, a module of its `cmake/` directory
+  included: every compiled file of the package.
 
 A change to a `CMakeLists.txt` or `*.cmake` that touches only comments
 and blank lines is ignored, and so is every change in

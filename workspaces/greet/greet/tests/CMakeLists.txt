@@ -14,22 +14,30 @@ endif()
 if(TARGET greet)
   set(greet_exe $<TARGET_FILE:greet>)
 else()
-  find_program(greet_exe greet REQUIRED)
+  # Only the given CMAKE_PROGRAM_PATH, never the PATH, and looked up anew
+  # on every configure: a stale or system-wide greet would test the wrong
+  # binary.
+  find_program(greet_exe greet REQUIRED NO_CACHE NO_DEFAULT_PATH
+    PATHS ${CMAKE_PROGRAM_PATH})
 endif()
+
+# Each test runs the program through expect-output.cmake, which checks the
+# exit code and the whole output.
+set(expect ${CMAKE_COMMAND} -DPROGRAM=${greet_exe})
+set(expect_script -P ${CMAKE_CURRENT_SOURCE_DIR}/expect-output.cmake)
 
 # What is tested: the program bids farewell to the name given as its first
 #   argument.
-# Success criteria: `greet CMake` prints a line starting with
-#   "Goodbye, CMake.".
+# Success criteria: `greet CMake` prints exactly the line "Goodbye, CMake."
+#   and exits with 0.
 # Why it matters: it runs the built or the installed binary, as a user does.
-add_test(NAME greet-tests.basics COMMAND ${greet_exe} CMake)
-set_tests_properties(greet-tests.basics PROPERTIES
-  PASS_REGULAR_EXPRESSION "^Goodbye, CMake\\.")
+add_test(NAME greet-tests.basics
+  COMMAND ${expect} -DARGS=CMake "-DEXPECTED=Goodbye, CMake." ${expect_script})
 
 # What is tested: the program without arguments addresses the default name.
-# Success criteria: `greet` prints a line starting with "Goodbye, World.".
+# Success criteria: `greet` prints exactly the line "Goodbye, World." and
+#   exits with 0.
 # Why it matters: the default is documented behavior; it must not turn into
 #   an empty name or a crash on a missing argument.
-add_test(NAME greet-tests.default-name COMMAND ${greet_exe})
-set_tests_properties(greet-tests.default-name PROPERTIES
-  PASS_REGULAR_EXPRESSION "^Goodbye, World\\.")
+add_test(NAME greet-tests.default-name
+  COMMAND ${expect} "-DEXPECTED=Goodbye, World." ${expect_script})

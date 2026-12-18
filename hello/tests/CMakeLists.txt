@@ -14,21 +14,29 @@ endif()
 if(TARGET hello)
   set(hello_exe $<TARGET_FILE:hello>)
 else()
-  find_program(hello_exe hello REQUIRED)
+  # Only the given CMAKE_PROGRAM_PATH, never the PATH, and looked up anew
+  # on every configure: a stale or system-wide hello would test the wrong
+  # binary.
+  find_program(hello_exe hello REQUIRED NO_CACHE NO_DEFAULT_PATH
+    PATHS ${CMAKE_PROGRAM_PATH})
 endif()
 
+# Each test runs the program through expect-output.cmake, which checks the
+# exit code and the whole output.
+set(expect ${CMAKE_COMMAND} -DPROGRAM=${hello_exe})
+set(expect_script -P ${CMAKE_CURRENT_SOURCE_DIR}/expect-output.cmake)
+
 # What is tested: the program greets the name given as its first argument.
-# Success criteria: `hello CMake` prints a line starting with
-#   "Hello, <CMake>!".
+# Success criteria: `hello CMake` prints exactly the line "Hello, <CMake>!"
+#   and exits with 0.
 # Why it matters: it runs the built or the installed binary, as a user does.
-add_test(NAME hello-tests.basics COMMAND ${hello_exe} CMake)
-set_tests_properties(hello-tests.basics PROPERTIES
-  PASS_REGULAR_EXPRESSION "^Hello, <CMake>!")
+add_test(NAME hello-tests.basics
+  COMMAND ${expect} -DARGS=CMake "-DEXPECTED=Hello, <CMake>!" ${expect_script})
 
 # What is tested: the program without arguments greets the default name.
-# Success criteria: `hello` prints a line starting with "Hello, <World>!".
+# Success criteria: `hello` prints exactly the line "Hello, <World>!" and
+#   exits with 0.
 # Why it matters: the default is documented behavior; it must not turn into
 #   an empty name or a crash on a missing argument.
-add_test(NAME hello-tests.default-name COMMAND ${hello_exe})
-set_tests_properties(hello-tests.default-name PROPERTIES
-  PASS_REGULAR_EXPRESSION "^Hello, <World>!")
+add_test(NAME hello-tests.default-name
+  COMMAND ${expect} "-DEXPECTED=Hello, <World>!" ${expect_script})

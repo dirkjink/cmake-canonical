@@ -53,9 +53,11 @@ with the full version of the tag without `v`:
 
 ### REL-5: A reproducible source archive {#rel-5}
 
-The source archive MUST be reproducible: its timestamps MUST come from
-the tagged commit (`SOURCE_DATE_EPOCH`), and the same tag MUST give the
-same bytes. The release workflow MUST build it twice and compare the
+The source archive MUST be reproducible: its file times MUST come from
+git (the tagged commit's time for the workspace's files, each submodule's
+recorded commit's time for its files), it MUST be compressed without a
+name or time stamp (`gzip -n`), and the same tag MUST give the same
+bytes. The release workflow MUST build it twice and compare the
 bytes. Without submodules, it MUST equal
 `git archive --format=tar --prefix=<repo>-<version>/ <tag> | gzip -9n`.
 

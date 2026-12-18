@@ -2,9 +2,10 @@
 # Distributed under the terms of the MIT License.
 # SPDX-License-Identifier: MIT
 
-# Runs every check of README, *Usage*: the workflow presets "ci" (on every
-# supported compiler, docs/spec/toolset.md) and "multi", the presets "shared", "asan"
-# and "tidy", the standalone build of every package against an installation,
+# Runs the checks of docs/spec/enforcement.md that build or read the
+# sources: the workflow presets "ci" (on every supported compiler,
+# docs/spec/toolset.md) and "multi", the presets "shared", "asan" and
+# "tidy", the standalone build of every package against an installation,
 # the standalone build of every nested workspace, the layout check, the
 # formatting check, codespell and the gitlink check. Further jobs check that
 # the build is reproducible and that every test carries a well-formed
@@ -43,6 +44,12 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# bash with -e and -o pipefail for every run step (GitHub's default shell
+# leaves pipefail off): a failing command in a pipe fails the step.
+defaults:
+  run:
+    shell: bash
 
 jobs:
   # Whether a pull request changes more than documentation. The jobs that
@@ -146,14 +153,18 @@ jobs:
         if: always()
         uses: ./.github/actions/save-vcpkg
 
-  # The remaining presets of README, *Usage*, with the default compiler of
-  # docs/spec/toolset.md (GCC 13). "tidy" needs CMake 3.30 or newer (docs/spec/toolset.md); the
-  # runner image's CMake is printed first. In a pull request "tidy" only
+  # The other presets (docs/guide/quality.md, "Running the checks
+  # locally"), with GCC 13, the compiler of the reference jobs. "multi",
+  # "shared" and "asan" are configured with warnings as errors first (rule
+  # PRE-6): the presets leave it off for local work, CI does not; the
+  # workflow preset "multi" keeps the cached value. "tidy" needs CMake 3.30
+  # or newer (docs/spec/toolset.md); the runner image's CMake is printed
+  # first. In a pull request "tidy" only
   # configures and runs clang-tidy on the changed source files and on those
   # that include a changed header (.github/scripts/tidy-changed.py: a build
-  # file of a program package or of a library's tests adds that directory's
-  # files; one of a workspace or a library, .clang-tidy, the presets or vcpkg
-  # build the whole preset; changed comments in CMake files count for
+  # file of a program package adds the package's files, one of a tests/
+  # tree that tree's files; one of a workspace or a library, .clang-tidy,
+  # the presets or vcpkg build the whole preset; changed comments in CMake files count for
   # nothing; rule QA-4). A push to main, the weekly and a
   # manual run build the whole preset, so what the selection misses
   # surfaces there.
@@ -200,7 +211,9 @@ jobs:
         run: |
           cmake --version
           case "$PRESET" in
-            multi) cmake --workflow --preset multi ;;
+            multi)
+              cmake --preset multi -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
+              cmake --workflow --preset multi ;;
             tidy)
               cmake --preset tidy -DCMAKE_CXX_CLANG_TIDY=clang-tidy-20
               if [ "$EVENT" = pull_request ]; then
@@ -210,7 +223,7 @@ jobs:
                 cmake --build --preset tidy
               fi ;;
             *)
-              cmake --preset "$PRESET"
+              cmake --preset "$PRESET" -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
               cmake --build --preset "$PRESET"
               ctest --preset "$PRESET" ;;
           esac
@@ -264,19 +277,24 @@ jobs:
         run: cmake -P .github/scripts/check-layout-fixtures.cmake
 
   # Each package on its own, then its functional tests against the
-  # installation (README, *Usage*), in build order and with the manifest of
-  # its workspace (.github/scripts/standalone-build.sh). Only this build
-  # catches a package that includes a sibling's private headers (README,
-  # *Conventions*), and, with a prefix per workspace, a package of a nested
-  # workspace that uses a package outside it. Without the presets, the vcpkg
+  # installation, static and shared (rule TEST-3), in build order and with
+  # the manifest of its workspace (.github/scripts/standalone-build.sh).
+  # Only this build catches a package that includes a sibling's private
+  # headers (rule CODE-9), and, the shared run, a missing export or RPATH
+  # of an installed library. With a prefix per workspace it also catches a
+  # package of a nested workspace that uses a package outside it. Without the presets, the vcpkg
   # toolchain and the workspace manifest are passed explicitly
   # (rule DEP-1; docs/guide/vcpkg.md, "Recipes").
   standalone:
-    name: Standalone against an installation (gcc-13)
+    name: Standalone against an installation (${{ matrix.libraries }}, gcc-13)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        libraries: [static, shared]
     env:
       CC: gcc-13
       CXX: g++-13
@@ -292,7 +310,9 @@ jobs:
           cache-key: standalone-gcc-13
 
       - name: Build, test and install every package, test against the installation
-        run: .github/scripts/standalone-build.sh "$RUNNER_TEMP/prefix"
+        env:
+          LIBRARIES: ${{ matrix.libraries }}
+        run: .github/scripts/standalone-build.sh "$RUNNER_TEMP/prefix" "$LIBRARIES"
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
@@ -424,7 +444,7 @@ jobs:
       - name: Check the formatting
         run: |
           clang-format-20 --version
-          git ls-files -z '*.hpp' '*.cpp' | xargs -0 clang-format-20 --dry-run --Werror
+          git ls-files -z '*.hpp' '*.cpp' '*.cppm' '*.h' '*.c' | xargs -0 -r clang-format-20 --dry-run --Werror
 
       # In a virtual environment: the runner's Python is externally managed
       # (PEP 668). Hash-pinned, see .github/requirements.txt.
@@ -545,7 +565,8 @@ jobs:
         run: |
           python3 .github/scripts/adopt-template.py --owner Example-Org --repo sample-project \
             --name widget --holder "Example Org" --description "A sample project made from the template"
-          git status --short | head -n 40
+          git status --short > "$RUNNER_TEMP/status.txt"
+          head -n 40 "$RUNNER_TEMP/status.txt"
 
       # Case-sensitive: the greeting "Hello, <World>!" is example output and
       # stays. Corpus inputs are data, not names. The example nested

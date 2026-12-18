@@ -82,6 +82,7 @@ The names of a library package `lib<name>` MUST follow this table:
 | unit test targets | the source path relative to the package root, `/` replaced by `.`, `.cpp` dropped | `libhello.core.text.test` |
 | fuzz target targets | the same scheme | `libhello.core.text.fuzz` |
 | functional test targets | `<pkg>-tests.<test directory>` | `libhello-tests.basics` |
+| tests of a program | `<pkg>-tests.<what it checks>` | `hello-tests.default-name` |
 | test switch | `<PKG>_BUILD_TESTS` | `LIBHELLO_BUILD_TESTS` |
 
 A program package carries no `lib` prefix and no `DEBUG_POSTFIX`.
@@ -214,7 +215,8 @@ Scripts and instructions SHOULD build, test and install with
 
 A module interface unit MUST be listed in a `CXX_MODULES` file set. A
 package with modules MUST build with Ninja 1.11 or newer and GCC 14,
-Clang 16 or MSVC 14.34 or newer. `import std;` MUST NOT be used.
+or Clang 16 or newer ([TOOL-5](toolset.md#tool-5) lists the tested
+compilers). `import std;` MUST NOT be used.
 
 - *Enforced by:* [review](enforcement.md#review)
 - *Rationale:* [Generators](../guide/structure.md#generators)

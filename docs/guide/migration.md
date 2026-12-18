@@ -67,7 +67,7 @@ project's versions there instead.
 | What | Minimum | Where the copied files name a version |
 | --- | --- | --- |
 | C++ standard | C++20 | `target_compile_features(... cxx_std_20)` in the package `CMakeLists.txt` files |
-| CMake | 3.28; 3.30 for the preset `tidy` | `cmake_minimum_required(VERSION 3.28...4.4)` in every `CMakeLists.txt`, `cmakeMinimumRequired` in `CMakePresets.json` |
+| CMake | 3.28; 3.30 for the preset `tidy` | `cmake_minimum_required(VERSION 3.28...4.4)` in every `CMakeLists.txt`, `cmakeMinimumRequired` in `CMakePresets.json` and `CMakePresets.policy.json` |
 | CMake presets schema | 6 | `"version"` in `CMakePresets.json` |
 | Ninja | 1.11 | – |
 | GCC | 13; 14 for C++ modules | the compiler matrices in `build.yml`; `CC`/`CXX` and the cache keys in `build.yml`, `codeql.yml`, `docs.yml`, `release.yml`; `--gcov-executable` in `docs.yml` |
@@ -237,8 +237,9 @@ by itself; locally, run `git config blame.ignoreRevsFile
 
 ## Step 5: The conventions (commit 4)
 
-Each check runs in CI as part of the required check "Build" and fails on
-its first finding. Work through them in this order, each until it passes:
+Each check runs in CI as part of a required check, "Build" or, for the
+API reference, "Build site" of the Docs workflow, and fails on its first
+finding. Work through them in this order, each until it passes:
 
 | Check | Locally | What old code typically hits |
 | --- | --- | --- |
@@ -279,8 +280,13 @@ gh api repos/<owner>/<repo>/rulesets > rulesets-before.json
 ```
 
 The script **replaces** the branch protection of `main` and the ruleset
-`protect-main`; required checks other than "Build" are dropped. Add again
-what the project still needs, and save the old settings first, as above.
+`protect-main`: the required checks become "Build", "Build site" and
+"Build site (MkDocs)", others are dropped, and administrators can no
+longer bypass them. It also **overwrites** the repository's description
+(from `vcpkg.json`) and homepage (the Pages URL), makes the Actions token
+read-only, and turns on private vulnerability reporting and Dependabot's
+alerts and security updates. Add again what the project still needs, and
+save the old settings first, as above.
 GitHub Pages switches to the Docs workflow. A site published from a
 `gh-pages` branch is replaced by the template's docs site at the same
 address.
