@@ -62,7 +62,7 @@ run.
 - *What:* `.github/scripts/check-layout.cmake` on the repository, then on
   its fixture trees (`check-layout-fixtures.cmake`).
 - *Runs:* job "Layout", also for documentation-only changes.
-- *Enforces:* LAY-1, LAY-6, LAY-7, LAY-8, LAY-9, LAY-10, LAY-11, LAY-12, LAY-13, PRE-2, PRE-3, DEP-1, DEP-2, DEP-3, DEP-4, DEP-13, TEST-8, CODE-38.
+- *Enforces:* LAY-1, LAY-3, LAY-6, LAY-7, LAY-8, LAY-9, LAY-10, LAY-11, LAY-12, LAY-13, PRE-2, PRE-3, DEP-1, DEP-2, DEP-3, DEP-4, DEP-13, TEST-8, CODE-38.
 
 ### Standalone build {#standalone}
 

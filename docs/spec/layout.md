@@ -59,7 +59,8 @@ code, such as icons, fonts and translations; `tools/` holds the scripts
 and programs its maintainers run, such as a generator of committed
 sources.
 
-- *Enforced by:* [review](enforcement.md#review)
+- *Enforced by:* [layout checker](enforcement.md#layout) (the entries of
+  the package root); [review](enforcement.md#review)
 - *Rationale:* [Package layout](../guide/structure.md#package-layout)
 
 ### LAY-4: `details/` is installed, `private/` never {#lay-4}
