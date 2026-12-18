@@ -17,7 +17,7 @@
 # analyzes only the files the change can affect
 # (.github/scripts/tidy-changed.py), a push to main and the scheduled run
 # every file. Every job that configures gets vcpkg at the registry baseline
-# (.github/actions/setup-vcpkg, docs/VCPKG.md).
+# (.github/actions/setup-vcpkg, docs/guide/vcpkg.md).
 #
 # All actions are pinned to commit SHAs, not mutable tags: a moved tag would
 # otherwise run foreign code with this workflow's token. Dependabot keeps the
@@ -270,7 +270,7 @@ jobs:
   # *Conventions*), and, with a prefix per workspace, a package of a nested
   # workspace that uses a package outside it. Without the presets, the vcpkg
   # toolchain and the workspace manifest are passed explicitly
-  # (docs/VCPKG.md, rule V1 and *Recipes*).
+  # (rule DEP-1; docs/guide/vcpkg.md, "Recipes").
   standalone:
     name: Standalone against an installation (gcc-13)
     needs: changes
@@ -301,7 +301,7 @@ jobs:
 
   # Every nested workspace on its own, with its own presets and manifest, as
   # it builds after moving into a repository of its own: the proof that its
-  # vcpkg.json lists what it needs (docs/VCPKG.md, rule V1). Skipped when
+  # vcpkg.json lists what it needs (rule DEP-1). Skipped when
   # there is none; the job "Build" accepts that.
   workspace:
     name: Workspace ${{ matrix.workspace.name }} standalone (gcc-13)
@@ -404,7 +404,7 @@ jobs:
         uses: ./.github/actions/save-vcpkg
 
   # Formatting (.clang-format), spelling (.codespellrc) and the gitlinks of
-  # the submodules (docs/THIRD_PARTY.md, rule 1). Reads the sources only, no
+  # the submodules (rule DEP-13). Reads the sources only, no
   # build needed.
   style:
     name: Format, spelling and submodules

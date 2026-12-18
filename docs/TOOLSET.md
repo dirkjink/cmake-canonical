@@ -15,14 +15,14 @@ showed for it.
 | CMake presets schema | 6 | 6 | Workflow presets (`cmake --workflow`) |
 | Ninja | 1.11 or newer | 1.11.1 | C++ module scanning needs Ninja 1.11 |
 | Git | 2.14 or newer, with current security fixes | 2.43.0 (Ubuntu package 1:2.43.0-1ubuntu7.4) | Release notes, not tested: `shallow` in `.gitmodules` since 2.10, `submodule.recurse` since 2.14 |
-| vcpkg | tested version only | tool 2026-11-30, registry commit `0e54c56` (2026-12-05) | Not determined; see [VCPKG.md](VCPKG.md) |
+| vcpkg | tested version only | tool 2026-11-30, registry commit `0e54c56` (2026-12-05) | Not determined; see the [vcpkg guide](guide/vcpkg.md) |
 
 Git and submodules: recursive clones had a critical vulnerability
 (CVE-2024-32002), fixed upstream in 2.39.4, 2.40.2, 2.41.1, 2.42.2, 2.43.4,
 2.44.1 and 2.45.1. Distributions backport such fixes without changing the
 upstream version (Ubuntu 24.04: from package 1:2.43.0-1ubuntu7.1), so check the
 package version, not only `git --version`. Rules and recipes for submodules:
-[THIRD_PARTY.md](THIRD_PARTY.md).
+the [submodules guide](guide/submodules.md).
 
 The source archive of a release with submodules
 (`.github/scripts/source-archive.sh`) needs more than that:
@@ -92,5 +92,5 @@ Details: README, *IDE notes*.
 Run every check in README, *Usage* (presets `ci`, `multi`, `dev`, `shared`,
 `asan`, `tidy`, `docs`, `fuzz`, the formatting check and `codespell`) and the standalone build
 against an installation, then update this file. For Git, also run the recipes
-in [THIRD_PARTY.md](THIRD_PARTY.md) against a test server; for vcpkg, the
-recipes in [VCPKG.md](VCPKG.md).
+in the [submodules guide](guide/submodules.md#recipes) against a test server;
+for vcpkg, the recipes in the [vcpkg guide](guide/vcpkg.md#recipes).

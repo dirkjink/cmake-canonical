@@ -56,7 +56,7 @@ The documents that are still being split into both are listed on the
 ## Usage
 
 Every preset uses the vcpkg toolchain; set `VCPKG_ROOT` first (setup in
-`docs/VCPKG.md`).
+[docs/guide/vcpkg.md](docs/guide/vcpkg.md#setup)).
 
 ```sh
 export VCPKG_ROOT=~/vcpkg

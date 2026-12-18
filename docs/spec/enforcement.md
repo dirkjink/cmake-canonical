@@ -67,7 +67,7 @@ run.
   one installation prefix per workspace
   (`.github/scripts/standalone-build.sh`).
 - *Runs:* job "Standalone against an installation (gcc-13)".
-- *Enforces:* LAY-2, LAY-13, CMK-9, CMK-12, CMK-13, CMK-14, CMK-15, TEST-3, DEP-1.
+- *Enforces:* LAY-2, LAY-13, CMK-9, CMK-12, CMK-13, CMK-14, CMK-15, TEST-3, DEP-1, DEP-7.
 
 ### Nested workspace standalone {#workspace-standalone}
 
@@ -102,7 +102,7 @@ run.
 - *What:* every gitlink has an entry in `.gitmodules` with a URL, and every
   entry has a gitlink (`.github/scripts/check-gitlinks.sh`).
 - *Runs:* job "Format, spelling and submodules".
-- *Enforces:* none yet.
+- *Enforces:* DEP-13.
 
 ### Documentation check {#check-docs}
 
@@ -180,7 +180,7 @@ run.
   assets are attached to the release.
 - *Runs:* `.github/workflows/release.yml`, on a published release and on
   demand.
-- *Enforces:* none yet.
+- *Enforces:* DEP-5.
 
 ## Outside the workflows
 
@@ -216,4 +216,4 @@ run.
 
 - *What:* rules that no automated check covers; a reviewer checks them.
 - *Runs:* every pull request.
-- *Enforces:* LAY-2, LAY-3, LAY-4, LAY-5, LAY-14, LAY-15, CMK-1, CMK-2, CMK-3, CMK-4, CMK-5, CMK-6, CMK-7, CMK-8, CMK-9, CMK-10, CMK-11, CMK-12, CMK-13, CMK-14, CMK-15, CMK-17, CMK-18, PRE-1, PRE-5, PRE-7, PRE-8, TEST-1, TEST-4, TEST-5, TEST-6, TEST-8, TEST-9.
+- *Enforces:* LAY-2, LAY-3, LAY-4, LAY-5, LAY-14, LAY-15, CMK-1, CMK-2, CMK-3, CMK-4, CMK-5, CMK-6, CMK-7, CMK-8, CMK-9, CMK-10, CMK-11, CMK-12, CMK-13, CMK-14, CMK-15, CMK-17, CMK-18, PRE-1, PRE-5, PRE-7, PRE-8, PRE-9, TEST-1, TEST-4, TEST-5, TEST-6, TEST-8, TEST-9, DEP-5, DEP-6, DEP-7, DEP-8, DEP-9, DEP-10, DEP-11, DEP-12, DEP-13, DEP-14, DEP-15, DEP-16, DEP-17, DEP-18, DEP-19, DEP-20, DEP-21, DEP-22, DEP-23, DEP-24, DEP-25, DEP-26, DEP-27, DEP-28, DEP-29, DEP-30, DEP-31, DEP-32, DEP-33, DEP-34, DEP-35.

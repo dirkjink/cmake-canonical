@@ -21,8 +21,8 @@ package build downloads it.
    - `cmake-canonical-X.Y.Z.tar.gz`, the source archive: `git archive` of
      the workspace plus the contents of every submodule
      (`.github/scripts/source-archive.sh`; GitHub's own *Source code*
-     archives leave submodules empty, [THIRD_PARTY.md](THIRD_PARTY.md#recipes)),
-   - `cmake-canonical-X.Y.Z.spdx.json`, the SBOM ([VCPKG.md](VCPKG.md#sbom-and-vulnerability-scan)),
+     archives leave submodules empty, [submodules guide](guide/submodules.md#source-archive)),
+   - `cmake-canonical-X.Y.Z.spdx.json`, the SBOM ([SBOM and vulnerability scan](VCPKG.md)),
    - `cmake-canonical-X.Y.Z.intoto.jsonl`, the SLSA provenance of both,
      signed via Sigstore by the SLSA generator.
 

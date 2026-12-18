@@ -22,7 +22,7 @@ specification ([layout](docs/spec/layout.md), [CMake](docs/spec/cmake.md),
 itself. Code under
 `third_party/` keeps its upstream style: compiler warnings, clang-tidy,
 clang-format and codespell skip it, sanitizers still instrument it; see
-[docs/THIRD_PARTY.md](docs/THIRD_PARTY.md). The same holds for `external/`,
+[DEP-22](docs/spec/dependencies.md#dep-22). The same holds for `external/`,
 repositories of our own used at a released version: they follow these
 conventions, but their own CI checks them.
 
@@ -569,7 +569,7 @@ Checks: >
 WarningsAsErrors: '*'
 # P1204R0 layout: sources live in <pkg>/<pkg>/, generated headers in
 # <build>/<pkg>/<pkg>/. Headers in other layouts are not analyzed, nor are
-# third-party headers: they are included as SYSTEM (docs/THIRD_PARTY.md).
+# third-party headers: they are included as SYSTEM (rule DEP-9).
 HeaderFilterRegex: '.*/([a-z0-9_]+)/\1/.*'
 CheckOptions:
   # GoogleTest's EXPECT_* and ASSERT_* expand to if and else: counted, they

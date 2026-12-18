@@ -21,11 +21,8 @@ when it is done.
 | Document (being split) | Contents |
 | --- | --- |
 | [Conventions](project/CONVENTION.md) | C and C++ coding conventions, with reasons |
-| [External dependencies](cmake-project-structure-p1204r0-guide.md) | `find_package`, FetchContent, git submodules and vcpkg at the CMake level, with reasons |
 | [Toolset](TOOLSET.md) | supported and tested versions of CMake, compilers and code quality tools |
-| [Third-party and external code](THIRD_PARTY.md) | choosing a dependency source; git submodules in `third_party/` and `external/`: inventory, rules, recipes, source archives |
-| [vcpkg](VCPKG.md) | the vcpkg integration: setup, rules, recipes; SBOM and vulnerability scan |
-| [vcpkg overlay ports guide](vcpkg-overlay-ports-guide.md) | patching or adding a library with an overlay port: resolution, patches, maintenance, exit |
+| [SBOM and vulnerability scan](VCPKG.md) | the SBOM from vcpkg's data and the OSV scan of the shipped ports |
 | [Releases](RELEASE.md) | how to make a release; reproducible source archive, SBOM and SLSA provenance |
 
 | Other pages | Contents |

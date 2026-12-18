@@ -16,7 +16,7 @@
 # - Packages: a directory directly below a workspace that is not special
 #   (below) and whose CMakeLists.txt calls project().
 # - Special at every workspace level: docs, third_party, external, build,
-#   workspaces, vcpkg-ports (overlay ports, docs/VCPKG.md, rule V6) and
+#   workspaces, vcpkg-ports (overlay ports, rule DEP-24) and
 #   every directory whose name starts with "." (tool settings such as
 #   .github).
 # - Excluded trees (LAYOUT_EXCLUDED_TREES): .github/layout-fixtures/, the

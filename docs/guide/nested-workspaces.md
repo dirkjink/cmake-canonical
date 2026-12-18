@@ -43,7 +43,7 @@ leave from a program package at the root. Packages carry no marker of
 autonomy in their name: every package is self-contained by definition, and
 the `lib` prefix denotes the kind of package, not its autonomy. The
 container mirrors `external/`: `external/` holds self-contained units from
-outside (submodules, [THIRD_PARTY.md](../THIRD_PARTY.md)), `workspaces/`
+outside (submodules, [git submodules](submodules.md#external)), `workspaces/`
 holds self-contained units from inside that may leave. A workspace that
 was extracted and is included again as a submodule moves from
 `workspaces/<name>/` to `external/<name>/`.
@@ -211,7 +211,7 @@ of this template before nested workspaces existed passes the checker
 single `CMakePresets.json` is valid, and so is the split. The vcpkg
 markers of a nested workspace are required only when the root has a
 manifest ([LAY-8](../spec/layout.md#lay-8)). A project that switched vcpkg
-off ([VCPKG.md](../VCPKG.md)) has none, and then a nested manifest is a
+off ([vcpkg guide](vcpkg.md#enabling)) has none, and then a nested manifest is a
 finding ([DEP-2](../spec/dependencies.md#dep-2)): the root would not
 install what it requests.
 

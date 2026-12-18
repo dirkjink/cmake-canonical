@@ -45,7 +45,7 @@ the infrastructure instead: [MIGRATION.md](MIGRATION.md).
 
    ```sh
    git status && git diff
-   export VCPKG_ROOT=~/vcpkg          # docs/VCPKG.md, "Setup on a new machine"
+   export VCPKG_ROOT=~/vcpkg          # docs/guide/vcpkg.md, "Setup on a new machine"
    cmake --workflow --preset ci
    git add -A && git commit -m "Adopt the cmake-canonical template"
    git push

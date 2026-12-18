@@ -8,16 +8,16 @@ need to change, or the library may have no port at all. In each case an
 builds one, how to write one and its patches, what it changes for caching,
 SBOM and scanning, and how to maintain it and eventually remove it again.
 
-The rules of this workspace are in [VCPKG.md](VCPKG.md). Rule V6 places
-overlay ports in `vcpkg-ports/<name>/`. This guide is the general background
-to that rule.
+The rules are [DEP-24](../spec/dependencies.md#dep-24), which places overlay ports in
+`vcpkg-ports/<name>/`, and [DEP-26 to DEP-35](../spec/dependencies.md#overlay-ports); this
+guide explains them and how vcpkg works with an overlay.
 
 Every statement marked *(tested)* was verified with vcpkg 2026-11-30 and the
-registry at commit `0e54c56` ([TOOLSET.md](TOOLSET.md#build-tools)). The test
+registry at commit `0e54c56` ([TOOLSET.md](../TOOLSET.md#build-tools)). The test
 project was a scratch manifest project with overlays for `fmt` and `zlib`,
 and a real patch on zlib 1.4.
 
-## In short
+## In short {#in-short}
 
 - An overlay port is a directory with the same name as a registry port. It
   holds a `vcpkg.json` and a `portfile.cmake`, plus any patches and helper
@@ -36,13 +36,14 @@ and a real patch on zlib 1.4.
   and Dependabot does not update it. It needs a documented reason, an
   upstream report and an exit condition.
 
-## When an overlay port is the right tool
+## When an overlay port is the right tool {#when}
 
-Choose the least invasive option that solves the problem:
+Choose the least invasive option that solves the problem
+([DEP-26](../spec/dependencies.md#dep-26)):
 
 | Need | Tool | Overlay port? |
 | --- | --- | --- |
-| A different version that the registry has | `overrides` in `vcpkg.json` (VCPKG.md, rule V2) | no |
+| A different version that the registry has | `overrides` in `vcpkg.json` ([DEP-6](../spec/dependencies.md#dep-6)) | no |
 | A newer registry version for everything | a new baseline (`vcpkg x-update-baseline`) | no |
 | Different compiler flags or CMake options for all ports | an overlay **triplet** (`VCPKG_CMAKE_CONFIGURE_OPTIONS`, `VCPKG_C_FLAGS`, per port with `if(PORT STREQUAL ...)`) | no |
 | A feature of the port switched on or off | `features` / `"default-features": false` in `vcpkg.json` | no |
@@ -50,19 +51,21 @@ Choose the least invasive option that solves the problem:
 | A fix to the port's own files (CMake config, usage, wrapper) | **overlay port** with a changed helper file | yes |
 | A library the registry does not have | **overlay port** written from scratch | yes |
 | Your own libraries, shared by several repositories | a custom git **registry** | no: a registry versions its ports, an overlay does not |
-| Code that you develop together with the project | not vcpkg: a package of the workspace (THIRD_PARTY.md) | no |
+| Code that you develop together with the project | not vcpkg: a package of the workspace ([DEP-14](../spec/dependencies.md#dep-14)) | no |
 
-Two alternatives are *not* recommended:
+Two alternatives are ruled out:
 
-- **Copying the sources into the repository (vendoring).** The library then
-  leaves vcpkg's SBOM and the vulnerability scan, and nothing records which
-  upstream version the copy came from.
-- **Editing the port in `$VCPKG_ROOT/ports`.** The checkout is not part of
-  the repository, so CI and other machines never see the change. A
-  `git pull` overwrites it. And with a `git` default registry (VCPKG.md,
-  rule V2), vcpkg does not even read ports from there.
+- **Copying the sources into the repository (vendoring,
+  [DEP-12](../spec/dependencies.md#dep-12)).** The library then leaves vcpkg's SBOM and the
+  vulnerability scan, and nothing records which upstream version the copy
+  came from.
+- **Editing the port in `$VCPKG_ROOT/ports` ([DEP-26](../spec/dependencies.md#dep-26)).** The
+  checkout is not part of the repository, so CI and other machines never
+  see the change. A `git pull` overwrites it. And with a `git` default
+  registry ([DEP-6](../spec/dependencies.md#dep-6)), vcpkg does not even read ports from
+  there.
 
-## How vcpkg finds a port
+## How vcpkg finds a port {#resolution}
 
 ### Where overlays come from
 
@@ -129,7 +132,7 @@ The install plan shows where each port comes from *(tested)*:
 `vcpkg install --dry-run` prints the plan without building. Use it to check
 that a new overlay is in effect.
 
-## Anatomy of an overlay port
+## Anatomy of an overlay port {#anatomy}
 
 ```text
 vcpkg-ports/
@@ -160,6 +163,8 @@ vcpkg-ports/
 }
 ```
 
+What [DEP-27](../spec/dependencies.md#dep-27) asks of these fields, and why:
+
 - **`version`** stays the upstream version that the patches apply to. Do not
   invent a version such as `1.3.3-patched`. The scan looks up the upstream
   version, and a different string makes it look like another release.
@@ -170,7 +175,7 @@ vcpkg-ports/
   The binary cache needs no such increment because the ABI hash already
   covers every file (see below).
 - **`license`** must be set, or the SPDX document says `NOASSERTION`
-  (VCPKG.md, rule V6).
+  ([DEP-24](../spec/dependencies.md#dep-24)).
 - **`description`**: add a sentence saying that the port is patched and why.
   The text is shown by `vcpkg search` and ends up in the SBOM.
 
@@ -209,7 +214,7 @@ and `vcpkg_extract_source_archive` (after `vcpkg_download_distfile`).
 It does not change when you add a patch. It changes only when `version` or
 `REF` changes.
 
-## How a patch is applied
+## How a patch is applied {#patches}
 
 During the build, the source helper does this:
 
@@ -239,9 +244,9 @@ Consequences:
   atomic per patch: a patch applies completely or not at all. The option
   `SKIP_PATCH_CHECK` of `vcpkg_from_github`, `vcpkg_from_git` and
   `vcpkg_extract_source_archive` turns the failure into a status message.
-  It exists for builds from a moving `HEAD_REF`. Do not use it in an
-  overlay, because a fix that silently stopped applying is what it would
-  hide.
+  It exists for builds from a moving `HEAD_REF`. An overlay does not use
+  it ([DEP-28](../spec/dependencies.md#dep-28)), because a fix that silently stopped applying
+  is what it would hide.
 - **Line endings:** git applies patches with `core.autocrlf=false`. Sources
   with CRLF files need CRLF in the patch context. Create the patch in a
   repository with `core.autocrlf=false` (below), or git rewrites the line
@@ -251,7 +256,7 @@ The default buildtrees directory is `$VCPKG_ROOT/buildtrees`.
 `--x-buildtrees-root=<dir>` moves it, which is useful for a clean
 experiment.
 
-## Creating an overlay port, step by step
+## Creating an overlay port, step by step {#creating}
 
 The example patches `libfoo`. Replace the name, and set `BASELINE` to the
 `baseline` of `vcpkg-configuration.json`.
@@ -294,8 +299,8 @@ git diff > /path/to/workspace/vcpkg-ports/libfoo/fix-overflow.patch
 git commit -qam "fix overflow"                     # the base for the next patch
 ```
 
-One patch per problem. Each patch is then reported, reviewed, upstreamed
-and dropped on its own.
+One patch per problem ([DEP-28](../spec/dependencies.md#dep-28)). Each patch is then
+reported, reviewed, upstreamed and dropped on its own.
 
 **5. Add the patch to `PATCHES`,** after the registry's patches, with a
 comment naming the problem and the upstream issue.
@@ -309,12 +314,13 @@ cmake --preset dev                                 # installs through the toolch
 grep -n "Applying patch" "$VCPKG_ROOT"/buildtrees/libfoo/stdout-*.log
 ```
 
-**7. Add a regression test in the project.** It must fail with the
-registry's port and pass with the overlay. The test is what later shows
-whether an upstream release really makes the patch unnecessary.
+**7. Add a regression test in the project** ([DEP-29](../spec/dependencies.md#dep-29)). It
+fails with the registry's port and passes with the overlay. The test is
+what later shows whether an upstream release really makes the patch
+unnecessary.
 
-**8. Document** the port (next section) and report the bug upstream, with
-the patch as a proposed fix.
+**8. Document** the port ([below](#documenting)) and report the bug
+upstream, with the patch as a proposed fix ([DEP-31](../spec/dependencies.md#dep-31)).
 
 ### Backporting a fix that upstream already merged
 
@@ -339,7 +345,7 @@ vcpkg_from_github(... PATCHES "${FIX_OVERFLOW}")
 A file in the repository is easier to review, and it does not depend on
 GitHub keeping that patch rendering byte-identical.
 
-## Overlay ports that patch no source
+## Overlay ports that patch no source {#no-source}
 
 Not every overlay changes the library's code:
 
@@ -371,11 +377,11 @@ Not every overlay changes the library's code:
 
   Upstream binaries cannot be patched and are not built with your triplet's
   flags (or sanitizers). Document that.
-- **Your own libraries** (VCPKG.md, rule V6), fetched with `vcpkg_from_git`
+- **Your own libraries** ([DEP-24](../spec/dependencies.md#dep-24)), fetched with `vcpkg_from_git`
   from an internal repository. Once several repositories need the same
   port, move it to a custom registry.
 
-## What an overlay changes around the build
+## What an overlay changes around the build {#around-the-build}
 
 **Binary cache and rebuilds.** vcpkg computes a package's ABI hash from,
 among other things, the hash of **every file in the port directory**. That
@@ -398,50 +404,57 @@ version (`1.3.3#3`) and the upstream download location
 (`git+https://github.com/example/libfoo@v1.3.3`) *(tested)*. The SBOM
 therefore shows that a library is patched, and with what.
 
-**Vulnerability scan.** The scan (VCPKG.md, *SBOM and vulnerability scan*)
-looks up the upstream source and version, not the patches. That means:
+**Vulnerability scan.** The scan ([SBOM and vulnerability
+scan](../VCPKG.md)) looks up the upstream source and version, not the
+patches. That means:
 
-- A vulnerability **fixed by your patch** is still reported. Record it in
-  `osv-scanner.toml` with the patch as the reason and an expiry date. Remove
-  the entry together with the patch.
+- A vulnerability **fixed by your patch** is still reported, so it becomes
+  an exception in `osv-scanner.toml` with the patch as its reason
+  ([DEP-32](../spec/dependencies.md#dep-32)).
 - A vulnerability **in the upstream version** is reported even though the
   overlay shadows newer registry versions. That is correct: you still ship
   that version.
 
-**CI path filters.** If the workflows skip build jobs for documentation-only
-changes, files under `vcpkg-ports/` must count as code, Markdown included,
-because they change the ABI hash and the build.
+**CI path filters.** The Build workflow skips the jobs that build and test
+for a pull request that changes only documentation, and Markdown counts as
+documentation. Files under `vcpkg-ports/` count as code, Markdown included
+([DEP-33](../spec/dependencies.md#dep-33)), because they change the ABI hash and the build:
+add the directory to the classification of the `changes` job in
+`.github/workflows/build.yml` with the first overlay port.
 
 **Dependabot** updates the registry baseline in `vcpkg-configuration.json`,
 but never an overlay port. Each overlay is pinned by hand.
 
-## Documenting an overlay port
+## Documenting an overlay port {#documenting}
 
-An overlay is a fork. Its documentation has to answer, for someone who meets
-it a year later, *why it exists, what it changes and when it can go*. Keep:
+An overlay is a fork. Its documentation ([DEP-30](../spec/dependencies.md#dep-30)) answers,
+for someone who meets it a year later, *why it exists, what it changes and
+when it can go*:
 
-- **An index** (`vcpkg-ports/README.md`): one table row per port with version
-  and port version, the reason (bug fix / config fix / not in registry /
-  internal), the number of patches and a link to the decision record, if the
-  project keeps such records. Below it, the maintenance rules.
-- **Per patch:**
-  - the problem, with a minimal reproducer;
-  - the cause, down to the file and line upstream;
-  - the fix, and what it deliberately does not change;
-  - how it was found (review, fuzzing, sanitizer);
-  - the regression test in the project;
-  - the upstream status: issue or pull request, date, open or merged, and
-    the release that contains it.
+- **The index** `vcpkg-ports/README.md`: one table row per port with
+  version and port version, the reason (bug fix / config fix / not in
+  registry / internal), the number of patches and a link to the decision
+  record, if the project keeps such records. Below it, the maintenance
+  rules.
+- **Per patch:** the problem with a minimal reproducer; the cause, down to
+  the file and line upstream; the fix, and what it deliberately does not
+  change; how it was found (review, fuzzing, sanitizer); the regression
+  test in the project; the upstream status: issue or pull request, date,
+  open or merged, and the release that contains it.
 - **Markers in the patched code.** A short comment such as
-  `/* <project>: ... */` on each changed hunk makes the change easy to find
-  in a debugger or a stack trace. Strip the markers from the copy you
+  `/* <project>: ... */` on each changed hunk makes the change easy to
+  find in a debugger or a stack trace. Strip the markers from the copy you
   propose upstream.
-- **A comment at the top of the portfile**, naming the base (the registry's
-  port at the baseline) and the exit condition.
+- **A comment at the top of the portfile**, naming the base (the
+  registry's port at the baseline) and the exit condition.
 
-## Maintenance
+Per-patch documentation inside the port directory feeds the ABI hash
+([above](#around-the-build)); keep it in `vcpkg-ports/README.md` if a
+rebuild on every documentation change is a problem.
 
-**Moving the baseline.** For every overlay port:
+## Maintenance {#maintenance}
+
+**Moving the baseline** ([DEP-34](../spec/dependencies.md#dep-34)). For every overlay port:
 
 1. Compare the overlay's files with the registry port at the **new**
    baseline:
@@ -466,37 +479,37 @@ the actual one *(tested)*. Put that in,
 then check that each patch still applies. An offset in the hunk headers is
 harmless. A conflict means rebasing the patch.
 
-**Exit.** Once an upstream release makes every patch of a port unnecessary
+**Exit** ([DEP-35](../spec/dependencies.md#dep-35)). Once an upstream release makes every patch of a port unnecessary
 *and* the baseline contains that release, delete the port's directory and its
 README section. The registry port takes over automatically. The regression
 tests prove that the fix is still there. Before that, a single patch that
 became unnecessary is dropped on its own: remove it from `PATCHES`, delete
 the file and raise `port-version`.
 
-**Upstreaming.** An overlay that is never upstreamed lives forever. Report
-each bug upstream with the reproducer and the patch, link the report from
-the README and check its status on every baseline move.
+**Upstreaming** ([DEP-31](../spec/dependencies.md#dep-31)). An overlay that is never
+upstreamed lives forever: the report, linked from the README and checked
+on every baseline move, is what lets it go.
 
-## Review checklist
+## Review checklist {#checklist}
 
-- [ ] An overlay is really needed (see *When an overlay port is the right
-      tool*).
-- [ ] The port is a copy of the registry's at the configured baseline, made
-      in a commit of its own, with every helper file and the registry's
-      patches.
-- [ ] `version` is the upstream version, `port-version` is above the
-      registry's, `license` is set, and `description` mentions the patch.
-- [ ] Each patch fixes one problem, applies after the registry's patches and
-      has a comment in `PATCHES`.
+- [ ] An overlay is really needed ([DEP-26](../spec/dependencies.md#dep-26)).
+- [ ] The port started as a copy of the registry's at the configured
+      baseline, with every helper file and the registry's patches;
+      `version`, `port-version` and `description` as in
+      [DEP-27](../spec/dependencies.md#dep-27); `license` set ([DEP-24](../spec/dependencies.md#dep-24)).
+- [ ] One problem per patch, after the registry's patches, each with a
+      comment in `PATCHES` ([DEP-28](../spec/dependencies.md#dep-28)).
 - [ ] `vcpkg install --dry-run` shows the overlay path; the build log shows
       every patch applied.
-- [ ] A regression test fails without the overlay and passes with it.
-- [ ] The README documents problem, cause, fix, test and upstream status.
-- [ ] The bug is reported upstream.
-- [ ] Scan exceptions for vulnerabilities fixed by the patch carry a reason
-      and an expiry date.
+- [ ] A regression test per patch ([DEP-29](../spec/dependencies.md#dep-29)).
+- [ ] The documentation of [DEP-30](../spec/dependencies.md#dep-30); the upstream report of
+      [DEP-31](../spec/dependencies.md#dep-31).
+- [ ] Scan exceptions for vulnerabilities the patch fixes
+      ([DEP-32](../spec/dependencies.md#dep-32)).
+- [ ] `vcpkg-ports/` counts as code in the Build workflow
+      ([DEP-33](../spec/dependencies.md#dep-33)).
 
-## Troubleshooting
+## Troubleshooting {#troubleshooting}
 
 | Symptom | Cause and fix |
 | --- | --- |
@@ -507,7 +520,7 @@ the README and check its status on every baseline move.
 | Every build rebuilds the port | Something in the port directory changes between builds (a generated file, an editor backup). Keep the directory clean. |
 | `error: existing downloaded file had an unexpected hash` | `REF` or `version` changed without updating `SHA512`, or upstream re-tagged the release. Verify the upstream tag before accepting a new hash. |
 
-## References
+## References {#references}
 
 - [vcpkg: overlay ports](https://learn.microsoft.com/vcpkg/concepts/overlay-ports)
 - [vcpkg: vcpkg-configuration.json](https://learn.microsoft.com/vcpkg/reference/vcpkg-configuration-json)
