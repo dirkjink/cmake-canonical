@@ -123,6 +123,19 @@ checks the blocks on every pull request
 ([test rationale](../spec/enforcement.md#test-rationale)); a test without a
 block fails it, as does a malformed block.
 
+The check finds a test by its form: a `TEST()` head whose name
+clang-format moved to the next line counts, and so does the body of a
+package's macro `<PKG>_FUZZ_TARGET(<Name>) { … }`, which a package with
+many fuzz targets can use to define `LLVMFuzzerTestOneInput` once, with
+shared helpers. Every `main()` below a package's `tests/` counts as a
+test; a program there that a test only builds or runs as its input, such
+as a program that must fail to link, names that test instead:
+
+```cpp
+// Not a test: libhello-tests.no-link, which builds it and expects the link to fail.
+int main() { return hello::internal_function(); }
+```
+
 ```sh
 python3 .github/scripts/generate-test-catalog.py --check   # every test has a well-formed block
 ```

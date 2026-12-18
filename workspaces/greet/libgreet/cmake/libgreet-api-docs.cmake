@@ -22,6 +22,9 @@ set(DOXYGEN_FILE_PATTERNS "*.hpp" "*.dox")
 set(DOXYGEN_EXCLUDE_SYMBOLS "greet::details" "details")
 set(DOXYGEN_EXTRACT_ALL NO)
 set(DOXYGEN_WARN_IF_UNDOCUMENTED YES)
+# A documented function without \param for each parameter, or without
+# \return for its value, is incomplete as well (rule CODE-36).
+set(DOXYGEN_WARN_NO_PARAMDOC YES)
 set(DOXYGEN_WARN_AS_ERROR FAIL_ON_WARNINGS)
 set(DOXYGEN_QUIET YES)
 # The export macro is noise in a signature: expanded to nothing.

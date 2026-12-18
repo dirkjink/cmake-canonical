@@ -145,10 +145,19 @@ the same port, a custom registry fits better.
 ## Caches {#caches}
 
 CI keeps vcpkg's binary cache (`VCPKG_BINARY_SOURCES`, recipe below) and
-its registry cache `~/.cache/vcpkg/registries` between runs
-([DEP-25](../spec/dependencies.md#dep-25)). A cached build restores each
-dependency instead of building it *(tested)*; the first registry fetch
-took 19 s and 142 MB in the test.
+its registry cache between runs ([DEP-25](../spec/dependencies.md#dep-25)),
+both in `.github/actions/setup-vcpkg` and `save-vcpkg`. A cached build
+restores each dependency instead of building it *(tested)*; the first
+registry fetch took 19 s and 142 MB in the test.
+
+The registry cache holds the clone of the git registry and the port trees
+vcpkg extracted from it; locally it is `~/.cache/vcpkg/registries`, in CI
+the directory that `X_VCPKG_REGISTRIES_CACHE` names, outside the checkout.
+It does not depend on the compiler, so the jobs share one per baseline
+and manifest. With fmt as the only dependency and the binary cache warm,
+configuring took 8.9 s with an empty registry cache and 2.8 s with a
+filled one, which held 144 MB *(tested)*. A workspace without
+dependencies fetches no registry and saves no registry cache.
 
 ## What changes in the workspace {#what-changes}
 

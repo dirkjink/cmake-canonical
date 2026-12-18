@@ -18,10 +18,11 @@ Where a test's rationale block lives:
   the build: CTest names the executable a test runs, compile_commands.json
   the sources compiled into it.
 - a fuzz target (a *.fuzz.cpp next to the code): at the top of
-  LLVMFuzzerTestOneInput(), found the same way; its regression test replays
-  the corpus.
+  LLVMFuzzerTestOneInput(), or of the body of the package's macro
+  <PKG>_FUZZ_TARGET(Name) that defines it, found the same way; its
+  regression test replays the corpus.
 - a GoogleTest test: at the top of the TEST(Suite, Name) body, matched by
-  "Suite.Name".
+  "Suite.Name"; a name that clang-format moved to the next line counts.
 - a test that runs a program with arguments (add_test in CMake, no test
   source of its own): in the comment block directly above
   add_test(NAME <name> ...).
@@ -41,7 +42,9 @@ block that breaks the shape: a missing label, the labels out of order, a
 label of its own, or no bare `//` line between the block and a following
 Given/When/Then stage line. It also fails on a test source (*.test.cpp, a
 main() below a package's tests/ directory, a TEST() body, a fuzz target's
-LLVMFuzzerTestOneInput()) without a block.
+entry point) without a block. A program below tests/ that a test only builds
+or runs as its input says so with a comment line "// Not a test: <the test>"
+and needs no block of its own (rule TEST-7).
 The Build workflow runs it on every pull request; the page generation
 applies the same checks.
 """
@@ -74,8 +77,15 @@ FIXTURES = ".github/layout-fixtures/"
 
 # GoogleTest's test definitions; the body starts after the first "{".
 TEST_RE = re.compile(r"^\s*(?:TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\(\s*(\w+)\s*,\s*(\w+)\s*\)")
+# The same head when clang-format put a long test name on the next line.
+TEST_HEAD_RE = re.compile(r"^\s*(?:TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\(\s*\w+\s*,\s*$")
 MAIN_RE = re.compile(r"^\s*int\s+main\s*\(")
-FUZZ_RE = re.compile(r'^\s*extern\s+"C"\s+int\s+LLVMFuzzerTestOneInput\s*\(')
+# libFuzzer's entry point, or a package's macro that defines it
+# (LIBHELLO_FUZZ_TARGET(Name) { ... }, rule TEST-8).
+FUZZ_RE = re.compile(r'^\s*(?:extern\s+"C"\s+int\s+(LLVMFuzzerTestOneInput)|([A-Z][A-Z0-9_]*_FUZZ_TARGET))\s*\(')
+# A program below tests/ whose main() is no test but the input of one, which
+# the comment names (rule TEST-7).
+NOT_A_TEST_RE = re.compile(r"^\s*//\s*Not a test:\s*\S")
 ADD_TEST_RE = re.compile(r"^\s*add_test\(\s*NAME\s+([^\s$)]+)")
 # CTest names a GoogleTest test like GoogleTest does: "Suite.Name", with an
 # instance prefix and a parameter suffix for parameterized and typed tests
@@ -162,8 +172,11 @@ def body_comment(lines: list[str], start: int) -> tuple[list[str], list[str], bo
     return comment, raw, reached_stage
 
 
-def is_test_source(source: Path) -> bool:
-    """A source whose main() is a test: *.test.cpp or below a tests/ dir."""
+def is_test_source(source: Path, lines: list[str]) -> bool:
+    """A source whose main() is a test: *.test.cpp or below a tests/ dir,
+    unless it says it is the input of another test ("// Not a test: ...")."""
+    if any(NOT_A_TEST_RE.match(line) for line in lines):
+        return False
     return source.name.endswith(".test.cpp") or "tests" in source.parts[:-1]
 
 
@@ -184,15 +197,20 @@ def extract_rationales():
     by_name, by_source, problems = {}, {}, []
     for source in tracked_files("*.cpp", "*.cc", "*.cxx", "*.mm"):
         lines = source.read_text(encoding="utf-8").splitlines()
+        test_source = is_test_source(source, lines)
         for i, line in enumerate(lines):
+            if TEST_HEAD_RE.match(line) and i + 1 < len(lines):
+                line = f"{line} {lines[i + 1].strip()}"
             test = TEST_RE.match(line)
-            fuzz = FUZZ_RE.match(line) and is_fuzz_target(source)
-            if not test and not fuzz and not (MAIN_RE.match(line) and is_test_source(source)):
+            fuzz = FUZZ_RE.match(line) if is_fuzz_target(source) else None
+            if not test and not fuzz and not (MAIN_RE.match(line) and test_source):
                 continue
             if test:
                 name = f"{test.group(1)}.{test.group(2)}"
+            elif fuzz:
+                name = f"{fuzz.group(1) or fuzz.group(2)}()"
             else:
-                name = "LLVMFuzzerTestOneInput()" if fuzz else "main()"
+                name = "main()"
             where = f"{source}:{i + 1}: {name}"
             parsed = parse_block(*body_comment(lines, i), where, problems)
             if not parsed:

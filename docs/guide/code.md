@@ -288,9 +288,11 @@ why:
 ## API reference {#api-reference}
 
 Doxygen (target `<pkg>_api_docs`, preset `docs`,
-[CMK-16](../spec/cmake.md#cmk-16)) fails on an undocumented element, so
-the reference on the docs site stays complete
-([CODE-36](../spec/code.md#code-36)) *(tested)*. A reference that
+[CMK-16](../spec/cmake.md#cmk-16)) fails on an undocumented element, and
+on a documented function that lacks `\param` for a parameter or `\return`
+for its value (`WARN_NO_PARAMDOC`), so the reference on the docs site
+stays complete ([CODE-36](../spec/code.md#code-36)) *(tested: without the
+`\param` of `hello::greet()` the target fails)*. A reference that
 silently skips what nobody documented looks complete and is not. The
 internal headers and the `details` namespaces are not part of the
 supported API, so they stay out.
