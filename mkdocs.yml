@@ -60,6 +60,7 @@ nav:
       - vcpkg: VCPKG.md
       - vcpkg overlay ports guide: vcpkg-overlay-ports-guide.md
       - Releases: RELEASE.md
+      - "Design: nested workspaces": design/nested-workspaces.md
       # template:begin
       - Using this template: TEMPLATE.md
       - Migrating an existing project: MIGRATION.md
