@@ -1,0 +1,102 @@
+# Presets
+
+Rules for the build policy and the presets that carry it. Keywords and the
+rule format: [specification](index.md). Reasons:
+[structure guide](../guide/structure.md#presets).
+
+### PRE-1: Build policy lives in presets {#pre-1}
+
+Build policy (warning flags, warnings as errors, static or shared
+libraries, sanitizers, coverage, compiler launchers) MUST be set in
+presets and MUST NOT be set in a `CMakeLists.txt`.
+
+- *Enforced by:* [review](enforcement.md#review)
+- *Rationale:* [Principles](../guide/structure.md#principles)
+
+### PRE-2: Presets only at a workspace root {#pre-2}
+
+`CMakePresets.json` and `CMakePresets.policy.json` MUST exist only in the
+root directory of a workspace. Packages have no presets; a package built
+on its own is configured on the command line.
+
+- *Enforced by:* [layout checker](enforcement.md#layout)
+- *Rationale:* [Presets](../guide/structure.md#presets)
+
+### PRE-3: One policy file, the same in every workspace {#pre-3}
+
+Once `workspaces/` exists, every workspace MUST have
+`CMakePresets.policy.json`, byte-identical to the root's, and its
+`CMakePresets.json` MUST include it. The policy file holds the hidden
+presets `base`, `vcpkg`, `flags`, `docs-policy` and `fuzz-policy`, and
+the presets `dev`, `shared`, `ci`, `multi`, `tidy` and `asan` with their
+build, test and workflow presets. `CMakePresets.json` holds only what
+names packages: the presets `docs` and `fuzz`, inheriting `docs-policy`
+and `fuzz-policy`, with their build, test and workflow presets. Without
+`workspaces/`, a single `CMakePresets.json` MAY hold everything.
+
+- *Enforced by:* [layout checker](enforcement.md#layout)
+- *Rationale:* [Presets](../guide/structure.md#presets)
+
+### PRE-4: The presets {#pre-4}
+
+Every workspace MUST provide these configure presets, with build and test
+presets of the same name:
+
+| Preset | Generator | Configuration | Libraries | Tests | Workflow preset |
+| --- | --- | --- | --- | --- | --- |
+| `dev` | Ninja | Debug | static | unit and functional | – |
+| `shared` | Ninja | Debug | shared | functional | – |
+| `ci` | Ninja | Release | static | unit and functional | yes |
+| `multi` | Ninja Multi-Config | Debug and Release | static | unit and functional | yes |
+| `tidy` | Ninja | Debug | static | none (clang-tidy while compiling) | – |
+| `asan` | Ninja | Debug | static | unit and functional, with AddressSanitizer and UndefinedBehaviorSanitizer | – |
+| `docs` | Ninja | Debug | static | unit and functional, with coverage, a JUnit report and the API reference | yes |
+| `fuzz` | Ninja | Debug | static | none (libFuzzer executables, Clang only) | – |
+
+- *Enforced by:* [compiler warnings as errors](enforcement.md#compile);
+  [sanitizers](enforcement.md#asan); [clang-tidy](enforcement.md#clang-tidy);
+  [site build](enforcement.md#site-build); [fuzzing](enforcement.md#fuzzing)
+- *Rationale:* [Presets](../guide/structure.md#presets)
+
+### PRE-5: Where presets build {#pre-5}
+
+The hidden preset `base`, which every configure preset inherits, MUST set
+`binaryDir` to `${sourceDir}/build/${presetName}`, `installDir` to
+`${sourceDir}/build/${presetName}-install`, the generator,
+`CMAKE_EXPORT_COMPILE_COMMANDS` to `ON` and `CMAKE_CXX_EXTENSIONS` to
+`OFF`. A preset with another generator MUST have a `binaryDir` of its own.
+
+- *Enforced by:* [review](enforcement.md#review)
+- *Rationale:* [Presets](../guide/structure.md#presets)
+
+### PRE-6: Warnings are errors only in `ci` {#pre-6}
+
+Only the preset `ci` MUST treat warnings as errors, and it MUST do so with
+`CMAKE_COMPILE_WARNING_AS_ERROR`, not with a compiler flag.
+
+- *Enforced by:* [compiler warnings as errors](enforcement.md#compile)
+- *Rationale:* [Presets](../guide/structure.md#presets)
+
+### PRE-7: Personal settings in user presets {#pre-7}
+
+Personal settings (compiler caches, build trees elsewhere, local
+toolchains, job pools) MUST go into `CMakeUserPresets.json`, which is
+ignored by git and never checked in.
+
+- *Enforced by:* [review](enforcement.md#review)
+- *Rationale:* [Presets](../guide/structure.md#presets)
+
+### PRE-8: Schema version 6 {#pre-8}
+
+The presets files MUST use schema version 6.
+
+- *Enforced by:* [review](enforcement.md#review)
+- *Rationale:* [IDE support](../guide/ides.md#schema-version)
+
+## Former IDs
+
+| Former ID | Where | Now |
+| --- | --- | --- |
+| Principle 3 | CMake structure guide, "Principles" | PRE-1 |
+| C2 | layout checker | PRE-2, PRE-3 |
+| Appendix C | `CONVENTION.md` | PRE-3, PRE-4, PRE-5 |

@@ -2,36 +2,43 @@
 # Distributed under the terms of the MIT License.
 # SPDX-License-Identifier: MIT
 
-# Checks the layout rules of the CMake structure guide, section "Nested
-# workspaces", on the layout layout.cmake finds. Every finding is printed as
-#   layout: [C<n>] <path>: <what is wrong>
+# Checks the layout rules of the specification (docs/spec/layout.md,
+# presets.md, dependencies.md) on the layout layout.cmake finds. Every
+# finding is printed with the ID of the rule it violates,
+#   layout: [<rule ID>] <path>: <what is wrong>
 # and any finding fails the script. A project without workspaces/ that
-# follows the guide passes unchanged.
+# follows the rules passes unchanged. docs/spec/enforcement.md, "Layout
+# checker", lists the rules checked here:
 #
-# C1  workspace markers: CMakeLists.txt that calls project() and defines no
-#     target, CMakePresets.json; with a root manifest, vcpkg.json and
-#     vcpkg-configuration.json in every nested workspace; nothing but
-#     directories in workspaces/; every package and nested workspace added
-#     exactly once by its workspace; a nested manifest named after its
-#     directory ("_" -> "-")
-# C2  CMakePresets.json and CMakePresets.policy.json only in a workspace
-#     root; with workspaces/, the policy file in the root and in every
-#     nested workspace, byte for byte the same
-# C3  no workspaces/ inside a nested workspace
-# C4  every directory at workspace level is special or a package; no
-#     vcpkg.json or vcpkg-configuration.json inside a package
-# C5  the root manifest requests every port, feature and override a nested
-#     manifest requests; identical registry pin
-# C6  in the CMake files of workspaces and packages no CMAKE_SOURCE_DIR,
-#     CMAKE_BINARY_DIR or ../, no include() from outside the directory; in
-#     sources no #include "../..."
-# C7  a package of a nested workspace finds only packages of the same
-#     workspace (find_package, find_dependency); the root adds its nested
-#     workspaces before its own packages
+# LAY-1   every directory at workspace level is special or a package
+# LAY-6   in the CMake files of workspaces and packages no CMAKE_SOURCE_DIR,
+#         CMAKE_BINARY_DIR or ../, no include() from outside the directory;
+#         in sources no #include "../..."
+# LAY-7   nothing but directories in workspaces/
+# LAY-8   workspace markers: CMakeLists.txt that calls project(),
+#         CMakePresets.json; with a root manifest, vcpkg.json and
+#         vcpkg-configuration.json in every nested workspace
+# LAY-9   a workspace's CMakeLists.txt defines no target
+# LAY-10  every package and nested workspace added exactly once by its
+#         workspace
+# LAY-11  the root adds its nested workspaces before its own packages
+# LAY-12  no workspaces/ inside a nested workspace
+# LAY-13  a package of a nested workspace finds only packages of the same
+#         workspace (find_package, find_dependency)
+# PRE-2   CMakePresets.json and CMakePresets.policy.json only in a workspace
+#         root
+# PRE-3   with workspaces/, the policy file in the root and in every nested
+#         workspace, byte for byte the same
+# DEP-1   no vcpkg.json or vcpkg-configuration.json inside a package
+# DEP-2   the root manifest requests every port, feature and override a
+#         nested manifest requests; no nested manifest without a root one
+# DEP-3   identical registry pin
+# DEP-4   a nested manifest named after its directory ("_" -> "-")
 #
-# C6 and C7 are heuristics on the text (layout_read_cmake() drops comments
-# line by line; paths built from variables are not followed; C7 sees only
-# the names of find_package() and find_dependency() calls).
+# The checks of LAY-6 and LAY-13 are heuristics on the text
+# (layout_read_cmake() drops comments line by line; paths built from
+# variables are not followed; LAY-13 sees only the names of find_package()
+# and find_dependency() calls).
 #
 # Usage: cmake [-D LAYOUT_ROOT=<dir>] -P .github/scripts/check-layout.cmake
 
@@ -48,8 +55,8 @@ layout_get(nested LAYOUT_NESTED)
 layout_get(packages LAYOUT_PACKAGES)
 
 set(findings "")
-macro(finding check path text)
-  list(APPEND findings "[${check}] ${path}: ${text}")
+macro(finding rule path text)
+  list(APPEND findings "[${rule}] ${path}: ${text}")
 endmacro()
 
 set(all_names "")
@@ -65,10 +72,10 @@ else()
   set(uses_vcpkg FALSE)
 endif()
 
-# --- C1: workspace markers and wiring -----------------------------------------------
+# --- LAY-7 to LAY-10, DEP-4: workspace markers and wiring -----------------------------
 layout_get(loose LAYOUT_LOOSE)
 foreach(file IN LISTS loose)
-  finding(C1 "${file}" "workspaces/ holds nested workspaces only, no files")
+  finding(LAY-7 "${file}" "workspaces/ holds nested workspaces only, no files")
 endforeach()
 
 foreach(ws IN ITEMS . ${nested})
@@ -84,7 +91,7 @@ foreach(ws IN ITEMS . ${nested})
   endif()
   foreach(marker IN LISTS markers)
     if(NOT EXISTS "${root}/${prefix}${marker}")
-      finding(C1 "${prefix}${marker}" "missing, a workspace has CMakeLists.txt and CMakePresets.json, and with vcpkg a vcpkg.json and vcpkg-configuration.json")
+      finding(LAY-8 "${prefix}${marker}" "missing, a workspace has CMakeLists.txt and CMakePresets.json, and with vcpkg a vcpkg.json and vcpkg-configuration.json")
     endif()
   endforeach()
 
@@ -92,11 +99,11 @@ foreach(ws IN ITEMS . ${nested})
   if(EXISTS "${cmake_lists}")
     layout_calls_project("${cmake_lists}" calls_project)
     if(NOT calls_project)
-      finding(C1 "${prefix}CMakeLists.txt" "a workspace calls project()")
+      finding(LAY-8 "${prefix}CMakeLists.txt" "a workspace calls project()")
     endif()
     layout_read_cmake("${cmake_lists}" text)
     if(text MATCHES "(^|[^A-Za-z0-9_])(add_library|add_executable|add_custom_target)[ \t\r\n]*\\(")
-      finding(C1 "${prefix}CMakeLists.txt" "defines a target (${CMAKE_MATCH_2}), a workspace only adds packages")
+      finding(LAY-9 "${prefix}CMakeLists.txt" "defines a target (${CMAKE_MATCH_2}), a workspace only adds packages")
     endif()
   endif()
 
@@ -116,9 +123,9 @@ foreach(ws IN ITEMS . ${nested})
       endif()
     endforeach()
     if(count EQUAL 0)
-      finding(C1 "${prefix}${dir}" "not added by ${prefix}CMakeLists.txt (add_subdirectory)")
+      finding(LAY-10 "${prefix}${dir}" "not added by ${prefix}CMakeLists.txt (add_subdirectory)")
     elseif(count GREATER 1)
-      finding(C1 "${prefix}${dir}" "added ${count} times by ${prefix}CMakeLists.txt")
+      finding(LAY-10 "${prefix}${dir}" "added ${count} times by ${prefix}CMakeLists.txt")
     endif()
   endforeach()
 
@@ -128,12 +135,12 @@ foreach(ws IN ITEMS . ${nested})
     string(REPLACE "_" "-" expected_name "${ws_name}")
     string(JSON manifest_name ERROR_VARIABLE error GET "${manifest}" name)
     if(error OR NOT manifest_name STREQUAL expected_name)
-      finding(C1 "${prefix}vcpkg.json" "\"name\" must be \"${expected_name}\", the name of the workspace (vcpkg: lowercase letters, digits, '-')")
+      finding(DEP-4 "${prefix}vcpkg.json" "\"name\" must be \"${expected_name}\", the name of the workspace (vcpkg: lowercase letters, digits, '-')")
     endif()
   endif()
 endforeach()
 
-# --- C2: presets only in workspaces, one policy file ------------------------------
+# --- PRE-2, PRE-3: presets only in workspaces, one policy file ------------------------
 set(workspace_prefixes "")
 foreach(ws IN LISTS nested)
   list(APPEND workspace_prefixes "${ws}/")
@@ -145,41 +152,41 @@ foreach(file IN LISTS files)
     endif()
     string(REGEX REPLACE "[^/]+$" "" dir "${file}")
     if(NOT dir STREQUAL "" AND NOT dir IN_LIST workspace_prefixes)
-      finding(C2 "${file}" "presets belong to a workspace root, packages build with the presets of their workspace")
+      finding(PRE-2 "${file}" "presets belong to a workspace root, packages build with the presets of their workspace")
     endif()
   endif()
 endforeach()
 if(nested)
   set(policy "CMakePresets.policy.json")
   if(NOT EXISTS "${root}/${policy}")
-    finding(C2 "${policy}" "missing, with workspaces/, every workspace includes the same policy file")
+    finding(PRE-3 "${policy}" "missing, with workspaces/, every workspace includes the same policy file")
   else()
     file(SHA256 "${root}/${policy}" root_policy)
     foreach(ws IN LISTS nested)
       if(NOT EXISTS "${root}/${ws}/${policy}")
-        finding(C2 "${ws}/${policy}" "missing, every workspace includes the root's policy file")
+        finding(PRE-3 "${ws}/${policy}" "missing, every workspace includes the root's policy file")
       else()
         file(SHA256 "${root}/${ws}/${policy}" ws_policy)
         if(NOT ws_policy STREQUAL root_policy)
-          finding(C2 "${ws}/${policy}" "differs from the root's, the policy file is a byte-identical copy")
+          finding(PRE-3 "${ws}/${policy}" "differs from the root's, the policy file is a byte-identical copy")
         endif()
       endif()
     endforeach()
   endif()
 endif()
 
-# --- C3: one level of nesting ----------------------------------------------------------
+# --- LAY-12: one level of nesting -----------------------------------------------------
 foreach(ws IN LISTS nested)
   foreach(file IN LISTS files)
     string(FIND "${file}" "${ws}/workspaces/" position)
     if(position EQUAL 0)
-      finding(C3 "${ws}/workspaces" "a nested workspace contains no workspaces/")
+      finding(LAY-12 "${ws}/workspaces" "a nested workspace contains no workspaces/")
       break()
     endif()
   endforeach()
 endforeach()
 
-# --- C4: packages and nothing else ---------------------------------------------------
+# --- LAY-1, DEP-1: packages and nothing else ------------------------------------------
 foreach(ws IN ITEMS . ${nested})
   if(ws STREQUAL ".")
     set(prefix "")
@@ -189,19 +196,19 @@ foreach(ws IN ITEMS . ${nested})
   layout_id(id "${ws}")
   layout_get(other LAYOUT_WS_${id}_OTHER)
   foreach(dir IN LISTS other)
-    finding(C4 "${prefix}${dir}" "neither a special directory nor a package (a CMakeLists.txt that calls project())")
+    finding(LAY-1 "${prefix}${dir}" "neither a special directory nor a package (a CMakeLists.txt that calls project())")
   endforeach()
 endforeach()
 foreach(path IN LISTS packages)
   foreach(file IN LISTS files)
     string(FIND "${file}" "${path}/" position)
     if(position EQUAL 0 AND file MATCHES "/(vcpkg|vcpkg-configuration)\\.json$")
-      finding(C4 "${file}" "a package has no manifest, it uses its workspace's (docs/VCPKG.md, rule V1)")
+      finding(DEP-1 "${file}" "a package has no manifest, it uses its workspace's")
     endif()
   endforeach()
 endforeach()
 
-# --- C5: the root manifest covers every nested one -------------------------------
+# --- DEP-2, DEP-3: the root manifest covers every nested one --------------------------
 # The requests of a manifest as "port" and "port:feature", from
 # "dependencies" and from the dependencies of every feature.
 function(manifest_requests json out)
@@ -273,7 +280,7 @@ foreach(ws IN LISTS nested)
     continue()
   endif()
   if(NOT uses_vcpkg)
-    finding(C5 "${ws}/vcpkg.json" "the root has no manifest, so a build of the repository would not install what this one requests")
+    finding(DEP-2 "${ws}/vcpkg.json" "the root has no manifest, so a build of the repository would not install what this one requests")
     continue()
   endif()
   file(READ "${root}/${ws}/vcpkg.json" manifest)
@@ -281,9 +288,9 @@ foreach(ws IN LISTS nested)
   foreach(request IN LISTS requests)
     if(NOT request IN_LIST root_requests)
       if(request MATCHES "^([^:]+):(.+)$")
-        finding(C5 "${ws}/vcpkg.json" "requests feature \"${CMAKE_MATCH_2}\" of \"${CMAKE_MATCH_1}\", which the root manifest does not")
+        finding(DEP-2 "${ws}/vcpkg.json" "requests feature \"${CMAKE_MATCH_2}\" of \"${CMAKE_MATCH_1}\", which the root manifest does not")
       else()
-        finding(C5 "${ws}/vcpkg.json" "requests port \"${request}\", which the root manifest does not")
+        finding(DEP-2 "${ws}/vcpkg.json" "requests port \"${request}\", which the root manifest does not")
       endif()
     endif()
   endforeach()
@@ -312,7 +319,7 @@ foreach(ws IN LISTS nested)
         endforeach()
       endif()
       if(NOT matched)
-        finding(C5 "${ws}/vcpkg.json" "override of \"${name}\" is not in the root manifest, only the top-level manifest's overrides take effect")
+        finding(DEP-2 "${ws}/vcpkg.json" "override of \"${name}\" is not in the root manifest, only the top-level manifest's overrides take effect")
       endif()
     endforeach()
   endif()
@@ -333,12 +340,12 @@ foreach(ws IN LISTS nested)
       string(JSON equal EQUAL "${value}" "${root_value}")
     endif()
     if(NOT equal)
-      finding(C5 "${ws}/vcpkg-configuration.json" "\"${key}\" differs from the root's, every workspace pins the same registry")
+      finding(DEP-3 "${ws}/vcpkg-configuration.json" "\"${key}\" differs from the root's, every workspace pins the same registry")
     endif()
   endforeach()
 endforeach()
 
-# --- C6: paths stay inside the directory -----------------------------------------
+# --- LAY-6: paths stay inside the directory -------------------------------------------
 set(cmake_files "")
 set(source_files "")
 foreach(ws IN ITEMS . ${nested})
@@ -374,28 +381,28 @@ set(not_name "[^A-Za-z0-9_]")
 foreach(file IN LISTS cmake_files)
   layout_read_cmake("${root}/${file}" text)
   if(text MATCHES "${word_start}(CMAKE_SOURCE_DIR|CMAKE_BINARY_DIR)([^A-Za-z0-9_]|$)")
-    finding(C6 "${file}" "uses ${CMAKE_MATCH_2}, which is the enclosing root's directory in a workspace build, use PROJECT_SOURCE_DIR, PROJECT_BINARY_DIR or the CMAKE_CURRENT_ variants")
+    finding(LAY-6 "${file}" "uses ${CMAKE_MATCH_2}, which is the enclosing root's directory in a workspace build, use PROJECT_SOURCE_DIR, PROJECT_BINARY_DIR or the CMAKE_CURRENT_ variants")
   endif()
   if(text MATCHES "\\.\\./")
-    finding(C6 "${file}" "uses a ../ path, a workspace or package reaches nothing outside its directory")
+    finding(LAY-6 "${file}" "uses a ../ path, a workspace or package reaches nothing outside its directory")
   endif()
   string(REGEX MATCHALL "${not_name}include[ \t\r\n]*\\([ \t\r\n]*\"?[^ \t\r\n\")]+" includes "\n${text}")
   foreach(include IN LISTS includes)
     string(REGEX MATCH "include[ \t\r\n]*\\([ \t\r\n]*\"?(.*)" unused "${include}")
     set(argument "${CMAKE_MATCH_1}")
     if(argument MATCHES "^/" OR (argument MATCHES "^\\$\\{" AND NOT argument MATCHES "^\\$\\{(CMAKE_CURRENT_LIST_DIR|CMAKE_CURRENT_SOURCE_DIR|PROJECT_SOURCE_DIR)\\}"))
-      finding(C6 "${file}" "include(${argument}) may read a file outside the directory")
+      finding(LAY-6 "${file}" "include(${argument}) may read a file outside the directory")
     endif()
   endforeach()
 endforeach()
 foreach(file IN LISTS source_files)
   file(READ "${root}/${file}" text)
   if(text MATCHES "(^|\n)[ \t]*#[ \t]*include[ \t]*\"\\.\\./")
-    finding(C6 "${file}" "#include \"../...\", include with the package prefix: #include <package/...>")
+    finding(LAY-6 "${file}" "#include \"../...\", include with the package prefix: #include <package/...>")
   endif()
 endforeach()
 
-# --- C7: dependency direction --------------------------------------------------------
+# --- LAY-11, LAY-13: dependency direction ---------------------------------------------
 foreach(path IN LISTS packages)
   layout_id(id "${path}")
   layout_get(ws LAYOUT_PKG_${id}_WORKSPACE)
@@ -420,7 +427,7 @@ foreach(path IN LISTS packages)
         layout_get(other_name LAYOUT_PKG_${other_id}_NAME)
         layout_get(other_ws LAYOUT_PKG_${other_id}_WORKSPACE)
         if(other_name STREQUAL name AND NOT other_ws STREQUAL ws)
-          finding(C7 "${file}" "finds ${name} (${other}) outside its workspace ${ws}, a nested workspace depends only on itself and its manifest's ports")
+          finding(LAY-13 "${file}" "finds ${name} (${other}) outside its workspace ${ws}, a nested workspace depends only on itself and its manifest's ports")
         endif()
       endforeach()
     endforeach()
@@ -433,17 +440,17 @@ foreach(dir IN LISTS root_added)
   if(dir IN_LIST root_packages AND seen_package STREQUAL "")
     set(seen_package "${dir}")
   elseif(dir IN_LIST nested AND NOT seen_package STREQUAL "")
-    finding(C7 "CMakeLists.txt" "adds ${dir} after the package ${seen_package}, nested workspaces come first, they may be producers of the root's packages")
+    finding(LAY-11 "CMakeLists.txt" "adds ${dir} after the package ${seen_package}, nested workspaces come first, they may be producers of the root's packages")
   endif()
 endforeach()
 
-# --- Result ------------------------------------------------------------------------------
+# --- Result ---------------------------------------------------------------------------
 list(LENGTH findings count)
 if(count GREATER 0)
   foreach(text IN LISTS findings)
     message("layout: ${text}")
   endforeach()
-  message(FATAL_ERROR "layout: ${count} finding(s); rules: docs/cmake-project-structure-p1204r0-guide.md, section \"Nested workspaces\"")
+  message(FATAL_ERROR "layout: ${count} finding(s); the rules: docs/spec/ (layout.md, presets.md, dependencies.md)")
 endif()
 list(LENGTH nested nested_count)
 list(LENGTH packages package_count)

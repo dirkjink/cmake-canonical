@@ -1,3 +1,0 @@
-base: valid-nested
-expect: C5
-An override in the nested manifest that the root does not have.

@@ -34,7 +34,7 @@ the infrastructure instead: [MIGRATION.md](MIGRATION.md).
    nested workspace, `workspaces/greet/`, with its `add_subdirectory()`,
    its options in `CMakePresets.json` and its API reference link; pass
    `--keep-nested-example` to keep it as a starting point for a nested
-   workspace of your own (CMake structure guide, "Nested workspaces"). The
+   workspace of your own ([nested workspaces](guide/nested-workspaces.md)). The
    policy file `CMakePresets.policy.json` and the layout checker with its
    fixtures stay either way. Nothing is committed. Rules for the
    names: the repository name is lowercase with digits and single `-`

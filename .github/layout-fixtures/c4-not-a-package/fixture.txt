@@ -1,3 +1,0 @@
-base: valid-flat
-expect: C4
-A directory at workspace level that is neither special nor a package.

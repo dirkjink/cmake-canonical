@@ -1,8 +1,8 @@
 # 0002: Spec and guide, a documentation structure with rule IDs
 
-**Status:** accepted on 2026-12-18; implementation in phases 2 to 6
-(section "Phases") pending. Phase 1 is this record and the move of the
-design document of nested workspaces into `docs/decisions/`.
+**Status:** accepted on 2026-12-18; phases 1 to 3 (section "Phases")
+implemented, phases 4 to 6 pending. Phase 1 is this record and the move of
+the design document of nested workspaces into `docs/decisions/`.
 
 ## Context
 

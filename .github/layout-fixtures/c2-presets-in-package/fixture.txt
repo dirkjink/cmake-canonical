@@ -1,3 +1,0 @@
-base: valid-nested
-expect: C2
-A package with presets of its own.

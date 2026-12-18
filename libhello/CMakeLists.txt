@@ -119,7 +119,7 @@ libhello_add_unit_test(libhello/details/format.test.cpp)
 # --- Fuzz targets -------------------------------------------------------------------
 # A fuzz target (*.fuzz.cpp next to the code, like a unit test) defines
 # libFuzzer's entry point LLVMFuzzerTestOneInput and checks the invariants
-# of the code under test (CONVENTION.md, section 9). It is built one of two
+# of the code under test (docs/spec/testing.md, TEST-8). It is built one of two
 # ways:
 # - regression, in every test run and with any compiler: linked with
 #   fuzz/regression_main.cpp, it replays the empty input and its corpus

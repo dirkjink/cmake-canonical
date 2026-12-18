@@ -20,8 +20,8 @@ set(HELLO_BUILD_TESTS ON)
 
 # Order matters only for if(NOT TARGET ...) lookups: producers first.
 # Nested workspaces come before the root's own packages: their packages
-# may be producers of the root's, never consumers (CMake structure guide,
-# "Nested workspaces"). Each sets its own packages' test switches.
+# may be producers of the root's, never consumers (docs/spec/layout.md,
+# LAY-11). Each sets its own packages' test switches.
 # nested-example:begin
 add_subdirectory(workspaces/greet)
 # nested-example:end

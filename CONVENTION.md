@@ -15,9 +15,11 @@ three rules of decision:
 Each rule states why it exists. Rules marked *(tested)* were verified on the
 workspace template with the tool versions listed in [docs/TOOLSET.md](docs/TOOLSET.md).
 
-Project structure, CMake and test layout are covered by the
-[CMake structure guide](docs/cmake-project-structure-p1204r0-guide.md)
-(P1204R0 layout); this document covers the code itself. Code under
+Project structure, CMake, presets and tests are covered by the
+specification ([layout](docs/spec/layout.md), [CMake](docs/spec/cmake.md),
+[presets](docs/spec/presets.md), [testing](docs/spec/testing.md)) and the
+[structure guide](docs/guide/structure.md); this document covers the code
+itself. Code under
 `third_party/` keeps its upstream style: compiler warnings, clang-tidy,
 clang-format and codespell skip it, sanitizers still instrument it; see
 [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md). The same holds for `external/`,
@@ -45,12 +47,12 @@ conventions, but their own CI checks them.
 
 | Topic | Rule |
 | --- | --- |
-| C++ standard | C++20, requested per target with `target_compile_features(<t> PUBLIC cxx_std_20)` |
-| C standard | C17, requested with `target_compile_features(<t> PUBLIC c_std_17)` |
-| Extensions | Off: `CMAKE_CXX_EXTENSIONS=OFF` in the base preset, so the compiler gets `-std=c++20`, not `-std=gnu++20` *(tested)* |
+| C++ standard | C++20, requested per target ([CMK-6](docs/spec/cmake.md#cmk-6)): `target_compile_features(<t> PUBLIC cxx_std_20)` |
+| C standard | C17, requested per target: `target_compile_features(<t> PUBLIC c_std_17)` |
+| Extensions | Off ([PRE-5](docs/spec/presets.md#pre-5)), so the compiler gets `-std=c++20`, not `-std=gnu++20` *(tested)* |
 | Compilers | GCC and Clang on Linux, in the versions listed in [docs/TOOLSET.md](docs/TOOLSET.md#compilers); MSVC must stay possible (no GCC-only builtins without a fallback) |
 | Warnings | `-Wall -Wextra -Wpedantic -Wconversion -Wdate-time` (GCC/Clang), set in presets. MSVC would need `/W4 /permissive-` in presets of its own; the template has none, it supports Linux only ([docs/TOOLSET.md](docs/TOOLSET.md#platforms)) |
-| Warnings as errors | Only in CI, via `CMAKE_COMPILE_WARNING_AS_ERROR` in the `ci` preset |
+| Warnings as errors | Only in CI: [PRE-6](docs/spec/presets.md#pre-6) |
 | Reproducible builds | The same commit and compiler give byte-identical objects, libraries and programs, wherever the source is checked out and with debug information *(tested)*. The `ci` preset maps the source directory away (`-ffile-prefix-map=${sourceDir}/=`; its build directory and vcpkg's headers lie below it), `-Wdate-time` rejects `__DATE__` and `__TIME__`. The Build workflow checks both (job "Reproducible") |
 
 **Why C++20:** in 2025, 43 % of C++ developers regularly use C++17, 34 %
@@ -393,68 +395,9 @@ where a check exists.
 
 ## 9. Tests
 
-Layout and CMake rules are in the
-[CMake structure guide](docs/cmake-project-structure-p1204r0-guide.md); for
-the code:
-
-- Unit tests are `*.test.cpp` next to the code, one executable each; exit code
-  0 means success.
-- When a framework is needed, use GoogleTest. *Why:* it is the most used C++
-  test framework (31 % in 2025, next is CppUnit with 8 %), and also the most
-  used in C (13 %).
-- Tests are deterministic: no sleeps, no wall-clock time, no network; time and
-  randomness are injected.
-- **Rationale block:** every test opens with three comments in exactly this
-  order: `What is tested:`, `Success criteria:`, `Why it matters:`. A label
-  may continue over several lines (indented continuation lines); there is
-  no fourth label. If Given/When/Then comments follow, a line holding only
-  `//` comes first.
-
-  ```cpp
-  int main() {
-    // What is tested: hello::greet() builds the greeting around the name.
-    // Success criteria: greet("World") returns exactly "Hello, <World>!".
-    // Why it matters: the greeting is the library's contract.
-    //
-    // When / Then
-    return hello::greet("World") == "Hello, <World>!" ? 0 : 1;
-  }
-  ```
-
-  Where it goes: at the top of `main()` of a test executable, at the top of
-  the body of a GoogleTest `TEST(Suite, Name)`, or, for a test that only runs
-  a program (`add_test` in CMake, no source of its own), as `#` comments
-  directly above `add_test(NAME <name> ...)`.
-- From the blocks and the test run, `.github/scripts/generate-test-catalog.py`
-  generates the **Test evidence** page of the docs site. The Build workflow
-  checks the blocks on every pull request (`--check`); a test without a block
-  fails it, as does a malformed block. *Why:* the page shows for every test
-  why it exists and what it proves, generated from the code and a real run,
-  so it cannot drift from the suite.
-- The generated pages (`docs/tests/`, `docs/project/`) are **not** checked in
-  and not edited by hand.
-- **Fuzzing:** code that processes data from outside or computes bounds gets a
-  fuzz target: `*.fuzz.cpp` next to the code, like a unit test, registered
-  with `<pkg>_add_fuzz_target()`. It defines libFuzzer's entry point
-  `LLVMFuzzerTestOneInput`, checks the invariants of the code under test,
-  calls `std::abort()` when one breaks, and carries the same rationale block
-  as a test. A target runs two ways:
-  - **regression, in every test run** and with every compiler, as the test
-    `<pkg>.<path>.fuzz`: linked with `<pkg>/fuzz/regression_main.cpp`, it
-    replays the empty input and every file in `<pkg>/fuzz/corpus/<target>/`
-    *(tested)*;
-  - **fuzzing, nightly** in the workflow `fuzz.yml`: libFuzzer with
-    AddressSanitizer and UndefinedBehaviorSanitizer (preset `fuzz`, Clang
-    only), one job per target *(tested)*. Locally:
-    `CXX=clang++-20 cmake --preset fuzz && cmake --build --preset fuzz`, then
-    `build/fuzz/<pkg>/<target> <work dir> <pkg>/fuzz/corpus/<target>`.
-
-  A finding (artifact `fuzz-finding-<target>`) goes into the target's corpus
-  and is a permanent regression input from then on; then the code is fixed.
-  The targets are found by their file name; there is no list of them.
-  *Why:* the standard entry point needs no framework, OSS-Fuzz and the
-  OpenSSF Scorecard recognize it, and the regression mode keeps every
-  finding fixed with any compiler.
+The rules for tests are in the specification: [testing](docs/spec/testing.md)
+(TEST-1 to TEST-9), with their reasons in the
+[testing guide](docs/guide/testing.md).
 
 ---
 
@@ -669,54 +612,6 @@ CheckOptions:
   readability-identifier-naming.EnumConstantCase: UPPER_CASE
 ...
 ```
-
-## Appendix C: presets
-
-The policy lives in `CMakePresets.policy.json`, the same in every workspace;
-`docs` and `fuzz` are defined in each workspace's `CMakePresets.json`, on top
-of the hidden blocks `docs-policy` and `fuzz-policy`, with the options of the
-workspace's packages (CMake structure guide, "Presets and build policy").
-
-```json
-{ "name": "tidy", "inherits": ["dev"],
-  "cacheVariables": { "CMAKE_CXX_CLANG_TIDY": "clang-tidy" } },
-{ "name": "asan", "inherits": ["dev"],
-  "cacheVariables": {
-    "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined",
-    "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined",
-    "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address,undefined" } }
-```
-
-```json
-{ "name": "docs-policy", "hidden": true, "inherits": ["dev"],
-  "cacheVariables": {
-    "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time --coverage -fprofile-update=atomic",
-    "CMAKE_EXE_LINKER_FLAGS": "--coverage",
-    "CMAKE_SHARED_LINKER_FLAGS": "--coverage",
-    "CMAKE_COMPILE_WARNING_AS_ERROR": "ON" } },
-{ "name": "docs", "inherits": ["docs-policy"],
-  "cacheVariables": { "LIBHELLO_BUILD_API_DOCS": "ON" } }
-```
-
-```json
-{ "name": "fuzz-policy", "hidden": true, "inherits": ["dev"],
-  "cacheVariables": {
-    "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -fsanitize=address,undefined,fuzzer-no-link -fno-omit-frame-pointer -fno-sanitize-recover=undefined",
-    "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined",
-    "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address,undefined",
-    "BUILD_TESTING": "OFF" } },
-{ "name": "fuzz", "inherits": ["fuzz-policy"],
-  "cacheVariables": { "LIBHELLO_FUZZING": "ON" } }
-```
-
-`ci`, `asan`, `docs` and `fuzz` repeat the warning flags of the hidden preset
-`flags` because a preset cannot append to `CMAKE_CXX_FLAGS`, only replace
-it; `ci` adds the prefix map for reproducible builds (section 2). `fuzz` instruments all code
-for libFuzzer (`fuzzer-no-link`); only the fuzz targets link libFuzzer's
-`main` (`-fsanitize=fuzzer`, in `<pkg>_add_fuzz_target()`). `docs` is the coverage build of the docs
-site: `-fprofile-update=atomic` keeps the counters exact when tests run code
-on several threads; its test preset writes the JUnit report
-(`build/docs/test-results.xml`) the test-evidence page is generated from.
 
 ## Appendix D: `.codespellrc`
 

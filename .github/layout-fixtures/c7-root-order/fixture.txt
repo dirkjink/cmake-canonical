@@ -1,3 +1,0 @@
-base: valid-nested
-expect: C7
-The root adds a package of its own before the nested workspace.

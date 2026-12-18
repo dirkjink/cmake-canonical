@@ -51,7 +51,7 @@ time for a fix before you disclose the vulnerability.
   source archive is reproducible, so the provenance holds for every rebuilt
   copy (`docs/RELEASE.md`).
 - **Code that processes outside data is fuzzed.** Such code gets a libFuzzer
-  target with its invariants (`CONVENTION.md`, section 9). The Fuzz workflow
+  target with its invariants (`docs/spec/testing.md`, TEST-8). The Fuzz workflow
   explores every target nightly with AddressSanitizer and
   UndefinedBehaviorSanitizer; every test run replays the checked-in
   findings.

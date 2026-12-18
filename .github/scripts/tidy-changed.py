@@ -10,8 +10,8 @@ change can affect:
 
 - every changed source file that compile_commands.json compiles, except
   foreign code in third_party/ and external/, which the build compiles
-  without clang-tidy (CMAKE_CXX_CLANG_TIDY "" in its block(), rule 7 of
-  the CMake structure guide);
+  without clang-tidy (CMAKE_CXX_CLANG_TIDY "" in its block(), rule 7 in
+  docs/cmake-project-structure-p1204r0-guide.md);
 - every source file that includes a changed header, directly or through
   other headers (the project's own #include lines, matched by path suffix,
   so a few more files than needed may be analyzed, never fewer).
@@ -84,7 +84,7 @@ SOURCE_SUFFIXES = {".c", ".cc", ".cpp", ".cxx"}
 # Foreign code keeps its upstream style; the build does not analyze it.
 SKIPPED_DIRECTORIES = ("third_party/", "external/")
 # The layout checker's fixtures: trees that no build compiles, ignored
-# entirely (CMake structure guide, "Nested workspaces", "Checks").
+# entirely (docs/guide/nested-workspaces.md, "Checks").
 FIXTURES = ".github/layout-fixtures/"
 
 # Changes after which every file is analyzed: they change the flags, the

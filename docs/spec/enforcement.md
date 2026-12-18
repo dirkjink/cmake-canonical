@@ -28,7 +28,7 @@ run.
   flags of the policy presets, with `CMAKE_COMPILE_WARNING_AS_ERROR`.
 - *Runs:* jobs "Linux (gcc-13, gcc-14, clang-18, clang-20)" with the
   workflow preset `ci`; jobs "Preset multi, shared, asan" (gcc-13).
-- *Enforces:* none yet.
+- *Enforces:* LAY-11, PRE-4, PRE-6.
 
 ### Unit and functional tests {#tests}
 
@@ -36,14 +36,14 @@ run.
   in the build tree, fuzz targets in regression mode.
 - *Runs:* the jobs of [compile](#compile) through `ctest` or the workflow
   presets.
-- *Enforces:* none yet.
+- *Enforces:* CMK-8, TEST-1, TEST-2, TEST-3, TEST-8.
 
 ### Sanitizers {#asan}
 
 - *What:* the tests run without a finding of AddressSanitizer or
   UndefinedBehaviorSanitizer.
 - *Runs:* job "Preset asan (gcc-13)".
-- *Enforces:* none yet.
+- *Enforces:* PRE-4.
 
 ### clang-tidy {#clang-tidy}
 
@@ -51,14 +51,14 @@ run.
   are errors. In a pull request only the files the change can affect
   (`.github/scripts/tidy-changed.py`), otherwise every file.
 - *Runs:* job "Preset tidy (gcc-13)", with clang-tidy 20.
-- *Enforces:* none yet.
+- *Enforces:* PRE-4.
 
 ### Layout checker {#layout}
 
 - *What:* `.github/scripts/check-layout.cmake` on the repository, then on
   its fixture trees (`check-layout-fixtures.cmake`).
 - *Runs:* job "Layout", also for documentation-only changes.
-- *Enforces:* none yet.
+- *Enforces:* LAY-1, LAY-6, LAY-7, LAY-8, LAY-9, LAY-10, LAY-11, LAY-12, LAY-13, PRE-2, PRE-3, DEP-1, DEP-2, DEP-3, DEP-4.
 
 ### Standalone build {#standalone}
 
@@ -67,7 +67,7 @@ run.
   one installation prefix per workspace
   (`.github/scripts/standalone-build.sh`).
 - *Runs:* job "Standalone against an installation (gcc-13)".
-- *Enforces:* none yet.
+- *Enforces:* LAY-2, LAY-13, CMK-9, CMK-12, CMK-13, CMK-14, CMK-15, TEST-3, DEP-1.
 
 ### Nested workspace standalone {#workspace-standalone}
 
@@ -75,7 +75,7 @@ run.
   presets and manifest (`cmake --workflow --preset ci` in its directory).
 - *Runs:* job "Workspace &lt;name&gt; standalone (gcc-13)", one per nested
   workspace; skipped when there is none.
-- *Enforces:* none yet.
+- *Enforces:* LAY-6, LAY-13, DEP-1.
 
 ### Reproducible build {#reproducible}
 
@@ -117,7 +117,7 @@ run.
 - *What:* every test opens with a well-formed rationale block
   (`.github/scripts/generate-test-catalog.py --check`).
 - *Runs:* job "Test rationale".
-- *Enforces:* none yet.
+- *Enforces:* TEST-7.
 
 <!-- template:begin -->
 ### Template adoption {#template-adoption}
@@ -156,14 +156,14 @@ run.
   page of the navigation is present.
 - *Runs:* `.github/workflows/docs.yml`, jobs "Build site" and "Build site
   (MkDocs)", on changes to the documentation or what it is generated from.
-- *Enforces:* none yet.
+- *Enforces:* CMK-16, PRE-4.
 
 ### Fuzzing {#fuzzing}
 
 - *What:* every fuzz target runs time-boxed with libFuzzer,
   AddressSanitizer and UndefinedBehaviorSanitizer without a crash.
 - *Runs:* `.github/workflows/fuzz.yml`, nightly and on demand.
-- *Enforces:* none yet.
+- *Enforces:* PRE-4, TEST-8.
 
 ### OpenSSF Scorecard {#scorecard}
 
@@ -192,7 +192,7 @@ run.
   a missing submodule and one at another commit than recorded (the check
   the top-level `CMakeLists.txt` gets with the first submodule).
 - *Runs:* every configure, locally and in CI.
-- *Enforces:* none yet.
+- *Enforces:* CMK-2.
 
 ### Dependabot {#dependabot}
 
@@ -216,4 +216,4 @@ run.
 
 - *What:* rules that no automated check covers; a reviewer checks them.
 - *Runs:* every pull request.
-- *Enforces:* none yet.
+- *Enforces:* LAY-2, LAY-3, LAY-4, LAY-5, LAY-14, LAY-15, CMK-1, CMK-2, CMK-3, CMK-4, CMK-5, CMK-6, CMK-7, CMK-8, CMK-9, CMK-10, CMK-11, CMK-12, CMK-13, CMK-14, CMK-15, CMK-17, CMK-18, PRE-1, PRE-5, PRE-7, PRE-8, TEST-1, TEST-4, TEST-5, TEST-6, TEST-8, TEST-9.

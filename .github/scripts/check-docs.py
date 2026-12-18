@@ -170,7 +170,8 @@ def read_rules(files, areas, findings):
             withdrawn = re.search(r"^\*Withdrawn:\*\s*\S", content, re.M) is not None
             checks = set()
             if not withdrawn:
-                enforced = re.search(r"^- \*Enforced by:\*(.*)$", content, re.M)
+                # The list item with its indented continuation lines.
+                enforced = re.search(r"^- \*Enforced by:\*(.*(?:\n[ \t]+\S.*)*)", content, re.M)
                 if not enforced:
                     finding(findings, path, start, f"{rule_id} has no *Enforced by*")
                 else:
@@ -199,7 +200,7 @@ def check_enforcement(files, rules, id_pattern, findings):
             finding(findings, ENFORCEMENT, start, 'check heading must be "### <title> {#<anchor>}"')
             continue
         anchor = match.group(2)
-        enforces = re.search(r"^- \*Enforces:\*(.*)$", "\n".join(body), re.M)
+        enforces = re.search(r"^- \*Enforces:\*(.*(?:\n[ \t]+\S.*)*)", "\n".join(body), re.M)
         if not enforces:
             finding(findings, ENFORCEMENT, start, f"check {anchor} has no *Enforces*")
             continue
@@ -357,6 +358,12 @@ def self_test() -> int:
          "check layout lists LAY-1, which does not name it"),
         ("check misses a rule that names it", variant(ENFORCEMENT, "LAY-1, LAY-2", "LAY-2"),
          "check layout does not list LAY-1, which names it"),
+        ("Enforced by over two lines", dict(valid, **{
+            ENFORCEMENT: enforcement.replace("none yet", "LAY-1"),
+            SPEC + "layout.md": layout.replace(
+                "- *Enforced by:* [layout](enforcement.md#layout)\n- *Rationale:* [guide](../guide/x.md)\n\n### LAY-2",
+                "- *Enforced by:* [review](enforcement.md#review);\n  [layout](enforcement.md#layout)\n"
+                "- *Rationale:* [guide](../guide/x.md)\n\n### LAY-2", 1)}), None),
         ("check lists a withdrawn rule", variant(ENFORCEMENT, "LAY-1, LAY-2", "LAY-1, LAY-2, LAY-3"),
          "lists LAY-3, which does not name it"),
         ("check without Enforces", variant(ENFORCEMENT, "- *Enforces:* none yet\n", ""),

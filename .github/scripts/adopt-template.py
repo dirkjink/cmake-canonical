@@ -28,8 +28,7 @@ The example of a nested workspace, workspaces/greet/, goes too, unless
 the top-level CMakeLists.txt, its API reference link), and its options and
 targets in CMakePresets.json (LIBGREET_*, libgreet_*). The policy file
 CMakePresets.policy.json and its include stay: a project without
-workspaces/ is valid with them (CMake structure guide, "Nested
-workspaces"). With --keep-nested-example only the marker lines go. The
+workspaces/ is valid with them (docs/spec/presets.md, PRE-3). With --keep-nested-example only the marker lines go. The
 fixtures of the layout checker (.github/layout-fixtures/) stay either way.
 
 Binary files (fuzz corpus inputs with zero bytes) are left as they are.
