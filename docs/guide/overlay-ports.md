@@ -13,7 +13,7 @@ The rules are [DEP-24](../spec/dependencies.md#dep-24), which places overlay por
 guide explains them and how vcpkg works with an overlay.
 
 Every statement marked *(tested)* was verified with vcpkg 2026-11-30 and the
-registry at commit `0e54c56` ([TOOLSET.md](../TOOLSET.md#build-tools)). The test
+registry at commit `0e54c56` ([toolset](../spec/toolset.md#build-tools)). The test
 project was a scratch manifest project with overlays for `fmt` and `zlib`,
 and a real patch on zlib 1.4.
 
@@ -404,8 +404,8 @@ version (`1.3.3#3`) and the upstream download location
 (`git+https://github.com/example/libfoo@v1.3.3`) *(tested)*. The SBOM
 therefore shows that a library is patched, and with what.
 
-**Vulnerability scan.** The scan ([SBOM and vulnerability
-scan](../VCPKG.md)) looks up the upstream source and version, not the
+**Vulnerability scan.** The scan ([vcpkg
+guide](vcpkg.md#scan)) looks up the upstream source and version, not the
 patches. That means:
 
 - A vulnerability **fixed by your patch** is still reported, so it becomes

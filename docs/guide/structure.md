@@ -18,13 +18,13 @@ come from it.
 **Test basis:** CMake 4.4.5 with the generators Ninja, Ninja Multi-Config
 and Unix Makefiles; GCC 13.3, GCC 14.2 and Clang 18.1 on Linux. macOS and
 Windows are not tested ([known limits](known-limits.md)). The versions the
-template supports and tests today are listed in [TOOLSET.md](../TOOLSET.md).
+template supports and tests today are listed in [toolset](../spec/toolset.md).
 
 **Why CMake 3.28 as the minimum** ([CMK-1](../spec/cmake.md#cmk-1)): the
 structure uses file sets (3.23), `PROJECT_IS_TOP_LEVEL` (3.21),
 `CMAKE_COMPILE_WARNING_AS_ERROR` (3.24), `block()` and presets from
 version 6 on (3.25). C++20 modules are no longer experimental from 3.28
-on. The preset `tidy` needs CMake 3.30 ([TOOLSET.md](../TOOLSET.md#build-tools)).
+on. The preset `tidy` needs CMake 3.30 ([toolset](../spec/toolset.md#build-tools)).
 
 ## Principles {#principles}
 
@@ -692,7 +692,7 @@ add_subdirectory(hello)
 ```
 
 - **The workspace version is the release version:** see
-  [RELEASE.md](../RELEASE.md); the packages keep their own versions.
+  [releasing guide](releasing.md); the packages keep their own versions.
 - **Why no targets in the workspace:** a target there would be part of no
   package and would be lost when a package is split off.
 - **Why producers come first** ([LAY-11](../spec/layout.md#lay-11)):

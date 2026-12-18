@@ -65,7 +65,7 @@ why. A bare `NOLINT` MUST NOT be used.
 ### QA-6: Every listed tool version agrees {#qa-6}
 
 The code MUST be free of findings under every clang-tidy version that
-[TOOLSET.md](../TOOLSET.md#code-quality-tools) lists, and every listed
+[TOOL-6](toolset.md#tool-6) lists, and every listed
 clang-format version MUST produce the same output. A check of a newer
 clang-tidy version that contradicts the code rules MUST be disabled by
 name ([QA-3](#qa-3)).

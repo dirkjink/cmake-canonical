@@ -4,8 +4,18 @@ The structure is IDE-neutral: the presets, `.clang-format` and
 `.clang-tidy` control every tool. CLion and VS Code handle it with minor
 limitations; for Visual Studio, problems are to be expected. Only the
 tools themselves are tested; the IDE findings come from the vendor
-documentation (as of December 2026). The supported versions are in
-[TOOLSET.md](../TOOLSET.md).
+documentation (as of December 2026).
+
+## Versions {#versions}
+
+| IDE | Status | Notes |
+| --- | --- | --- |
+| CLion | usable | Preset versions 2 to 10, configure and build presets only |
+| VS Code with CMake Tools | 1.17 or newer | Preset version 6 including workflow presets |
+| Visual Studio | not supported | Documented preset schema up to version 5; no MSVC presets |
+
+The tool versions are in the specification:
+[toolset](../spec/toolset.md).
 
 ## CLion
 
@@ -22,7 +32,7 @@ documentation (as of December 2026). The supported versions are in
   with `#pragma once`; from 23 on,
   `cppcoreguidelines-pro-bounds-avoid-unchecked-container-access` reports
   every `operator[]` (tested). Both checks are excluded by name, and the
-  template is clean with every clang-tidy version listed in TOOLSET.md
+  template is clean with every clang-tidy version of [TOOL-6](../spec/toolset.md#tool-6)
   (tested). To match CI exactly, point CLion to the CI's clang-tidy binary.
 - **C++ modules:** CLion reads module information only from `.ixx`,
   `.cppm` and `.mxx` files, hence `.cppm` for module interface units.
@@ -37,7 +47,7 @@ presets. The clangd extension uses `.clangd`, which points to `build/dev`
 
 ## Visual Studio
 
-Not supported and not tested ([TOOLSET.md](../TOOLSET.md#platforms)).
+Not supported and not tested ([TOOL-2](../spec/toolset.md#tool-2)).
 Expected problems:
 
 - **Schema version:** Microsoft documents preset support up to schema

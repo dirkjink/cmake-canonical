@@ -6,11 +6,6 @@ violation. It does not explain them. The reasons, the tests behind them and
 the procedures are in the [guide](../guide/index.md); why the documentation
 is split this way is [decision record 0002](../decisions/0002-docs-structure.md).
 
-**Transition.** The rules move here area by area (decision record 0002,
-section "Phases"). Until an area's file exists, its rules are still in the
-documents listed under "Documents (being split)" in the navigation, with
-their old numbering.
-
 ## Keywords
 
 The keywords MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT,

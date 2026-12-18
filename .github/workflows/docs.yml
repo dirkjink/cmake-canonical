@@ -65,7 +65,7 @@ jobs:
 
       # From the signed Ubuntu archive; the version is fixed per Ubuntu
       # release (1.9.8 on 24.04, the minimum that
-      # libhello/cmake/libhello-api-docs.cmake asks for, docs/TOOLSET.md).
+      # libhello/cmake/libhello-api-docs.cmake asks for, docs/spec/toolset.md).
       - name: Install Doxygen
         run: .github/scripts/apt-install.sh doxygen
 

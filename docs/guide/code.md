@@ -5,7 +5,7 @@ are in the specification: [code](../spec/code.md) (CODE-1 to CODE-37) and,
 for warnings, static analysis and spelling, [quality](../spec/quality.md);
 how the checks work is in the [quality guide](quality.md). Statements
 marked *(tested)* were verified on this workspace with the tool versions
-of [TOOLSET.md](../TOOLSET.md).
+of [toolset](../spec/toolset.md).
 
 ## How the conventions were chosen {#decisions}
 
@@ -37,7 +37,7 @@ of [TOOLSET.md](../TOOLSET.md).
 developers regularly used C++17, 34 % C++20 and 21 % C++23. C++20 is the
 newest standard in broad use and brings concepts, ranges, `std::span` and
 modules. C++23 features (for example `std::expected`) can be used once
-every supported compiler ([TOOLSET.md](../TOOLSET.md#compilers))
+every supported compiler ([toolset](../spec/toolset.md#compilers))
 implements them.
 
 **Why C17:** C99 (42 %) and C11 (36 %) dominate C practice; C17 is C11
@@ -49,7 +49,7 @@ plus defect fixes and is supported by every compiler we use. It gives
 compiles with every conforming compiler; with extensions off, the
 compiler gets `-std=c++20`, not `-std=gnu++20` *(tested)*. POSIX APIs in C
 then need their feature macro, set per target. The template supports
-Linux with GCC and Clang only ([TOOLSET.md](../TOOLSET.md#platforms)); a
+Linux with GCC and Clang only ([toolset](../spec/toolset.md#tool-2)); a
 builtin with a fallback keeps another compiler possible. MSVC would need
 `/W4 /permissive-` in presets of its own.
 
@@ -58,7 +58,7 @@ builtin with a fallback keeps another compiler possible. MSVC would need
 | Rule | Why |
 | --- | --- |
 | Extensions `.hpp`, `.cpp`, `.test.cpp`; `.h` and `.c` for C ([CODE-3](../spec/code.md#code-3)) | P1204R0 convention; `.h` signals "C or C-compatible" |
-| Module interface units end in `.cppm`, not in P1204R0's `.mpp` | CLion reads module information only from `.ixx`, `.cppm` and `.mxx` files; CMake recognizes `.cppm`, and [GCC 14 and Clang 18](../TOOLSET.md#compilers) build and test such a module *(tested)* |
+| Module interface units end in `.cppm`, not in P1204R0's `.mpp` | CLion reads module information only from `.ixx`, `.cppm` and `.mxx` files; CMake recognizes `.cppm`, and [GCC 14 and Clang 18](../spec/toolset.md#compilers) build and test such a module *(tested)* |
 | File names `lower_case` with `_` ([CODE-4](../spec/code.md#code-4)) | Matches identifiers; no case clashes on case-insensitive file systems |
 | `#pragma once` ([CODE-5](../spec/code.md#code-5)) | Supported by GCC, Clang and MSVC; no guard names that can collide |
 | Self-contained headers ([CODE-6](../spec/code.md#code-6)) | Include order must never matter |
@@ -262,7 +262,7 @@ or a concrete next step is not accepted.
 
 ## Spelling {#spelling}
 
-codespell ([2.3 or newer](../TOOLSET.md#code-quality-tools)) checks every
+codespell ([2.3 or newer](../spec/toolset.md#code-quality-tools)) checks every
 file with the workspace's `.codespellrc`
 ([QA-8](../spec/quality.md#qa-8)). It flags British spellings in
 comments, documentation and standalone identifiers (`colour`), <!-- codespell:ignore colour -->
@@ -280,7 +280,7 @@ why:
   *(tested)*; `./site`, the locally built docs site, whose bundled
   JavaScript is not ours; and the build and cache directories;
 - `ignore-words-list = intoto`: the file suffix of in-toto attestations,
-  the format of the SLSA provenance ([RELEASE.md](../RELEASE.md)).
+  the format of the SLSA provenance ([releasing guide](releasing.md)).
 
 ## API reference {#api-reference}
 

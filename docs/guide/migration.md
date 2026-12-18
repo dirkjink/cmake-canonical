@@ -2,13 +2,13 @@
 
 How an existing C++ project with CMake takes over the layout and the
 infrastructure of this template while keeping its git history. A new
-project starts from the template instead: [TEMPLATE.md](TEMPLATE.md). This
+project starts from the template instead: the [template guide](template.md). This
 page is removed from a project by the adoption script.
 
 Every statement marked *(tested)* was verified on a sample project: a
 library, a program and a unit test in the layout `include/`, `src/`,
 `tests/`, `app/`, with two commits of history, migrated with tool versions
-from the *Tested* column of [TOOLSET.md](TOOLSET.md).
+from the *Tested* columns of the [toolset](../spec/toolset.md).
 
 ## The approach
 
@@ -53,12 +53,13 @@ project; a hand copy misses some.
 - **Packages:** each library becomes a library package `lib<name>`, each
   program a program package `<name>`. The adoption script names one pair. A
   project with more packages adds them after the migration, as
-  [TEMPLATE.md](TEMPLATE.md#replacing-the-example-code) describes.
+  the [template guide](template.md#replacing) describes.
 
 ## Versions
 
 The template does not prescribe exact versions. It needs a minimum of each,
-the lower bounds in the *Supported* column of [TOOLSET.md](TOOLSET.md).
+the lower bounds in the *Supported* columns of the
+[toolset](../spec/toolset.md).
 **The project's version takes precedence** wherever it meets that minimum:
 the copied files carry the template's versions, and step 3 sets the
 project's versions there instead.
@@ -87,11 +88,11 @@ project's versions there instead.
   (`gcc-13` in the template) build with the same compiler and share the
   vcpkg cache with one job of the matrix; change them together. The
   coverage report reads the notes with the `gcov` of that compiler.
-- **vcpkg:** only the template's baseline is tested ([vcpkg guide](guide/vcpkg.md)).
+- **vcpkg:** only the template's baseline is tested ([vcpkg guide](vcpkg.md)).
   A project with a newer baseline keeps it.
 - **Below a minimum** the template does not work: for each lower bound,
-  [TOOLSET.md](TOOLSET.md) names what breaks.
-- A version the project has and [TOOLSET.md](TOOLSET.md) does not list as
+  the [toolset](../spec/toolset.md) names what breaks.
+- A version the project has and the [toolset](../spec/toolset.md) does not list as
   tested is untested; the checks of step 5 show whether it works.
 
 ## Step 1: The infrastructure with the project's names
@@ -125,8 +126,8 @@ layout, with `git mv` and without changing it:
 | unit test `tests/test_x.cpp` | `lib<name>/lib<name>/x.test.cpp`, next to the code |
 | test that uses only the public API | `lib<name>/tests/<group>/` (functional test) |
 | `app/main.cpp` | `<name>/<name>/<name>.cpp` |
-| copied third-party code | a submodule under `third_party/` or a vcpkg port ([DEP-12](spec/dependencies.md#dep-12), [dependencies guide](guide/dependencies.md)) |
-| copied code of another own repository | a submodule under `external/` if that repository makes releases; a package of the workspace if both are developed together ([DEP-14](spec/dependencies.md#dep-14)) |
+| copied third-party code | a submodule under `third_party/` or a vcpkg port ([DEP-12](../spec/dependencies.md#dep-12), [dependencies guide](dependencies.md)) |
+| copied code of another own repository | a submodule under `external/` if that repository makes releases; a package of the workspace if both are developed together ([DEP-14](../spec/dependencies.md#dep-14)) |
 
 ```sh
 git switch -c migrate/template
@@ -159,7 +160,7 @@ git status
 Merge these by hand:
 
 - **`README.md`:** keep the project's text and take over the badges, the
-  layout and *Usage*.
+  layout and the *Quick start*.
 - **`.gitignore`:** combine both.
 - **`LICENSE`:** keep the project's license. If it is not MIT, adapt
   `"license"` in `vcpkg.json` and the SPDX lines in the copied files.
@@ -187,11 +188,11 @@ The program package keeps `add_executable`, the link to
 **Adapt the code** to the layout:
 
 - **Includes:** `#include "x.hpp"` becomes `#include <lib<name>/x.hpp>`
-  ([CODE-9](spec/code.md#code-9)).
+  ([CODE-9](../spec/code.md#code-9)).
 - **Exports:** the library builds with hidden visibility. Every function and
   class of the public API needs `LIB<NAME>_EXPORT` from
   `<lib<name>/export.hpp>`, or the program does not link in preset `shared`
-  *(tested)*. [CODE-25](spec/code.md#code-25) says what is marked.
+  *(tested)*. [CODE-25](../spec/code.md#code-25) says what is marked.
   - A package with several libraries, such as a core and a test kit, gives
     each its own export header and macro. An internal function of one that
     another library of the package uses gets the macro in its private
@@ -209,11 +210,11 @@ The program package keeps `add_executable`, the link to
 **Project version:** carry the project's current version over into the top-level
 `project()`, the packages' `project()` calls and `"version-semver"` in
 `vcpkg.json`. The release workflow checks the tag against the first and
-the last (RELEASE.md).
+the last ([REL-2](../spec/release.md#rel-2)).
 
-**Dependencies:** list them in `vcpkg.json` ([vcpkg guide](guide/vcpkg.md#recipes)). Look them
+**Dependencies:** list them in `vcpkg.json` ([vcpkg guide](vcpkg.md#recipes)). Look them
 up with `if(NOT TARGET <ns>::<lib>) find_package(...)`
-([DEP-7](spec/dependencies.md#dep-7)).
+([DEP-7](../spec/dependencies.md#dep-7)).
 
 ```sh
 export VCPKG_ROOT=~/vcpkg
@@ -243,24 +244,24 @@ its first finding. Work through them in this order, each until it passes:
 | --- | --- | --- |
 | Warnings | `cmake --workflow --preset ci` (warnings are errors) | `-Wconversion`, `-Wpedantic` |
 | clang-tidy | `cmake --preset tidy && cmake --build --preset tidy` | missing includes (`misc-include-cleaner`), pointer arithmetic on `argv` *(both tested)* |
-| Rationale blocks | `python3 .github/scripts/generate-test-catalog.py --check` | every test lacks its block ([TEST-7](spec/testing.md#test-7)) |
+| Rationale blocks | `python3 .github/scripts/generate-test-catalog.py --check` | every test lacks its block ([TEST-7](../spec/testing.md#test-7)) |
 | API reference | `cmake --workflow --preset docs` | undocumented public API: Doxygen fails *(tested)* |
 | Sanitizers | `cmake --preset asan && cmake --build --preset asan && ctest --preset asan` | memory errors and undefined behavior the tests never showed |
 | Spelling | `codespell` | comments and strings |
 
 - **clang-tidy takes the whole code once.** In a pull request the job
   "Preset tidy" analyzes only the files the change can affect
-  ([QA-4](spec/quality.md#qa-4)). This pull request changes the build, so its
+  ([QA-4](../spec/quality.md#qa-4)). This pull request changes the build, so its
   run analyzes every file; later pull requests are faster.
 - **Fix rather than suppress.** Where a fix has to wait, use
-  `NOLINT(<check>)` with the reason next to it ([QA-5](spec/quality.md#qa-5)).
+  `NOLINT(<check>)` with the reason next to it ([QA-5](../spec/quality.md#qa-5)).
   Do not switch a check off in `.clang-tidy` for the whole project.
 - **Test frameworks:** the rationale check recognizes test executables
   with their own `main()`, GoogleTest's `TEST()` family, and `add_test` in
   CMake. Tests in another framework (Catch2, doctest) move to GoogleTest
-  ([TEST-5](spec/testing.md#test-5)), or the check learns their form.
+  ([TEST-5](../spec/testing.md#test-5)), or the check learns their form.
 - **Fuzz targets:** code that reads input from outside gets fuzz targets
-  ([TEST-8](spec/testing.md#test-8)). They can follow later: without any, the Fuzz
+  ([TEST-8](../spec/testing.md#test-8)). They can follow later: without any, the Fuzz
   workflow has nothing to run and skips its job.
 
 ## Step 6: Pull request and merge
@@ -287,7 +288,7 @@ address.
 ## Afterwards
 
 - **Releases:** the next release goes through the template's release
-  workflow ([RELEASE.md](RELEASE.md)). Existing tags and releases stay as
+  workflow ([releasing guide](releasing.md)). Existing tags and releases stay as
   they are.
 - **First runs:** check the Build, Docs, CodeQL and Scorecard workflows on
   `main`, and the docs site.
