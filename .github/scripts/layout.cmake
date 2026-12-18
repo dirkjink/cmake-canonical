@@ -19,6 +19,10 @@
 #   workspaces, vcpkg-ports (overlay ports, docs/VCPKG.md, rule V6) and
 #   every directory whose name starts with "." (tool settings such as
 #   .github).
+# - Excluded trees (LAYOUT_EXCLUDED_TREES): .github/layout-fixtures/, the
+#   layout checker's fixtures, whose trees break the rules on purpose. Their
+#   files are dropped from the file list, so no check and no tool that uses
+#   the discovery ever sees them, independent of the "." rule above.
 # - Order: the order of the add_subdirectory() calls in the workspace's
 #   CMakeLists.txt, each nested workspace expanded where the root adds it.
 #   That is the producer-before-consumer order a build of single packages
@@ -35,6 +39,8 @@
 include_guard(GLOBAL)
 
 set(LAYOUT_SPECIAL_DIRS docs third_party external build workspaces vcpkg-ports)
+# Paths relative to the root, without a trailing slash.
+set(LAYOUT_EXCLUDED_TREES .github/layout-fixtures)
 
 function(layout_get out name)
   get_property(value GLOBAL PROPERTY "${name}")
@@ -91,7 +97,14 @@ function(_layout_git_files root out)
   # the index.
   set(files "")
   foreach(file IN LISTS listed)
-    if(EXISTS "${root}/${file}" AND NOT IS_DIRECTORY "${root}/${file}")
+    set(excluded FALSE)
+    foreach(tree IN LISTS LAYOUT_EXCLUDED_TREES)
+      string(FIND "${file}" "${tree}/" at)
+      if(at EQUAL 0)
+        set(excluded TRUE)
+      endif()
+    endforeach()
+    if(NOT excluded AND EXISTS "${root}/${file}" AND NOT IS_DIRECTORY "${root}/${file}")
       list(APPEND files "${file}")
     endif()
   endforeach()

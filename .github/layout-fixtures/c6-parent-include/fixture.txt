@@ -1,0 +1,3 @@
+base: valid-no-vcpkg
+expect: C6
+A source that includes a header through ../.

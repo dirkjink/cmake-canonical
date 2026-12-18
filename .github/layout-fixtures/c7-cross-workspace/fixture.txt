@@ -1,0 +1,3 @@
+base: valid-nested
+expect: C7
+A package of the nested workspace that finds a root package.

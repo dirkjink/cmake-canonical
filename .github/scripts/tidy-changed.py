@@ -16,6 +16,11 @@ change can affect:
   other headers (the project's own #include lines, matched by path suffix,
   so a few more files than needed may be analyzed, never fewer).
 
+A changed file in .github/layout-fixtures/ is ignored: the layout checker's
+fixtures are trees no build compiles, and their CMakePresets.json,
+vcpkg.json and build files change neither the flags nor the dependencies
+of the real build.
+
 A change to the build or to clang-tidy's configuration can change the
 findings of every file; then the script builds the whole preset as before
 (cmake --build <build dir>, with CMAKE_CXX_CLANG_TIDY set at configure
@@ -78,6 +83,9 @@ HEADER_SUFFIXES = {".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp"}
 SOURCE_SUFFIXES = {".c", ".cc", ".cpp", ".cxx"}
 # Foreign code keeps its upstream style; the build does not analyze it.
 SKIPPED_DIRECTORIES = ("third_party/", "external/")
+# The layout checker's fixtures: trees that no build compiles, ignored
+# entirely (CMake structure guide, "Nested workspaces", "Checks").
+FIXTURES = ".github/layout-fixtures/"
 
 # Changes after which every file is analyzed: they change the flags, the
 # dependencies' headers or clang-tidy's checks. Build files are scoped by
@@ -277,6 +285,10 @@ def main() -> int:
     build_dir = args.build_dir.resolve()
     changed = changed_files(args.base, args.head)
     print(f"{files(len(changed))} changed")
+    fixtures = [file for file in changed if file.startswith(FIXTURES)]
+    if fixtures:
+        print(f"{files(len(fixtures))} in {FIXTURES} ignored: layout fixtures, never compiled")
+        changed = [file for file in changed if not file.startswith(FIXTURES)]
 
     reason = global_change(changed)
     scopes: list[str] = []
