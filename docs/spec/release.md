@@ -28,8 +28,10 @@ be equal. They MUST be set by a pull request before the tag is made.
 
 A package MUST keep its own version in its `project()` call, independent
 of the workspace's. It MUST raise it when its API changes, the major
-version when the API breaks compatibility: the installed package
-configuration accepts the same major version only (`SameMajorVersion`).
+version when the API breaks compatibility, and while the major version is
+0, the minor version: the installed package configuration accepts only
+versions that semantic versioning calls compatible (`SameMajorVersion`,
+during 0.x `SameMinorVersion`, [CMK-14](cmake.md#cmk-14)).
 
 - *Enforced by:* [review](enforcement.md#review)
 - *Rationale:* [Making a release](../guide/releasing.md#making)

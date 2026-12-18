@@ -3,20 +3,24 @@
 #include <libhello/hello.hpp>
 #include <libhello/version.hpp>
 
-#include <cstring>
+#include <string>
 
 int main() {
   // What is tested: the public API as a consumer sees it: greet(), enclose(),
   //   platform() and the generated version header, linked as hello::hello.
   // Success criteria: each call returns its documented result, and
-  //   LIBHELLO_VERSION_STR is not empty.
+  //   LIBHELLO_VERSION_STR is "major.minor.patch" of the three version
+  //   macros.
   // Why it matters: it runs against the build tree and, in CI, against the
   //   installation, so it catches what the package forgets to install or
   //   export.
   if (hello::greet("CMake") != "Hello, <CMake>!") {
     return 1;
   }
-  if (std::strlen(LIBHELLO_VERSION_STR) == 0) {
+  if (std::to_string(LIBHELLO_VERSION_MAJOR) + "." +
+          std::to_string(LIBHELLO_VERSION_MINOR) + "." +
+          std::to_string(LIBHELLO_VERSION_PATCH) !=
+      LIBHELLO_VERSION_STR) {
     return 2;
   }
   if (hello::core::enclose("(", "x", ")") != "(x)") {

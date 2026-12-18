@@ -29,6 +29,21 @@ include(GenerateExportHeader)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
+# --- Version compatibility ------------------------------------------------------
+# Semantic versioning: a new major version may break the API and ABI, and so
+# may every new minor version while the major version is 0. The soname and
+# the installed package's compatibility follow that: libhello.so.0.1 and
+# SameMinorVersion during 0.x, libhello.so.1 and SameMajorVersion from 1.0 on.
+# A consumer built against 0.1 then neither loads nor finds 0.2 (CMK-8,
+# CMK-14).
+if(PROJECT_VERSION_MAJOR EQUAL 0)
+  set(libhello_soversion 0.${PROJECT_VERSION_MINOR})
+  set(libhello_compatibility SameMinorVersion)
+else()
+  set(libhello_soversion ${PROJECT_VERSION_MAJOR})
+  set(libhello_compatibility SameMajorVersion)
+endif()
+
 # --- Library target -----------------------------------------------------------
 # Target name keeps the lib prefix (unique in a workspace), the file name and
 # the exported name drop it: libhello.a / libhello.so, imported as hello::hello.
@@ -41,7 +56,7 @@ set_target_properties(libhello PROPERTIES
   # overwrite each other: libhellod.a next to libhello.a.
   DEBUG_POSTFIX             d
   VERSION                   ${PROJECT_VERSION}
-  SOVERSION                 ${PROJECT_VERSION_MAJOR}
+  SOVERSION                 ${libhello_soversion}
   CXX_VISIBILITY_PRESET     hidden
   VISIBILITY_INLINES_HIDDEN ON)
 
@@ -179,7 +194,7 @@ configure_package_config_file(cmake/libhello-config.cmake.in
   ${PROJECT_BINARY_DIR}/libhello-config.cmake
   INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libhello)
 write_basic_package_version_file(${PROJECT_BINARY_DIR}/libhello-config-version.cmake
-  COMPATIBILITY SameMajorVersion)
+  COMPATIBILITY ${libhello_compatibility})
 install(FILES
     ${PROJECT_BINARY_DIR}/libhello-config.cmake
     ${PROJECT_BINARY_DIR}/libhello-config-version.cmake

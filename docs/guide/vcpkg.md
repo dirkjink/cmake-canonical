@@ -280,7 +280,13 @@ cmake --workflow --preset ci
 In this repository, `.github/actions/setup-vcpkg` does this: it checks out
 vcpkg at the registry baseline of `vcpkg-configuration.json`, so CI uses
 the tool version that baseline pins, and restores the binary cache;
-`.github/actions/save-vcpkg` saves it.
+`.github/actions/save-vcpkg` saves it. The cache key names the baseline,
+and the restore never falls back to the cache of another baseline: a new
+baseline changes the ABI of nearly every port, so its archives would be
+carried along and saved again in every run without being used. Before,
+the caches had grown to about 700 MB that way. A new baseline therefore
+builds its ports once; a changed manifest keeps the cache of its
+baseline.
 
 **`VCPKG_ROOT` for an IDE** (`CMakeUserPresets.json`, not committed):
 

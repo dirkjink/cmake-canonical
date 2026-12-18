@@ -350,7 +350,7 @@ names, but not in the file name, the export or the namespace
 | --- | --- | --- |
 | Package, directory, `project()` | `libhello` | The prefix shows the package type and leaves room for a program `hello` (P1204R0) |
 | CMake target | `libhello` | Unique in the workspace, does not collide with the program target `hello` |
-| Library file | `libhello.a`, `libhello.so.0` | Without `OUTPUT_NAME hello`, `liblibhello.a` results (tested) |
+| Library file | `libhello.a`, `libhello.so.0.1` | Without `OUTPUT_NAME hello`, `liblibhello.a` results (tested) |
 | Debug library | `libhellod.a` | Without `DEBUG_POSTFIX`, Release overwrites Debug in a multi-config installation (tested) |
 | Export and alias | `hello::hello` | The same name in the build tree and after installation; consumer code does not change |
 | `find_package` name | `libhello` | Matches the package name |
@@ -486,7 +486,7 @@ set_target_properties(libhello PROPERTIES
   EXPORT_NAME               hello
   DEBUG_POSTFIX             d
   VERSION                   ${PROJECT_VERSION}
-  SOVERSION                 ${PROJECT_VERSION_MAJOR}
+  SOVERSION                 ${libhello_soversion}
   CXX_VISIBILITY_PRESET     hidden
   VISIBILITY_INLINES_HIDDEN ON)
 ```
@@ -496,8 +496,9 @@ set_target_properties(libhello PROPERTIES
 - `hidden` exports only symbols marked `LIBHELLO_EXPORT`. On Linux, the
   same visibility then applies as with Windows DLLs, and accidental ABI
   promises disappear.
-- `SOVERSION` = major version, matching the package compatibility
-  `SameMajorVersion`.
+- `SOVERSION` is the major version, during 0.x `0.<minor>`
+  (`libhello_soversion`, set next to `libhello_compatibility` from the
+  version), matching the package compatibility below.
 - The naming properties are explained under [Naming](#naming).
 
 **6. Generated files into the binary dir:**
@@ -593,7 +594,7 @@ in both cases (tested).
 
 **Why a relative `INSTALL_RPATH`:** CMake removes the build RPATH on
 installation. The installed program therefore did not find
-`libhello.so.0`; this only showed up in the test against the installation.
+`libhello.so.0.1`; this only showed up in the test against the installation.
 With `$ORIGIN/../lib` it runs, even after moving the whole installation
 (tested). `file(RELATIVE_PATH)` takes differing `CMAKE_INSTALL_LIBDIR`
 values such as `lib64` into account. `@loader_path` for macOS is not
@@ -622,7 +623,7 @@ configure_package_config_file(cmake/libhello-config.cmake.in
   ${PROJECT_BINARY_DIR}/libhello-config.cmake
   INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libhello)
 write_basic_package_version_file(${PROJECT_BINARY_DIR}/libhello-config-version.cmake
-  COMPATIBILITY SameMajorVersion)
+  COMPATIBILITY ${libhello_compatibility})
 install(FILES
     ${PROJECT_BINARY_DIR}/libhello-config.cmake
     ${PROJECT_BINARY_DIR}/libhello-config-version.cmake
@@ -645,8 +646,12 @@ check_required_components(libhello)
 - **Headers through the file sets:** the structure under `include/`
   follows the base dirs automatically. A separate `install(DIRECTORY)`
   could accidentally take `private/` or source files along.
-- **`SameMajorVersion`:** this matches `SOVERSION` = major version: a new
-  major version means an ABI break, everything below is compatible.
+- **`SameMajorVersion`, during 0.x `SameMinorVersion`:** this matches the
+  `SOVERSION`. Semantic versioning lets a new major version break the API
+  and ABI, and every new minor version while the major version is 0. With
+  `SOVERSION 0` and `SameMajorVersion`, a program built against 0.1 would
+  load a breaking 0.2 at run time, and `find_package(libhello 0.1)` would
+  accept 0.9.
 - **`find_dependency` for public dependencies:** the exported target
   refers to their targets. Without `find_dependency`,
   `find_package(libhello)` fails at the consumer on unknown targets.
@@ -745,12 +750,13 @@ sanitizers, `docs` for the docs site and `fuzz` for the fuzz targets.
 },
 {
   "name": "flags", "hidden": true,
-  "cacheVariables": { "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time" }
+  "environment": { "WARNING_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -Wvla" },
+  "cacheVariables": { "CMAKE_CXX_FLAGS": "$env{WARNING_FLAGS}" }
 },
 {
   "name": "ci", "inherits": ["base", "flags"],
   "cacheVariables": {
-    "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -ffile-prefix-map=${sourceDir}/=",
+    "CMAKE_CXX_FLAGS": "$env{WARNING_FLAGS} -ffile-prefix-map=${sourceDir}/=",
     "CMAKE_BUILD_TYPE": "Release",
     "BUILD_SHARED_LIBS": "OFF",
     "CMAKE_COMPILE_WARNING_AS_ERROR": "ON"
@@ -758,8 +764,15 @@ sanitizers, `docs` for the docs site and `fuzz` for the fuzz targets.
 }
 ```
 
-`ci`, `asan`, `docs` and `fuzz` repeat the warning flags of `flags`,
-because a preset cannot append to `CMAKE_CXX_FLAGS`, only replace it.
+The warning flags are written once, as the variable `WARNING_FLAGS` in the
+environment of `flags`. A preset cannot append to `CMAKE_CXX_FLAGS`, only
+replace it, so `ci`, `asan`, `docs` and `fuzz` begin theirs with
+`$env{WARNING_FLAGS}`: CMake expands it from the preset's inherited
+environment, which wins over a variable of the same name in the shell
+*(tested with CMake 3.28 and 4.5)*. A flag added to `flags` reaches every
+preset. `fuzz` is enabled only when `CXX` names Clang (a `condition` in
+`fuzz-policy`): with GCC, the libFuzzer flags would already fail CMake's
+compiler check, with a message that does not say why.
 `ci` adds the prefix map for reproducible builds
 ([QA-2](../spec/quality.md#qa-2)). `asan` adds
 `-fno-sanitize-recover=undefined`, so that undefined behavior fails the

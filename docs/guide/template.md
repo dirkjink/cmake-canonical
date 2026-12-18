@@ -111,7 +111,8 @@ For changes to cmake-canonical itself, not to a project made from it:
   `template:begin` and one containing `template:end` are removed by the
   adoption, markers included; use the comment syntax of the file
   (`# template:begin`, `<!-- template:begin -->`). Blocks do not nest.
-- **The Build workflow checks both.** Its job "Template adoption" runs the
+- **The Build workflow checks both** ([REPO-8](../spec/repository.md#repo-8)).
+  Its job "Template adoption" runs the
   script with sample names, fails on any name left over, then builds and
   tests the result with preset `ci`. It is part of the required check
   "Build", so a change that breaks the adoption cannot be merged.

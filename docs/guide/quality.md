@@ -1,8 +1,8 @@
 # Quality checks explained
 
-How warnings, reproducible builds, clang-tidy and the sanitizers work in
-this workspace, and why they are set up this way. The rules are in the
-specification: [quality](../spec/quality.md) (QA-1 to QA-10); which CI
+How warnings, reproducible builds, clang-tidy, CodeQL and the sanitizers
+work in this workspace, and why they are set up this way. The rules are in
+the specification: [quality](../spec/quality.md) (QA-1 to QA-11); which CI
 job runs which check is listed in [enforcement](../spec/enforcement.md).
 The dependency scan is explained in the [vcpkg guide](vcpkg.md#scan),
 spelling in the [code guide](code.md#spelling). Statements marked
@@ -88,10 +88,13 @@ build fails.
 
 ## Warnings {#warnings}
 
-`-Wall -Wextra -Wpedantic -Wconversion -Wdate-time`
-([QA-1](../spec/quality.md#qa-1)) are set once, in the hidden preset
-`flags` of the policy file, and every preset repeats them
-([structure guide](structure.md#presets)). Why they belong to the presets
+`-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -Wvla`
+([QA-1](../spec/quality.md#qa-1)) are set once, as `WARNING_FLAGS` in the
+hidden preset `flags` of the policy file; every preset begins its flags
+with them ([structure guide](structure.md#presets)). The first package
+that enables C adds `"CMAKE_C_FLAGS": "$env{WARNING_FLAGS} …"` next to
+each `CMAKE_CXX_FLAGS` of the policy file; before, CMake would warn that
+the variable is unused. Why they belong to the presets
 and where `-Werror` applies ([PRE-6](../spec/presets.md#pre-6)) is
 explained there as well.
 
@@ -251,6 +254,26 @@ ignores the `HeaderFilterRegex` of `.clang-tidy` altogether, even `.*`,
 and reports no finding in a header, silently *(tested)*.
 `--config-file=.clang-tidy` or `--header-filter=` on the command line
 work from anywhere.
+
+## CodeQL {#codeql}
+
+clang-tidy checks the code against conventions and known bug patterns,
+one translation unit at a time. CodeQL ([QA-11](../spec/quality.md#qa-11))
+follows data across functions and files, from where it enters to where it
+is used, and looks for security flaws: an unchecked size that reaches a
+copy, a format string from outside. It also analyzes the workflows, for
+untrusted input in a `run:` step or a token with more rights than it
+uses. `.github/workflows/codeql.yml` runs on its own, because uploading
+the results needs `security-events: write`, which the Build workflow does
+not get ([REPO-2](../spec/repository.md#repo-2)), and because an analysis
+takes minutes.
+
+Its result is not a required check: an alert shows in the pull request
+and in the Security tab, and is fixed, or dismissed there with its reason.
+A pull request that changes only documentation skips the analysis; the
+paths are those that the job "Changes" of the Build workflow classifies
+as documentation. The steps of `github/codeql-action` come in one
+Dependabot pull request ([maintenance guide](maintenance.md#dependabot)).
 
 ## Sanitizers {#sanitizers}
 

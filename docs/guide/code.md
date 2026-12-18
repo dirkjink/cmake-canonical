@@ -242,8 +242,11 @@ links the functional tests against the shared library *(tested;
   memory crosses module boundaries only with a documented owner.
 - **No variable-length arrays** ([CODE-32](../spec/code.md#code-32)): the
   stack size is unchecked, and VLAs are optional since C11. GCC and Clang
-  warn about them with `-Wvla`, which the presets do not set yet: the
-  template has no C package.
+  warn about them with `-Wvla`, which is among the warning flags of every
+  preset ([QA-1](../spec/quality.md#qa-1)). The template has no C
+  package, so the presets set no `CMAKE_C_FLAGS` yet; the first C package
+  adds them ([quality guide](quality.md#warnings)), and from then on `ci`
+  stops at a VLA.
 - **`bool`** from `<stdbool.h>` ([CODE-33](../spec/code.md#code-33)) is a
   keyword since C23.
 

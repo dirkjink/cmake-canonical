@@ -76,6 +76,7 @@ nav:
       - Quality: spec/quality.md
       - Release: spec/release.md
       - Toolset: spec/toolset.md
+      - Repository: spec/repository.md
       - Enforcement: spec/enforcement.md
   - Guide:
       - Overview: guide/index.md
@@ -92,6 +93,7 @@ nav:
       - Quality checks: guide/quality.md
       - Releasing: guide/releasing.md
       - Maintenance: guide/maintenance.md
+      - The repository explained: guide/repository.md
       - Known limits: guide/known-limits.md
       # template:begin
       - Using this template: guide/template.md

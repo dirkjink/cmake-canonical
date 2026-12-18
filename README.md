@@ -58,7 +58,7 @@ lists each check and the rules it enforces.
 
 The rules are in the **specification** ([docs/spec/](docs/spec/index.md)):
 each rule has an ID and names what enforces it, from the
-[layout](docs/spec/layout.md) to the [toolset](docs/spec/toolset.md). The
+[layout](docs/spec/layout.md) to the [repository](docs/spec/repository.md). The
 **guide** ([docs/guide/](docs/guide/index.md)) explains them and leads by
 task to what to read: [adding code](docs/guide/adding-a-package.md),
 [dependencies](docs/guide/dependencies.md), [releasing](docs/guide/releasing.md)

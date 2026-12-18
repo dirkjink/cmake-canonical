@@ -74,7 +74,7 @@ The names of a library package `lib<name>` MUST follow this table:
 | Element | Name | Example |
 | --- | --- | --- |
 | package, directory, `project()`, CMake target, `find_package` name | `lib<name>` | `libhello` |
-| library file | `OUTPUT_NAME <name>` | `libhello.a`, `libhello.so.0` |
+| library file | `OUTPUT_NAME <name>` | `libhello.a`, `libhello.so.0.1` |
 | Debug library file | `DEBUG_POSTFIX d` | `libhellod.a` |
 | export and alias | `<ns>::<name>`, with `EXPORT_NAME <name>` and `NAMESPACE <ns>::` | `hello::hello` |
 | package configuration | `lib<name>-config.cmake`, `lib<name>-config-version.cmake` | `libhello-config.cmake` |
@@ -95,7 +95,8 @@ A program package carries no `lib` prefix and no `DEBUG_POSTFIX`.
 A library MUST be created with `add_library(<pkg>)` without a type, with
 an alias `add_library(<ns>::<name> ALIAS <pkg>)`, and with the properties
 `OUTPUT_NAME`, `EXPORT_NAME`, `DEBUG_POSTFIX` (CMK-7), `VERSION`
-(the project version), `SOVERSION` (its major version),
+(the project version), `SOVERSION` (its major version, and while that is
+0, `0.<minor>`),
 `CXX_VISIBILITY_PRESET hidden` and `VISIBILITY_INLINES_HIDDEN ON`. Its
 export header MUST come from `generate_export_header()` with
 `BASE_NAME <pkg>`, and a static build MUST define `<PKG>_STATIC_DEFINE`
@@ -171,8 +172,9 @@ It MUST NOT use another package's target name, path or variables.
 A library MUST install with `install(TARGETS … EXPORT <pkg>-targets
 FILE_SET HEADERS FILE_SET generated)` and `install(EXPORT … NAMESPACE <ns>::)`,
 a package configuration from `configure_package_config_file()` and a
-version file from `write_basic_package_version_file(… COMPATIBILITY
-SameMajorVersion)`, all under `${CMAKE_INSTALL_LIBDIR}/cmake/<pkg>`.
+version file from `write_basic_package_version_file()` whose
+`COMPATIBILITY` matches the `SOVERSION` (`SameMinorVersion` while the
+major version is 0, `SameMajorVersion` from 1.0 on), all under `${CMAKE_INSTALL_LIBDIR}/cmake/<pkg>`.
 Every destination MUST come from `GNUInstallDirs`. Headers MUST be
 installed only through their file sets.
 

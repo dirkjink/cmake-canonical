@@ -22,7 +22,8 @@ downloads it.
    them when their API changes ([REL-3](../spec/release.md#rel-3)): the
    installed package configuration accepts the same major version only
    (`SameMajorVersion`), so a consumer that asks for 1.2 does not get an
-   incompatible 2.0.
+   incompatible 2.0; during 0.x, where every minor version may break, the
+   same minor version only (`SameMinorVersion`).
 2. **Release** on GitHub with the tag `vX.Y.Z` on the merged commit in
    `main`. The workflow builds from the tag:
    - `cmake-canonical-X.Y.Z.tar.gz`, the source archive: `git archive` of
