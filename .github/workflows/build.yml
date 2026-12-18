@@ -471,6 +471,9 @@ jobs:
           python3 .github/scripts/check-docs.py --self-test
           python3 .github/scripts/check-docs.py
 
+      - name: Test incremental analysis selection
+        run: python3 .github/scripts/test-tidy-changed.py
+
   # SBOM of what ships, scanned against OSV (rule QA-9; docs/guide/vcpkg.md,
   # "Vulnerability scan"). Deliberately not part of the required check
   # "Build": a newly published advisory must be visible at once, but it must
@@ -563,6 +566,7 @@ jobs:
 
       - name: Adopt the template with sample names
         run: |
+          python3 .github/scripts/test-adopt-template.py
           python3 .github/scripts/adopt-template.py --owner Example-Org --repo sample-project \
             --name widget --holder "Example Org" --description "A sample project made from the template"
           git status --short > "$RUNNER_TEMP/status.txt"

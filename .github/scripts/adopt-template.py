@@ -52,12 +52,9 @@ from pathlib import Path
 OLD_OWNER = "dirkjink"
 OLD_REPO = "cmake-canonical"
 OLD_COPYRIGHT = "Copyright (c) 2026 dirkjink"
-OLD_DESCRIPTION = (
-    "CMake workspace layout based on P1204R0 (Canonical Project Structure), "
-    "a template for C++ projects"
-)
 SELF = Path(".github/scripts/adopt-template.py")
-TEMPLATE_ONLY = [Path("docs/guide/template.md"), Path("docs/guide/migration.md"), SELF]
+TEMPLATE_ONLY = [Path("docs/guide/template.md"), Path("docs/guide/migration.md"),
+                 Path(".github/scripts/test-adopt-template.py"), SELF]
 BEGIN, END = "template:begin", "template:end"
 # The example of a nested workspace and what names it outside its directory.
 NESTED_EXAMPLE = Path("workspaces/greet")
@@ -68,6 +65,19 @@ NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 # vcpkg's rule for the manifest's "name", which is the repository's name.
 REPO_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 OWNER_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$")
+# C++20 keywords and names reserved by CMake/CTest or the standard library.
+RESERVED_NAMES = set("""
+alignas alignof and and_eq asm auto bitand bitor bool break case catch char
+char8_t char16_t char32_t class compl concept const consteval constexpr constinit
+const_cast continue co_await co_return co_yield decltype default delete do double
+dynamic_cast else enum explicit export extern false float for friend goto if
+inline int long mutable namespace new noexcept not not_eq nullptr operator or
+or_eq private protected public register reinterpret_cast requires return short
+signed sizeof static static_assert static_cast struct switch template this
+thread_local throw true try typedef typeid typename union unsigned using virtual
+void volatile wchar_t while xor xor_eq std main all clean help install test package
+package_source edit_cache rebuild_cache uninstall
+""".split())
 
 
 def parse_args() -> argparse.Namespace:
@@ -81,12 +91,16 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--keep-nested-example", action="store_true",
                         help="keep the example nested workspace workspaces/greet/")
     args = parser.parse_args()
-    if not OWNER_RE.match(args.owner):
+    if not OWNER_RE.fullmatch(args.owner):
         parser.error(f"--owner {args.owner!r} is not a GitHub user or organization name")
-    if not REPO_RE.match(args.repo):
+    if not REPO_RE.fullmatch(args.repo):
         parser.error(f"--repo {args.repo!r}: lowercase letters, digits and single '-' only (vcpkg's rule)")
-    if not NAME_RE.match(args.name) or args.name.startswith("lib") or "hello" in args.name:
+    if not NAME_RE.fullmatch(args.name) or args.name.startswith("lib") or "hello" in args.name:
         parser.error(f"--name {args.name!r}: lowercase letters, digits and '_', not starting with 'lib'")
+    if args.name in RESERVED_NAMES or "__" in args.name:
+        parser.error(f"--name {args.name!r} is reserved by C++, CMake or CTest")
+    if args.keep_nested_example and args.name == "greet":
+        parser.error("--name 'greet' conflicts with --keep-nested-example")
     return args
 
 
@@ -105,8 +119,6 @@ def replacements(args: argparse.Namespace) -> list[tuple[str, str]]:
         ("HELLO", name.upper()),
         ("hello", name),
     ]
-    if args.description:
-        pairs.insert(0, (OLD_DESCRIPTION, args.description))
     return pairs
 
 
@@ -140,9 +152,8 @@ def drop_blocks(text: str, where: Path, begin: str = BEGIN, end: str = END,
     return "".join(out)
 
 
-def drop_nested_presets(path: Path) -> None:
-    """Removes the example's options and targets from the presets at \a path."""
-    presets = json.loads(path.read_text(encoding="utf-8"))
+def drop_nested_presets(presets: dict) -> None:
+    """Removes the example's options and targets from the parsed presets."""
     for preset in presets.get("configurePresets", []):
         variables = preset.get("cacheVariables")
         if variables:
@@ -153,7 +164,6 @@ def drop_nested_presets(path: Path) -> None:
     for preset in presets.get("buildPresets", []):
         if "targets" in preset:
             preset["targets"] = [t for t in preset["targets"] if not t.startswith(NESTED_PRESET_PREFIXES)]
-    path.write_text(json.dumps(presets, indent=2) + "\n", encoding="utf-8")
 
 
 def main() -> None:
@@ -165,11 +175,9 @@ def main() -> None:
     files = [f for f in repository_files() if f not in TEMPLATE_ONLY]
     if not args.keep_nested_example:
         files = [f for f in files if NESTED_EXAMPLE not in f.parents]
-        shutil.rmtree(NESTED_EXAMPLE, ignore_errors=True)
-        if NESTED_EXAMPLE.parent.is_dir() and not any(NESTED_EXAMPLE.parent.iterdir()):
-            NESTED_EXAMPLE.parent.rmdir()
 
-    changed = 0
+    # Prepare and validate every text before changing any file or directory.
+    updates = {}
     for path in files:
         data = path.read_bytes()
         if b"\0" in data:
@@ -177,11 +185,29 @@ def main() -> None:
         text = data.decode("utf-8")
         new = drop_blocks(text, path)
         new = drop_blocks(new, path, NESTED_BEGIN, NESTED_END, keep_content=args.keep_nested_example)
+        if path == Path("CMakePresets.json") and not args.keep_nested_example:
+            # Remove the old example before renaming: the new package may
+            # itself be called greet when that example is removed.
+            document = json.loads(new)
+            drop_nested_presets(document)
+            new = json.dumps(document, indent=2) + "\n"
         for old, replacement in pairs:
             new = new.replace(old, replacement)
+        if path.suffix == ".json":
+            document = json.loads(new)
+            if path == Path("vcpkg.json") and args.description is not None:
+                document["description"] = args.description
+            new = json.dumps(document, indent=2) + "\n"
+        elif path == Path("mkdocs.yml") and args.description is not None:
+            # A JSON string is also a YAML double-quoted scalar. Preserve
+            # the rest of the YAML, including comments and plugin settings.
+            new, count = re.subn(r"^site_description:.*$",
+                                lambda _: "site_description: " + json.dumps(args.description),
+                                new, flags=re.MULTILINE)
+            if count != 1:
+                sys.exit("error: mkdocs.yml must have one site_description field")
         if new != text:
-            path.write_text(new, encoding="utf-8")
-            changed += 1
+            updates[path] = new
 
     # Paths after contents: the files first, then the directories, the
     # deepest first, so every path is renamed while its parents still have
@@ -190,20 +216,27 @@ def main() -> None:
         return path.name.replace("libhello", f"lib{args.name}").replace("hello", args.name)
 
     directories = {parent for f in files for parent in f.parents if parent != Path(".")}
+    paths = files + sorted(directories, key=lambda p: len(p.parts), reverse=True)
+    for path in paths:
+        destination = path.with_name(new_name(path))
+        if destination != path and destination.exists():
+            sys.exit(f"error: cannot rename {path}: {destination} already exists")
+
+    for path, content in updates.items():
+        path.write_text(content, encoding="utf-8")
     renamed = 0
-    for path in files + sorted(directories, key=lambda p: len(p.parts), reverse=True):
+    for path in paths:
         if new_name(path) != path.name:
             path.rename(path.with_name(new_name(path)))
             renamed += 1
 
     for path in TEMPLATE_ONLY:
-        path.unlink()
+        path.unlink(missing_ok=True)
     if not args.keep_nested_example:
-        drop_nested_presets(Path("CMakePresets.json"))
-
-    # The manifest must stay valid JSON after the replacements.
-    json.loads(Path("vcpkg.json").read_text(encoding="utf-8"))
-    print(f"rewrote {changed} files, renamed {renamed} paths, removed {len(TEMPLATE_ONLY)} template files")
+        shutil.rmtree(NESTED_EXAMPLE, ignore_errors=True)
+        if NESTED_EXAMPLE.parent.is_dir() and not any(NESTED_EXAMPLE.parent.iterdir()):
+            NESTED_EXAMPLE.parent.rmdir()
+    print(f"rewrote {len(updates)} files, renamed {renamed} paths, removed {len(TEMPLATE_ONLY)} template files")
     print("next: git status; cmake --workflow --preset ci; commit;"
           " then .github/scripts/configure-repository.sh (docs/guide/template.md was the guide:"
           f" https://{OLD_OWNER}.github.io/{OLD_REPO}/guide/template/)")
