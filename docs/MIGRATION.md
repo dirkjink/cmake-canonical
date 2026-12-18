@@ -187,11 +187,11 @@ The program package keeps `add_executable`, the link to
 **Adapt the code** to the layout:
 
 - **Includes:** `#include "x.hpp"` becomes `#include <lib<name>/x.hpp>`
-  (CONVENTION.md, section 3).
+  ([CODE-9](spec/code.md#code-9)).
 - **Exports:** the library builds with hidden visibility. Every function and
   class of the public API needs `LIB<NAME>_EXPORT` from
   `<lib<name>/export.hpp>`, or the program does not link in preset `shared`
-  *(tested)*. CONVENTION.md, section 6, *Interfaces*, says what is marked.
+  *(tested)*. [CODE-25](spec/code.md#code-25) says what is marked.
   - A package with several libraries, such as a core and a test kit, gives
     each its own export header and macro. An internal function of one that
     another library of the package uses gets the macro in its private
@@ -250,10 +250,10 @@ its first finding. Work through them in this order, each until it passes:
 
 - **clang-tidy takes the whole code once.** In a pull request the job
   "Preset tidy" analyzes only the files the change can affect
-  (CONVENTION.md, section 10). This pull request changes the build, so its
+  ([QA-4](spec/quality.md#qa-4)). This pull request changes the build, so its
   run analyzes every file; later pull requests are faster.
 - **Fix rather than suppress.** Where a fix has to wait, use
-  `NOLINT(<check>)` with the reason next to it (CONVENTION.md, section 1).
+  `NOLINT(<check>)` with the reason next to it ([QA-5](spec/quality.md#qa-5)).
   Do not switch a check off in `.clang-tidy` for the whole project.
 - **Test frameworks:** the rationale check recognizes test executables
   with their own `main()`, GoogleTest's `TEST()` family, and `add_test` in

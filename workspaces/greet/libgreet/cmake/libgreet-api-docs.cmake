@@ -2,7 +2,7 @@
 # HTML to <build>/api/html. Input are the public headers and the main page
 # in docs/libgreet.dox. Every Doxygen warning fails the target, an undocumented
 # element of the public API included, so the reference stays complete
-# (CONVENTION.md, section 8). Included by the package's CMakeLists.txt with
+# (rule CODE-36). Included by the package's CMakeLists.txt with
 # LIBGREET_BUILD_API_DOCS; copy the pattern for every library package.
 
 find_package(Doxygen 1.9.8 REQUIRED)

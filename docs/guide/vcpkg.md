@@ -10,9 +10,9 @@ lists no dependency yet. The rules are
 [DEP-24 and DEP-25](../spec/dependencies.md#vcpkg) and
 [PRE-9](../spec/presets.md#pre-9); when to use vcpkg rather than installed
 packages or git submodules is in the
-[dependencies guide](dependencies.md#sources). The SBOM and the
-vulnerability scan built on vcpkg's data are described in
-[SBOM and vulnerability scan](../VCPKG.md).
+[dependencies guide](dependencies.md#sources). The SBOM built from
+vcpkg's data is described in [SBOM](../VCPKG.md); the vulnerability scan
+of the ports is [below](#scan).
 
 **Tests.** Every statement marked *(tested)* was verified on a copy of
 this workspace with vcpkg 2026-11-30 and fmt 12.0.0 as the dependency
@@ -75,8 +75,8 @@ before *(tested)*.
 workspace) and the two files, in the root and in every nested workspace;
 the `setup-vcpkg` and `save-vcpkg` steps of every workflow that configures
 (`build.yml`, `codeql.yml`, `docs.yml`, `fuzz.yml`, `release.yml` in
-`.github/workflows/`); the SBOM steps of `build.yml` and `release.yml`
-([SBOM and vulnerability scan](../VCPKG.md)); and the `vcpkg` entry of
+`.github/workflows/`); the SBOM and scan steps of `build.yml` and
+`release.yml` ([SBOM](../VCPKG.md), [scan](#scan)); and the `vcpkg` entry of
 `.github/dependabot.yml`.
 
 ## The root manifest {#manifest}
@@ -173,6 +173,24 @@ took 19 s and 142 MB in the test.
   for every installed port, transitive ones included:
   `build/<preset>/vcpkg_installed/<triplet>/share/<port>/vcpkg.spdx.json`
   *(tested)*.
+
+## Vulnerability scan {#scan}
+
+`.github/scripts/osv-scan.py` queries the [OSV](https://osv.dev/)
+database for the upstream source of every port in the SBOM (its git
+repository and tag or commit, as vcpkg records it) and fails on a known
+advisory *(tested with zlib)*. The Build workflow runs it on every pull
+request, on `main` and weekly ([QA-9](../spec/quality.md#qa-9)), in the
+job "Dependency vulnerability scan". The job is outside the required
+check: a newly published advisory must be visible at once, but must not
+block unrelated pull requests.
+
+An exception in `osv-scanner.toml` ([QA-10](../spec/quality.md#qa-10))
+carries its reason and an expiry date, so that the advisory is assessed
+again; an expired exception no longer applies, and the scan fails again.
+The format is in the comment at the top of the file. An overlay port that
+fixes a vulnerability with a patch is such a case
+([DEP-32](../spec/dependencies.md#dep-32)).
 
 ## Recipes {#recipes}
 

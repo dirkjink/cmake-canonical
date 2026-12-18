@@ -4,12 +4,12 @@
 # SPDX-License-Identifier: MIT
 """Copy the project documents from the repository root into docs/project/.
 
-The conventions and the security policy live in the repository root, where
-GitHub and the sources expect them; the other project documents live in
-docs/ itself. This script copies the two to docs/project/ for the site and
-rewrites their relative links: to a document in docs/ onto its page of the
-site, to any other file not on the site (README, LICENSE, sources ...) onto
-its GitHub URL; links between the copied documents stay relative.
+The security policy lives in the repository root, where GitHub expects it;
+the other project documents live in docs/ itself. This script copies it to
+docs/project/ for the site and rewrites its relative links: to a document
+in docs/ onto its page of the site, to any other file not on the site
+(README, LICENSE, sources ...) onto its GitHub URL; links between copied
+documents stay relative.
 
 The copies are GENERATED - they must never be checked in or edited by hand,
 otherwise they drift from the originals. The site's --strict build fails if
@@ -25,7 +25,6 @@ from pathlib import Path
 OUTPUT = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/project")
 REPO_URL = "https://github.com/dirkjink/cmake-canonical"
 DOCUMENTS = [
-    "CONVENTION.md",
     "SECURITY.md",
 ]
 # Inline Markdown links and images: [text](target) - the target without a

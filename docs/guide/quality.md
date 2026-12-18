@@ -1,0 +1,194 @@
+# Quality checks explained
+
+How warnings, reproducible builds, clang-tidy and the sanitizers work in
+this workspace, and why they are set up this way. The rules are in the
+specification: [quality](../spec/quality.md) (QA-1 to QA-10); which CI
+job runs which check is listed in [enforcement](../spec/enforcement.md).
+The dependency scan is explained in the [vcpkg guide](vcpkg.md#scan),
+spelling in the [code guide](code.md#spelling). Statements marked
+*(tested)* were verified on this workspace with the tool versions of
+[TOOLSET.md](../TOOLSET.md).
+
+| Preset | Runs | Where |
+| --- | --- | --- |
+| `tidy` | clang-tidy on every compiled file (`CMAKE_CXX_CLANG_TIDY`), every finding is an error; in a pull request only on the files the change can affect ([below](#tidy-in-pr)) | CI, and locally before a pull request |
+| `asan` | AddressSanitizer and UndefinedBehaviorSanitizer, unit and functional tests | CI |
+| `ci` | Release build with warnings as errors | CI |
+
+All three pass on the template *(tested)*.
+
+## Warnings {#warnings}
+
+`-Wall -Wextra -Wpedantic -Wconversion -Wdate-time`
+([QA-1](../spec/quality.md#qa-1)) are set once, in the hidden preset
+`flags` of the policy file, and every preset repeats them
+([structure guide](structure.md#presets)). Why they belong to the presets
+and why `-Werror` only applies in `ci` is explained there as well.
+
+## Reproducible builds {#reproducible}
+
+The same commit and compiler give byte-identical objects, libraries and
+programs, wherever the source is checked out and with debug information
+([QA-2](../spec/quality.md#qa-2)) *(tested)*. The `ci` preset maps the
+source directory away (`-ffile-prefix-map=${sourceDir}/=`); its build
+directory and vcpkg's headers lie below it. `-Wdate-time` rejects
+`__DATE__` and `__TIME__`. The Build workflow checks both (job
+"Reproducible").
+
+**Why the prefix map only in `ci`:** with it, debug information holds
+relative paths, and a debugger started elsewhere than in the source
+directory no longer finds the sources. The development presets keep
+absolute paths; what ships is built like `ci`. A build directory outside
+the sources is not covered by the map; a project that builds that way
+adds `-ffile-prefix-map=<build dir>=build` *(tested)*.
+
+## clang-tidy {#clang-tidy}
+
+**Why clang-tidy in the build:** in 2025, 27 % of C++ developers used
+Clang-Tidy, and more than a quarter used no analysis tool at all. Running
+it as part of a preset makes it impossible to forget. `.clang-tidy` in the
+workspace root enables the check groups of
+[QA-3](../spec/quality.md#qa-3), makes every finding an error and holds
+the naming options of [CODE-13](../spec/code.md#code-13).
+
+`HeaderFilterRegex` matches the P1204R0 layout: sources live in
+`<pkg>/<pkg>/`, generated headers in `<build>/<pkg>/<pkg>/`. Headers in
+other layouts are not analyzed, nor are third-party headers: they are
+included as `SYSTEM` ([DEP-9](../spec/dependencies.md#dep-9)).
+
+### Disabled checks {#disabled-checks}
+
+| Check | Why off |
+| --- | --- |
+| `bugprone-easily-swappable-parameters` | Flags every function with two parameters of the same type |
+| `cppcoreguidelines-avoid-magic-numbers`, `readability-magic-numbers` | Flags obvious literals; ES.45 is applied in review |
+| `modernize-use-trailing-return-type` | Rewrites every function to `auto f() -> T`; not common practice |
+| `readability-identifier-length` | Forbids `i`, `x`, `n` even in tiny scopes; NL.7 is applied in review |
+| `misc-/cppcoreguidelines-non-private-member-variables-in-classes` | Flags public members of plain structs |
+| `portability-avoid-pragma-once` ([clang-tidy 21+](../TOOLSET.md#code-quality-tools)) | Contradicts [CODE-5](../spec/code.md#code-5); flagged every header with clang-tidy 21 *(tested)* |
+| `cppcoreguidelines-pro-bounds-avoid-unchecked-container-access` ([clang-tidy 23+](../TOOLSET.md#code-quality-tools)) | Flags every `operator[]`, also after an explicit size check *(tested)* |
+
+One check option differs from clang-tidy's default:
+`readability-function-cognitive-complexity` ignores macros
+(`IgnoreMacros: true`). GoogleTest's `EXPECT_*` and `ASSERT_*` expand to
+`if` and `else`, so a test of twenty assertions counts as a deeply nested
+function and goes over the limit of 25 while its body is a straight list
+of steps. In Beezer, the first project moved onto the template, twelve
+tests went over the limit for this reason alone *(tested)*. The project's
+own code has hardly any macros to hide behind:
+`cppcoreguidelines-macro-usage` flags them.
+
+### Tool versions {#tool-versions}
+
+IDEs bundle their own clang-tidy, usually newer than the one in CI, and
+the wildcard check groups grow with every release. Checks that contradict
+the code rules are therefore excluded by name
+([QA-6](../spec/quality.md#qa-6)); with that, the template is clean under
+every clang-tidy version listed in
+[TOOLSET.md](../TOOLSET.md#code-quality-tools), and every listed
+clang-format version produces identical output *(tested)*. Where IDE and
+CI must agree exactly, point the IDE to the CI's clang-tidy binary.
+`clang-tidy --verify-config` warns about excluded checks an older version
+does not know yet; normal runs ignore them.
+
+### Suppressions {#suppressions}
+
+A suppression names the check and gives the reason
+([QA-5](../spec/quality.md#qa-5)):
+
+```cpp
+// Version macros stay macros on purpose: consumers test them with #if.
+// NOLINTBEGIN(cppcoreguidelines-macro-usage,cppcoreguidelines-macro-to-enum,modernize-macro-to-enum)
+```
+
+A bare `NOLINT` is indistinguishable from a forgotten bug, and it also
+silences every check that a later clang-tidy version adds.
+
+### clang-tidy in a pull request {#tidy-in-pr}
+
+clang-tidy analyzes each translation unit on its own, and no compiler
+cache keeps its results, so the full run grows with the project; in
+NewGUI, a project on this template with many backends, it takes about an
+hour and a half. The job "Build", the required check, waits for it. In a
+pull request the job "Preset tidy" therefore only configures the preset
+and runs `.github/scripts/tidy-changed.py`
+([QA-4](../spec/quality.md#qa-4)), which analyzes:
+
+- every changed source file that `compile_commands.json` compiles, except
+  foreign code in `third_party/` and `external/`, which the build compiles
+  without clang-tidy ([DEP-9](../spec/dependencies.md#dep-9));
+- every source file that includes a changed header, directly or through
+  other headers. The script matches the `#include` lines by path suffix,
+  so it may analyze a few more files than needed, never fewer.
+
+When clang-tidy's configuration or the dependencies change
+(`.clang-tidy`, the presets and the policy file, the vcpkg manifest and
+configuration, an overlay port, the script itself), every file's findings
+can change; then the script builds the whole preset. A build file
+(`CMakeLists.txt`, `*.cmake`, a configured file such as `version.hpp.in`
+or `*-config.cmake.in`) counts by where it is:
+
+- directly in a workspace (the root or `workspaces/<name>/`), or in a
+  library package (`lib*`) outside its `tests/`: the whole preset, because
+  a workspace's settings and a library's usage requirements reach every
+  consumer. Workspaces and packages come from the layout discovery
+  (`.github/scripts/layout.py`), so a library of a nested workspace counts
+  as a library;
+- in a program package, or in a library's `tests/`: every compiled file
+  below the build file's directory.
+
+A change to a `CMakeLists.txt` or `*.cmake` that touches only comments
+and blank lines is ignored, and so is every change in
+`.github/layout-fixtures/`, the layout checker's fixtures, which no build
+compiles. A line that opens a bracket comment (`#[[`) counts as code,
+because changing it can turn the lines below it into code. A push to
+`main`, the weekly and a manual run always build the whole preset, so a
+finding the selection misses, such as one that a header change causes in
+a file that does not include that header, surfaces there at the latest.
+
+clang-tidy runs from the build directory, as `CMAKE_CXX_CLANG_TIDY` runs
+it, so `HeaderFilterRegex` applies as in the full run. The selected files
+need no build: headers generated at configure time (export headers,
+configured files) exist after configuring. A project that generates
+headers at build time builds those targets before the script runs.
+
+On the template *(tested)*: a naming violation in
+`libhello/libhello/details/format.hpp` fails in the three source files
+that include it; a changed `hello/hello/utility.cpp` is analyzed alone; a
+change to `docs/` analyzes nothing; a change to `libhello/CMakeLists.txt`
+or `libhello/libhello/posix/CMakeLists.txt` builds the whole preset; code
+added to `hello/CMakeLists.txt` analyzes the three files of `hello/`, and
+to `libhello/tests/CMakeLists.txt` the one below it; a comment added to
+`hello/CMakeLists.txt`, `libhello/CMakeLists.txt` or
+`libhello-config.cmake.in` analyzes nothing.
+
+Locally, after `cmake --preset tidy`, the same selection checks a branch
+against `main`; it analyzes the working tree:
+
+```sh
+python3 .github/scripts/tidy-changed.py --build-dir build/tidy \
+    --base origin/main --head HEAD
+```
+
+### clang-tidy by hand {#tidy-by-hand}
+
+Run it from the build directory, as the preset `tidy` does through
+`CMAKE_CXX_CLANG_TIDY`: `cd build/<preset> && run-clang-tidy -p .`.
+Started from the source root (or from outside the tree), clang-tidy 20
+ignores the `HeaderFilterRegex` of `.clang-tidy` altogether, even `.*`,
+and reports no finding in a header, silently *(tested)*.
+`--config-file=.clang-tidy` or `--header-filter=` on the command line
+work from anywhere.
+
+## Sanitizers {#sanitizers}
+
+They find use-after-free, overflow and undefined behavior at run time,
+which neither compiler warnings nor clang-tidy can see. The preset `asan`
+runs the unit and functional tests under AddressSanitizer and
+UndefinedBehaviorSanitizer ([QA-7](../spec/quality.md#qa-7));
+`-fno-sanitize-recover=undefined` makes undefined behavior fail the test
+instead of only printing. Data races need ThreadSanitizer, which no
+preset runs ([CODE-29](../spec/code.md#code-29) is a review rule).
+Dependencies from vcpkg are not instrumented
+([vcpkg guide](vcpkg.md#what-changes)); dependencies built from source
+are.

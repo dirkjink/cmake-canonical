@@ -58,7 +58,7 @@ nav:
   # every page listed here (.github/scripts/check-docs.py --nav-pages).
   - Start:
       - Overview: index.md
-      # SECURITY.md (and, until it is dissolved, CONVENTION.md) stays in the
+      # SECURITY.md stays in the
       # repository root, where GitHub expects it.
       # .github/scripts/generate-doc-pages.py copies it to docs/project/ with
       # rewritten links in the Docs workflow; not checked in - run the script
@@ -72,6 +72,8 @@ nav:
       - Presets: spec/presets.md
       - Testing: spec/testing.md
       - Dependencies: spec/dependencies.md
+      - Code: spec/code.md
+      - Quality: spec/quality.md
       - Enforcement: spec/enforcement.md
   - Guide:
       - Overview: guide/index.md
@@ -84,14 +86,15 @@ nav:
       - Git submodules: guide/submodules.md
       - vcpkg: guide/vcpkg.md
       - Overlay ports: guide/overlay-ports.md
+      - Code conventions: guide/code.md
+      - Quality checks: guide/quality.md
       - Known limits: guide/known-limits.md
   # The documents that still hold rules and explanations together; they move
   # into the specification and the guide area by area (decision record 0002,
   # "Phases") and leave this section.
   - Documents (being split):
-      - Conventions: project/CONVENTION.md
       - Toolset: TOOLSET.md
-      - SBOM and vulnerability scan: VCPKG.md
+      - SBOM: VCPKG.md
       - Releases: RELEASE.md
       # template:begin
       - Using this template: TEMPLATE.md

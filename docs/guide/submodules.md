@@ -54,7 +54,7 @@ directory. Every rule applies to both directories; only this differs:
 | | `third_party/<name>` | `external/<name>` |
 | --- | --- | --- |
 | Maintained by | another project | our organization, in its own repository |
-| Conventions | the upstream style | [CONVENTION.md](../project/CONVENTION.md), checked by the CI of its own repository |
+| Conventions | the upstream style | the [code rules](../spec/code.md), checked by the CI of its own repository |
 | Register, *License* | the upstream license | the license of the own repository |
 | URL ([DEP-16](../spec/dependencies.md#dep-16)) | usually absolute, HTTPS | usually relative: same server |
 | A fix ([DEP-19](../spec/dependencies.md#dep-19)) | upstream, or into a fork | in its own repository, then an update here |
@@ -242,7 +242,7 @@ installation pass *(tested)*.
 ## The workspace's tools {#tools}
 
 This workspace does not check `third_party/` and `external/` against
-[CONVENTION.md](../project/CONVENTION.md)
+its [code rules](../spec/code.md)
 ([DEP-22](../spec/dependencies.md#dep-22)): code that is not edited here
 must not fail this build when a new compiler warns about it. Foreign code
 keeps its upstream style; our own code is checked by the CI of its own

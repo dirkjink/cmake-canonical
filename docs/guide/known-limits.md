@@ -7,7 +7,7 @@ a defined handling.
 | --- | --- | --- |
 | Private headers reachable in the workspace | A neighboring package compiles with `<libhello/private/…>`; only the installation fails | [Standalone build](../spec/enforcement.md#standalone) against the installation; a staging workaround only if needed ([structure guide](structure.md#workspace)) |
 | Unit tests of libraries only in the static build | Internals of a shared library stay untested in the shared build | Functional tests in both variants; for pure shared libraries the `OBJECT` pattern ([testing guide](testing.md#unit-tests)) |
-| A missing export macro shows only in the shared build | `dev` and `ci` build static; a public function without `LIBHELLO_EXPORT` links there | Preset `shared` in CI; what is marked: [CONVENTION.md](../project/CONVENTION.md), section 6 |
+| A missing export macro shows only in the shared build | `dev` and `ci` build static; a public function without `LIBHELLO_EXPORT` links there | Preset `shared` in CI; what is marked: [CODE-25](../spec/code.md#code-25) |
 | Static libraries pass `PRIVATE` dependencies on, shared ones do not | A program that uses a dependency of the library without linking it links statically, not shared | Every target links what it uses itself; preset `shared` in CI shows a link that only worked statically (tested) |
 | Preset warnings and clang-tidy hit embedded dependencies | Foreign code breaks the build under `-Werror` and in the preset `tidy` | `SYSTEM` + `block()` with `-w` and an empty `CMAKE_CXX_CLANG_TIDY` ([DEP-9](../spec/dependencies.md#dep-9)) |
 | `-w` is compiler-specific | MSVC needs `/w` | Case distinction in the `block()`, not tested |

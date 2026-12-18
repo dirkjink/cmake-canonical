@@ -30,7 +30,7 @@ workspace/
 ├── CMakePresets.policy.json  # build policy: warnings, -Werror, static/shared, tidy, asan; same in every workspace
 ├── vcpkg.json                # vcpkg manifest: the dependencies of every package, nested ones included
 ├── vcpkg-configuration.json  # vcpkg registry, pinned to a commit
-├── CONVENTION.md             # C and C++ coding conventions, with reasons
+├── CONTRIBUTING.md           # how to contribute; points to the specification and the guide
 ├── SECURITY.md               # how to report a vulnerability; security measures in place
 ├── docs/                     # the documentation: specification, guide, decision records
 ├── libhello/                 # library package
@@ -123,7 +123,7 @@ configuration) skips the jobs that build, test or scan the code; the job
 check, the layout check and the site still run. In a pull request, `tidy`
 analyzes only the files the change can affect: the changed sources, those
 that include a changed header, and a program package whose build files
-changed (`.github/scripts/tidy-changed.py`, `CONVENTION.md`, section 10); a
+changed (`.github/scripts/tidy-changed.py`, rule QA-4); a
 push to `main` and the weekly run analyze every file.
 
 Supported and tested tool versions (CMake, Ninja, Git, vcpkg, compilers,
