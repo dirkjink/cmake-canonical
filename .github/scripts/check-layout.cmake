@@ -19,7 +19,8 @@
 #         directory named like the package
 # LAY-6   in the CMake files of workspaces (their CMakeLists.txt and the
 #         *.cmake files beside it) and packages no CMAKE_SOURCE_DIR,
-#         CMAKE_BINARY_DIR or .. path, no include() from outside the
+#         CMAKE_BINARY_DIR (but on a line that ends with
+#         "# LAY-6: build tree root") or .. path, no include() from outside the
 #         directory; in sources no #include "../..."; no symbolic link in a
 #         package to a directory outside it
 # LAY-7   nothing but directories in workspaces/, no symbolic links
@@ -600,9 +601,18 @@ set(not_name "[^A-Za-z0-9_]")
 layout_nocase(include include_command)
 layout_nocase(find_ find_command)
 foreach(file IN LISTS cmake_files)
-  layout_read_cmake("${root}/${file}" text)
+  # CMAKE_BINARY_DIR on a line that ends with "# LAY-6: build tree root"
+  # names the root of the build tree on purpose: it is taken out of that
+  # line, one use per pass, before the comments go (layout_read_cmake()).
+  file(READ "${root}/${file}" text)
+  set(previous "")
+  while(NOT text STREQUAL previous)
+    set(previous "${text}")
+    string(REGEX REPLACE "CMAKE_BINARY_DIR([^\n#]*#[ \t]*LAY-6: build tree root[ \t]*(\n|$))" "BUILD_TREE_ROOT\\1" text "${text}")
+  endwhile()
+  string(REGEX REPLACE "#[^\n]*" "" text "${text}")
   if(text MATCHES "${word_start}(CMAKE_SOURCE_DIR|CMAKE_BINARY_DIR)([^A-Za-z0-9_]|$)")
-    finding(LAY-6 "${file}" "uses ${CMAKE_MATCH_2}, which is the enclosing root's directory in a workspace build, use PROJECT_SOURCE_DIR, PROJECT_BINARY_DIR or the CMAKE_CURRENT_ variants")
+    finding(LAY-6 "${file}" "uses ${CMAKE_MATCH_2}, which is the enclosing root's directory in a workspace build, use PROJECT_SOURCE_DIR, PROJECT_BINARY_DIR or the CMAKE_CURRENT_ variants; where the build tree's root is meant, end the line with # LAY-6: build tree root")
   endif()
   # ".." as a path segment: "../x", "${CMAKE_CURRENT_SOURCE_DIR}/..",
   # add_subdirectory(.. parent); not the "..." of a version range.

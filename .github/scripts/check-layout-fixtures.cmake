@@ -39,6 +39,7 @@ set(fixtures
   valid-no-vcpkg
   valid-submodules
   valid-package-root
+  valid-build-tree-root
   lay-1-not-a-package
   lay-1-non-ascii
   lay-1-symlink
@@ -49,6 +50,9 @@ set(fixtures
   lay-6-source-dir
   lay-6-environment
   lay-6-parent-dir
+  lay-6-build-root-unmarked
+  lay-6-marker-source-dir
+  lay-6-marker-elsewhere
   lay-6-parent-subdirectory
   lay-6-symlink-outside
   lay-6-workspace-cmake
