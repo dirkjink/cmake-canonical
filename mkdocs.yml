@@ -60,6 +60,7 @@ nav:
       - vcpkg: VCPKG.md
       - vcpkg overlay ports guide: vcpkg-overlay-ports-guide.md
       - Releases: RELEASE.md
+      - "Design: nested workspaces": design/nested-workspaces.md
       # template:begin
       - Using this template: TEMPLATE.md
       - Migrating an existing project: MIGRATION.md
@@ -72,3 +73,6 @@ nav:
   # HTML output, one reference per library package.
   - Coverage report: https://dirkjink.github.io/cmake-canonical/coverage/
   - "API reference: libhello": https://dirkjink.github.io/cmake-canonical/api/libhello/
+  # nested-example:begin
+  - "API reference: libgreet": https://dirkjink.github.io/cmake-canonical/api/libgreet/
+  # nested-example:end

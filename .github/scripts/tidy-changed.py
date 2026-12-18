@@ -16,6 +16,11 @@ change can affect:
   other headers (the project's own #include lines, matched by path suffix,
   so a few more files than needed may be analyzed, never fewer).
 
+A changed file in .github/layout-fixtures/ is ignored: the layout checker's
+fixtures are trees no build compiles, and their CMakePresets.json,
+vcpkg.json and build files change neither the flags nor the dependencies
+of the real build.
+
 A change to the build or to clang-tidy's configuration can change the
 findings of every file; then the script builds the whole preset as before
 (cmake --build <build dir>, with CMAKE_CXX_CLANG_TIDY set at configure
@@ -26,11 +31,14 @@ root or of a library package (below).
 A build file is a CMakeLists.txt, a *.cmake, or a file CMake configures
 (two suffixes, the last .in: version.hpp.in, libfoo-config.cmake.in; a
 requirements.in of pip-compile is none). A change to one counts by where
-it is:
+it is, with workspaces and packages taken from the layout discovery
+(layout.py, which runs discover-layout.cmake):
 
-- at the root, or in a library package (its name starts with "lib", as
-  the canonical layout names them) outside a tests/ directory: every file,
-  because a library's usage requirements reach every consumer;
+- directly in a workspace (the root or workspaces/<name>/), or in a
+  library package (its name starts with "lib", as the canonical layout
+  names them) outside a tests/ directory: every file, because a
+  workspace's settings and a library's usage requirements reach every
+  consumer, in a nested workspace and in the root alike;
 - anywhere else, so in a program package or in a library's tests: every
   compiled file below the build file's directory, which is all it can
   change.
@@ -67,12 +75,17 @@ import os
 import re
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+
+from layout import discover, package_of, workspace_paths
 
 HEADER_SUFFIXES = {".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp"}
 SOURCE_SUFFIXES = {".c", ".cc", ".cpp", ".cxx"}
 # Foreign code keeps its upstream style; the build does not analyze it.
 SKIPPED_DIRECTORIES = ("third_party/", "external/")
+# The layout checker's fixtures: trees that no build compiles, ignored
+# entirely (CMake structure guide, "Nested workspaces", "Checks").
+FIXTURES = ".github/layout-fixtures/"
 
 # Changes after which every file is analyzed: they change the flags, the
 # dependencies' headers or clang-tidy's checks. Build files are scoped by
@@ -81,6 +94,7 @@ GLOBAL_PATTERNS = [
     ".clang-tidy",
     "*/.clang-tidy",
     "CMakePresets.json",
+    "CMakePresets.policy.json",
     "CMakeUserPresets.json",
     "vcpkg.json",
     "vcpkg-configuration.json",
@@ -152,15 +166,18 @@ def only_comments_changed(base: str, head: str, file: str) -> bool:
     return True
 
 
-def build_file_scope(file: str) -> str | None:
+def build_file_scope(file: str, layout: dict) -> str | None:
     """The directory whose files the build file \\a file can affect, with a
     trailing slash, or None when it can affect every file."""
-    parts = Path(file).parts
-    if len(parts) == 1:
+    parent = PurePosixPath(file).parent.as_posix()
+    if parent in workspace_paths(layout):
         return None
-    if parts[0].startswith("lib") and "tests" not in parts[1:-1]:
-        return None
-    return Path(file).parent.as_posix() + "/"
+    package = package_of(layout, file)
+    if package is not None and package["kind"] == "library":
+        inside = PurePosixPath(file).relative_to(package["path"]).parts[:-1]
+        if "tests" not in inside:
+            return None
+    return parent + "/"
 
 
 def includes_by_file(root: Path) -> dict[str, list[str]]:
@@ -264,9 +281,14 @@ def main() -> int:
     args = parser.parse_args()
 
     root = Path(git("rev-parse", "--show-toplevel").strip())
+    layout = discover(root)
     build_dir = args.build_dir.resolve()
     changed = changed_files(args.base, args.head)
     print(f"{files(len(changed))} changed")
+    fixtures = [file for file in changed if file.startswith(FIXTURES)]
+    if fixtures:
+        print(f"{files(len(fixtures))} in {FIXTURES} ignored: layout fixtures, never compiled")
+        changed = [file for file in changed if not file.startswith(FIXTURES)]
 
     reason = global_change(changed)
     scopes: list[str] = []
@@ -280,7 +302,7 @@ def main() -> int:
         ):
             print(f"{file}: only comments changed, ignored")
             continue
-        scope = build_file_scope(file)
+        scope = build_file_scope(file, layout)
         if scope is None:
             reason = file
         else:

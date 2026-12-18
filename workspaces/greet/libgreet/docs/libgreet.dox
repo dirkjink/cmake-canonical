@@ -1,0 +1,19 @@
+/// \mainpage libgreet API reference
+///
+/// libgreet bids farewell by name. It is the library package of the nested
+/// workspace greet in the cmake-canonical template: a group of packages that
+/// can later move into a repository of its own.
+///
+/// Include the headers with the package prefix, as listed on each file's
+/// page: `#include <libgreet/farewell.hpp>`. In CMake:
+///
+/// \code{.cmake}
+/// find_package(libgreet 0.1 CONFIG REQUIRED)
+/// target_link_libraries(app PRIVATE greet::greet)
+/// \endcode
+///
+/// The layout, the conventions and the test evidence are on the
+/// <a href="../../">documentation site</a>.
+
+/// \namespace greet
+/// \brief Everything libgreet declares.

@@ -5,9 +5,12 @@
 """Write the SBOM of the workspace: its packages and their vcpkg dependencies.
 
 The root package is the workspace (cmake-canonical), versioned by the
-project() call in the top-level CMakeLists.txt. It CONTAINS every package the
-workspace adds with add_subdirectory(), each with the version of its own
-project() call, and DEPENDS_ON every vcpkg port.
+project() call in the top-level CMakeLists.txt. It CONTAINS every package of
+the repository, those of nested workspaces (workspaces/<name>/) included,
+in build order as the layout discovery finds them (layout.py), each with the
+version of its own project() call, and DEPENDS_ON every vcpkg port. The root
+manifest is a superset of the nested ones (checked by check-layout.cmake),
+so its install holds every shipped port.
 
 vcpkg writes an SPDX 2.3 document for every installed port
 (<installed>/<triplet>/share/<port>/vcpkg.spdx.json): the port itself (with a
@@ -39,6 +42,8 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from layout import discover
+
 NAME = "cmake-canonical"
 REPO_URL = "https://github.com/dirkjink/cmake-canonical"
 LICENSE = "MIT"
@@ -47,7 +52,6 @@ BUILD_TOOL_PREFIX = "vcpkg-"
 # Host-only dependencies of ports, used while building, not linked.
 BUILD_TOOL_PORTS = {"pkgconf"}
 PROJECT_RE = re.compile(r"^\s*project\(\s*([\w-]+)\s+VERSION\s+([0-9][0-9.]*)", re.MULTILINE)
-SUBDIRECTORY_RE = re.compile(r"^\s*add_subdirectory\(\s*([\w./-]+)", re.MULTILINE)
 
 
 def project_version(cmake_lists: Path) -> tuple[str, str]:
@@ -102,10 +106,10 @@ def main() -> None:
         {"spdxElementId": "SPDXRef-DOCUMENT", "relationshipType": "DESCRIBES", "relatedSpdxElement": root_id}
     ]
 
-    # The workspace's own packages, in the order the top-level CMakeLists.txt
-    # adds them.
-    for subdir in SUBDIRECTORY_RE.findall(top.read_text(encoding="utf-8")):
-        name, package_version = project_version(Path(subdir) / "CMakeLists.txt")
+    # The repository's own packages, nested workspaces included, in build
+    # order.
+    for package in discover()["packages"]:
+        name, package_version = project_version(Path(package["path"]) / "CMakeLists.txt")
         package_id = f"SPDXRef-package-{name}"
         packages.append(own_package(name, package_version, package_id))
         relationships.append(

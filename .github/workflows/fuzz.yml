@@ -41,16 +41,23 @@ jobs:
       # The file name is the convention, and the target name follows from the
       # path as in <package>_add_fuzz_target(): <package>/<path>.fuzz.cpp ->
       # target <path with "." for "/">.fuzz, so there is no list to keep in
-      # sync.
+      # sync. The package, nested workspaces included, comes from the layout
+      # discovery (.github/scripts/layout.py).
       - name: List the fuzz targets
         id: list
         run: |
           targets=$(git ls-files '*.fuzz.cpp' | python3 -c '
           import json, sys
+          sys.path.insert(0, ".github/scripts")
+          from layout import discover, package_of
+          layout = discover()
           out = []
           for line in sys.stdin.read().split():
-              package, _, rest = line.partition("/")
-              out.append({"package": package, "target": rest.removesuffix(".cpp").replace("/", ".")})
+              package = package_of(layout, line)
+              if package is None:
+                  sys.exit(f"{line}: not inside a package")
+              rest = line.removeprefix(package["path"] + "/")
+              out.append({"package": package["path"], "target": rest.removesuffix(".cpp").replace("/", ".")})
           print(json.dumps(sorted(out, key=lambda t: t["target"])))')
           echo "targets: $targets"
           echo "targets=$targets" >> "$GITHUB_OUTPUT"

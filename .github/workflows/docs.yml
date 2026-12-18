@@ -26,8 +26,10 @@ on:
       # from the packages, their tests and the build setup.
       - libhello/**
       - hello/**
+      - workspaces/**
       - CMakeLists.txt
       - CMakePresets.json
+      - CMakePresets.policy.json
       - vcpkg.json
       - vcpkg-configuration.json
       - .github/workflows/docs.yml
@@ -97,10 +99,15 @@ jobs:
 
       # The packages' code only: the tests, the fuzz targets and the headers
       # generated into the build directory are not what the coverage is about.
+      # One filter per package's source directory <path>/<name>/, from the
+      # layout discovery, nested workspaces included.
       - name: Coverage report
         run: |
           mkdir -p build/docs/coverage
-          gcovr --root . --filter 'libhello/libhello/' --filter 'hello/hello/' \
+          layout=$(cmake -P .github/scripts/discover-layout.cmake)
+          mapfile -t filters < <(jq -r '.packages[] | "--filter=\(.path)/\(.name)/"' <<<"$layout")
+          test "${#filters[@]}" -gt 0
+          gcovr --root . "${filters[@]}" \
             --exclude '.*\.test\.cpp$' --exclude '.*\.fuzz\.cpp$' \
             --gcov-executable gcov-13 \
             --html-details build/docs/coverage/index.html --html-title "cmake-canonical – Coverage" \
@@ -136,7 +143,7 @@ jobs:
       # file) is not a warning. The pages are asserted by path.
       - name: Assert the pages made it into the site
         run: |
-          for page in TOOLSET THIRD_PARTY VCPKG RELEASE project-structure cmake-project-structure-p1204r0-guide project/CONVENTION project/SECURITY tests/test-evidence; do
+          for page in TOOLSET THIRD_PARTY VCPKG RELEASE project-structure cmake-project-structure-p1204r0-guide design/nested-workspaces project/CONVENTION project/SECURITY tests/test-evidence; do
             test -f "site/$page/index.html" || { echo "::error::missing page: $page"; exit 1; }
           done
           # template:begin
@@ -145,14 +152,18 @@ jobs:
           done
           # template:end
 
-      # One API reference per library package: site/api/<package>/.
+      # One API reference per library package: site/api/<package>/, for
+      # every library the layout discovery finds.
       - name: Add API reference, coverage report and badge to site
         run: |
           mkdir -p site/api
-          cp -r build/docs/libhello/api/html site/api/libhello
-          cp -r build/docs/coverage site/coverage
+          layout=$(cmake -P .github/scripts/discover-layout.cmake)
+          while IFS=$'\t' read -r path name; do
+            cp -R "build/docs/$path/api/html" "site/api/$name"
+            test -f "site/api/$name/index.html"
+          done < <(jq -r '.packages[] | select(.kind == "library") | "\(.path)\t\(.name)"' <<<"$layout")
+          cp -R build/docs/coverage site/coverage
           python3 .github/scripts/generate-coverage-badge.py site/coverage/badge.svg build/docs/coverage-summary.json
-          test -f site/api/libhello/index.html
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -196,7 +207,7 @@ jobs:
         run: |
           mkdocs --version
           mkdocs build --strict
-          for page in TOOLSET THIRD_PARTY VCPKG RELEASE project-structure cmake-project-structure-p1204r0-guide project/CONVENTION project/SECURITY tests/test-evidence; do
+          for page in TOOLSET THIRD_PARTY VCPKG RELEASE project-structure cmake-project-structure-p1204r0-guide design/nested-workspaces project/CONVENTION project/SECURITY tests/test-evidence; do
             test -f "site/$page/index.html" || { echo "::error::missing page: $page"; exit 1; }
           done
 

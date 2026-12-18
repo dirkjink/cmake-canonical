@@ -22,19 +22,30 @@ check in build.yml, the template page in the site's navigation and start
 page, the README section), docs/TEMPLATE.md, docs/MIGRATION.md and this
 script.
 
+The example of a nested workspace, workspaces/greet/, goes too, unless
+--keep-nested-example is given: its directory, every block between
+"nested-example:begin" and "nested-example:end" (its add_subdirectory() in
+the top-level CMakeLists.txt, its API reference link), and its options and
+targets in CMakePresets.json (LIBGREET_*, libgreet_*). The policy file
+CMakePresets.policy.json and its include stay: a project without
+workspaces/ is valid with them (CMake structure guide, "Nested
+workspaces"). With --keep-nested-example only the marker lines go. The
+fixtures of the layout checker (.github/layout-fixtures/) stay either way.
+
 Binary files (fuzz corpus inputs with zero bytes) are left as they are.
 Nothing is committed: review with `git status` and `git diff`, build with
 `cmake --workflow --preset ci`, then commit.
 
 Usage: python3 .github/scripts/adopt-template.py --owner <owner> --repo <repo>
            --name <name> [--holder <copyright holder>] [--year <year>]
-           [--description <text>]
+           [--description <text>] [--keep-nested-example]
 """
 
 import argparse
 import datetime
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -49,6 +60,10 @@ OLD_DESCRIPTION = (
 SELF = Path(".github/scripts/adopt-template.py")
 TEMPLATE_ONLY = [Path("docs/TEMPLATE.md"), Path("docs/MIGRATION.md"), SELF]
 BEGIN, END = "template:begin", "template:end"
+# The example of a nested workspace and what names it outside its directory.
+NESTED_EXAMPLE = Path("workspaces/greet")
+NESTED_BEGIN, NESTED_END = "nested-example:begin", "nested-example:end"
+NESTED_PRESET_PREFIXES = ("LIBGREET_", "libgreet_")
 # A package name is a C++ namespace, a CMake target and a file name at once.
 NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 # vcpkg's rule for the manifest's "name", which is the repository's name.
@@ -64,6 +79,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--holder", help="copyright holder (default: the owner)")
     parser.add_argument("--year", type=int, default=datetime.date.today().year)
     parser.add_argument("--description", help="one sentence for vcpkg.json and the docs site")
+    parser.add_argument("--keep-nested-example", action="store_true",
+                        help="keep the example nested workspace workspaces/greet/")
     args = parser.parse_args()
     if not OWNER_RE.match(args.owner):
         parser.error(f"--owner {args.owner!r} is not a GitHub user or organization name")
@@ -103,22 +120,41 @@ def repository_files() -> list[Path]:
     return sorted({Path(p) for p in out.split("\0") if p and Path(p).is_file()})
 
 
-def drop_template_blocks(text: str, where: Path) -> str:
+def drop_blocks(text: str, where: Path, begin: str = BEGIN, end: str = END,
+                keep_content: bool = False) -> str:
+    """\a text without the marker lines \a begin and \a end, and without the
+    lines between them unless \a keep_content."""
     out, inside = [], False
     for line in text.splitlines(keepends=True):
-        if BEGIN in line:
+        if begin in line:
             if inside:
-                sys.exit(f"error: {where}: nested {BEGIN}")
+                sys.exit(f"error: {where}: nested {begin}")
             inside = True
-        elif END in line:
+        elif end in line:
             if not inside:
-                sys.exit(f"error: {where}: {END} without {BEGIN}")
+                sys.exit(f"error: {where}: {end} without {begin}")
             inside = False
-        elif not inside:
+        elif not inside or keep_content:
             out.append(line)
     if inside:
-        sys.exit(f"error: {where}: {BEGIN} without {END}")
+        sys.exit(f"error: {where}: {begin} without {end}")
     return "".join(out)
+
+
+def drop_nested_presets(path: Path) -> None:
+    """Removes the example's options and targets from the presets at \a path."""
+    presets = json.loads(path.read_text(encoding="utf-8"))
+    for preset in presets.get("configurePresets", []):
+        variables = preset.get("cacheVariables")
+        if variables:
+            for name in [n for n in variables if n.startswith(NESTED_PRESET_PREFIXES)]:
+                del variables[name]
+            if not variables:
+                del preset["cacheVariables"]
+    for preset in presets.get("buildPresets", []):
+        if "targets" in preset:
+            preset["targets"] = [t for t in preset["targets"] if not t.startswith(NESTED_PRESET_PREFIXES)]
+    path.write_text(json.dumps(presets, indent=2) + "\n", encoding="utf-8")
 
 
 def main() -> None:
@@ -127,14 +163,21 @@ def main() -> None:
         sys.exit("error: run this in the root of a repository created from the template")
     pairs = replacements(args)
 
-    changed = 0
     files = [f for f in repository_files() if f not in TEMPLATE_ONLY]
+    if not args.keep_nested_example:
+        files = [f for f in files if NESTED_EXAMPLE not in f.parents]
+        shutil.rmtree(NESTED_EXAMPLE, ignore_errors=True)
+        if NESTED_EXAMPLE.parent.is_dir() and not any(NESTED_EXAMPLE.parent.iterdir()):
+            NESTED_EXAMPLE.parent.rmdir()
+
+    changed = 0
     for path in files:
         data = path.read_bytes()
         if b"\0" in data:
             continue
         text = data.decode("utf-8")
-        new = drop_template_blocks(text, path)
+        new = drop_blocks(text, path)
+        new = drop_blocks(new, path, NESTED_BEGIN, NESTED_END, keep_content=args.keep_nested_example)
         for old, replacement in pairs:
             new = new.replace(old, replacement)
         if new != text:
@@ -156,6 +199,8 @@ def main() -> None:
 
     for path in TEMPLATE_ONLY:
         path.unlink()
+    if not args.keep_nested_example:
+        drop_nested_presets(Path("CMakePresets.json"))
 
     # The manifest must stay valid JSON after the replacements.
     json.loads(Path("vcpkg.json").read_text(encoding="utf-8"))

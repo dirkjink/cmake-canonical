@@ -1,0 +1,3 @@
+base: valid-nested
+expect: C1
+A nested workspace that defines a target of its own.

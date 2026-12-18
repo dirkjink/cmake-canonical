@@ -5,173 +5,40 @@
     "minor": 28,
     "patch": 0
   },
+  "include": [
+    "CMakePresets.policy.json"
+  ],
   "configurePresets": [
-    {
-      "name": "base",
-      "hidden": true,
-      "inherits": [
-        "vcpkg"
-      ],
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/${presetName}",
-      "installDir": "${sourceDir}/build/${presetName}-install",
-      "cacheVariables": {
-        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-        "CMAKE_CXX_EXTENSIONS": "OFF"
-      }
-    },
-    {
-      "name": "vcpkg",
-      "hidden": true,
-      "description": "vcpkg toolchain in manifest mode, inherited by base. Needs VCPKG_ROOT; see docs/VCPKG.md.",
-      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
-    },
-    {
-      "name": "flags",
-      "hidden": true,
-      "cacheVariables": {
-        "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time"
-      }
-    },
-    {
-      "name": "dev",
-      "displayName": "Debug, static (unit + functional tests)",
-      "inherits": [
-        "base",
-        "flags"
-      ],
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "BUILD_SHARED_LIBS": "OFF"
-      }
-    },
-    {
-      "name": "shared",
-      "displayName": "Debug, shared (functional tests)",
-      "inherits": [
-        "base",
-        "flags"
-      ],
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "BUILD_SHARED_LIBS": "ON"
-      }
-    },
-    {
-      "name": "ci",
-      "displayName": "Release, static, warnings as errors, no absolute paths in the objects",
-      "inherits": [
-        "base",
-        "flags"
-      ],
-      "cacheVariables": {
-        "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -ffile-prefix-map=${sourceDir}/=",
-        "CMAKE_BUILD_TYPE": "Release",
-        "BUILD_SHARED_LIBS": "OFF",
-        "CMAKE_COMPILE_WARNING_AS_ERROR": "ON"
-      }
-    },
-    {
-      "name": "multi",
-      "displayName": "Ninja Multi-Config, static (Debug + Release in one tree)",
-      "inherits": [
-        "base",
-        "flags"
-      ],
-      "generator": "Ninja Multi-Config",
-      "cacheVariables": {
-        "CMAKE_CONFIGURATION_TYPES": "Debug;Release",
-        "BUILD_SHARED_LIBS": "OFF"
-      }
-    },
-    {
-      "name": "tidy",
-      "displayName": "Debug, static, clang-tidy on every compiled file",
-      "inherits": [
-        "dev"
-      ],
-      "cacheVariables": {
-        "CMAKE_CXX_CLANG_TIDY": "clang-tidy"
-      }
-    },
-    {
-      "name": "asan",
-      "displayName": "Debug, static, AddressSanitizer + UndefinedBehaviorSanitizer",
-      "inherits": [
-        "dev"
-      ],
-      "cacheVariables": {
-        "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined",
-        "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined",
-        "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address,undefined"
-      }
-    },
     {
       "name": "docs",
       "displayName": "Debug, static, coverage + API reference, warnings as errors (docs site)",
       "inherits": [
-        "dev"
+        "docs-policy"
       ],
       "cacheVariables": {
-        "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time --coverage -fprofile-update=atomic",
-        "CMAKE_EXE_LINKER_FLAGS": "--coverage",
-        "CMAKE_SHARED_LINKER_FLAGS": "--coverage",
-        "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
-        "LIBHELLO_BUILD_API_DOCS": "ON"
+        "LIBHELLO_BUILD_API_DOCS": "ON",
+        "LIBGREET_BUILD_API_DOCS": "ON"
       }
     },
     {
       "name": "fuzz",
       "displayName": "Clang only: fuzz targets as libFuzzer executables, ASan + UBSan",
       "inherits": [
-        "dev"
+        "fuzz-policy"
       ],
       "cacheVariables": {
-        "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -fsanitize=address,undefined,fuzzer-no-link -fno-omit-frame-pointer -fno-sanitize-recover=undefined",
-        "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined",
-        "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address,undefined",
-        "BUILD_TESTING": "OFF",
         "LIBHELLO_FUZZING": "ON"
       }
     }
   ],
   "buildPresets": [
     {
-      "name": "dev",
-      "configurePreset": "dev"
-    },
-    {
-      "name": "shared",
-      "configurePreset": "shared"
-    },
-    {
-      "name": "ci",
-      "configurePreset": "ci"
-    },
-    {
-      "name": "multi-debug",
-      "configurePreset": "multi",
-      "configuration": "Debug"
-    },
-    {
-      "name": "multi-release",
-      "configurePreset": "multi",
-      "configuration": "Release"
-    },
-    {
-      "name": "tidy",
-      "configurePreset": "tidy"
-    },
-    {
-      "name": "asan",
-      "configurePreset": "asan"
-    },
-    {
       "name": "docs",
       "configurePreset": "docs",
       "targets": [
         "all",
-        "libhello_api_docs"
+        "libhello_api_docs",
+        "libgreet_api_docs"
       ]
     },
     {
@@ -180,50 +47,6 @@
     }
   ],
   "testPresets": [
-    {
-      "name": "dev",
-      "configurePreset": "dev",
-      "output": {
-        "outputOnFailure": true
-      }
-    },
-    {
-      "name": "shared",
-      "configurePreset": "shared",
-      "output": {
-        "outputOnFailure": true
-      }
-    },
-    {
-      "name": "ci",
-      "configurePreset": "ci",
-      "output": {
-        "outputOnFailure": true
-      }
-    },
-    {
-      "name": "multi-debug",
-      "configurePreset": "multi",
-      "configuration": "Debug",
-      "output": {
-        "outputOnFailure": true
-      }
-    },
-    {
-      "name": "multi-release",
-      "configurePreset": "multi",
-      "configuration": "Release",
-      "output": {
-        "outputOnFailure": true
-      }
-    },
-    {
-      "name": "asan",
-      "configurePreset": "asan",
-      "output": {
-        "outputOnFailure": true
-      }
-    },
     {
       "name": "docs",
       "configurePreset": "docs",
@@ -234,48 +57,6 @@
     }
   ],
   "workflowPresets": [
-    {
-      "name": "ci",
-      "steps": [
-        {
-          "type": "configure",
-          "name": "ci"
-        },
-        {
-          "type": "build",
-          "name": "ci"
-        },
-        {
-          "type": "test",
-          "name": "ci"
-        }
-      ]
-    },
-    {
-      "name": "multi",
-      "steps": [
-        {
-          "type": "configure",
-          "name": "multi"
-        },
-        {
-          "type": "build",
-          "name": "multi-debug"
-        },
-        {
-          "type": "build",
-          "name": "multi-release"
-        },
-        {
-          "type": "test",
-          "name": "multi-debug"
-        },
-        {
-          "type": "test",
-          "name": "multi-release"
-        }
-      ]
-    },
     {
       "name": "docs",
       "steps": [

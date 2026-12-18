@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: MIT
 
 # Check out vcpkg at exactly the registry baseline of vcpkg-configuration.json
-# (docs/VCPKG.md, rule V2), bootstrap it, make sure Ninja is present and restore
+# (docs/VCPKG.md, rule V2; every nested workspace pins the same, checked by
+# .github/scripts/check-layout.cmake), bootstrap it, make sure Ninja is present and restore
 # the binary cache (rule V7). The job saves the packages it built with
 # ../save-vcpkg.
 #
@@ -97,16 +98,16 @@ runs:
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .vcpkg-cache
-        key: vcpkg-${{ runner.os }}-${{ inputs.cache-key }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+        key: vcpkg-${{ runner.os }}-${{ inputs.cache-key }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'workspaces/*/vcpkg.json') }}
         restore-keys: |
-          vcpkg-${{ runner.os }}-${{ inputs.cache-key }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}-
+          vcpkg-${{ runner.os }}-${{ inputs.cache-key }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'workspaces/*/vcpkg.json') }}-
           vcpkg-${{ runner.os }}-${{ inputs.cache-key }}-
 
     # What save-vcpkg compares with, and the key it saves under.
     - name: Count vcpkg packages
       shell: bash
       env:
-        KEY: vcpkg-${{ runner.os }}-${{ inputs.cache-key }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+        KEY: vcpkg-${{ runner.os }}-${{ inputs.cache-key }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'workspaces/*/vcpkg.json') }}
       run: |
         count=$(find .vcpkg-cache -type f | wc -l | tr -d ' ')
         echo "packages restored: $count"

@@ -34,7 +34,9 @@ the environment variable `VCPKG_DISABLE_METRICS` does the same
 
 `vcpkg new --application` in the workspace root wrote an empty `vcpkg.json`
 and a `vcpkg-configuration.json` that pins the vcpkg registry to a commit.
-The `base` preset in `CMakePresets.json` then inherits the `vcpkg` preset:
+The `base` preset, today in the policy file `CMakePresets.policy.json` that
+every workspace's `CMakePresets.json` includes, then inherits the `vcpkg`
+preset:
 
 ```json
 {
@@ -45,7 +47,9 @@ The `base` preset in `CMakePresets.json` then inherits the `vcpkg` preset:
 }
 ```
 
-To turn vcpkg off again, remove that inheritance and the two files, the
+To turn vcpkg off again, remove that inheritance (in the policy file of
+every workspace) and the two files, in the root and in every nested
+workspace, the
 `setup-vcpkg` and `save-vcpkg` steps of every workflow that configures
 (`build.yml`, `codeql.yml`, `docs.yml`, `fuzz.yml`, `release.yml` in
 `.github/workflows/`), the SBOM steps of `build.yml` and `release.yml`
@@ -54,15 +58,23 @@ To turn vcpkg off again, remove that inheritance and the two files, the
 
 ## Rules
 
-**V1. One manifest, in the workspace root.** The packages have no manifest of
-their own. Besides the dependencies, the manifest names the workspace:
-`name`, `version-semver` (the release version, equal to the top-level
-`project()`, checked by the release workflow, RELEASE.md), `description`,
-`homepage` and `license`. *Why:* the workspace then uses one version of each
-dependency, as with submodules (THIRD_PARTY.md, rule 1).
-A package built on its own uses the same manifest through
-`-DVCPKG_MANIFEST_DIR=<workspace root>`; without it, `find_package` does not
-find the dependency *(tested)*.
+**V1. One manifest per workspace, none per package.** The root has one, and
+so has every nested workspace (`workspaces/<name>/`, CMake structure guide,
+"Nested workspaces"). The packages have no manifest of their own. Besides
+the dependencies, the root manifest names the workspace: `name`,
+`version-semver` (the release version, equal to the top-level `project()`,
+checked by the release workflow, RELEASE.md), `description`, `homepage` and
+`license`. A nested manifest is named after its directory (`_` becomes
+`-`). *Why:* each workspace then uses one version of each dependency, as
+with submodules (THIRD_PARTY.md, rule 1). A package built on its own uses
+the manifest of its **enclosing workspace** through
+`-DVCPKG_MANIFEST_DIR=<root or workspaces/<name>>`; without it,
+`find_package` does not find the dependency *(tested)*. In a build of the
+whole repository only the root manifest takes effect, its `overrides`
+included, so it requests every port, feature and override of every nested
+manifest, and every workspace pins the same registry; the layout check
+fails otherwise (check C5). Whether a nested manifest is complete shows its
+own standalone build in CI.
 
 **V2. Pin the registry in `vcpkg-configuration.json`, not with
 `builtin-baseline`.** Update the baseline with `vcpkg x-update-baseline`, in a
@@ -186,7 +198,8 @@ and in `libhello-config.cmake.in`: `find_dependency(fmt)` (rule V4).
 
 ```sh
 vcpkg x-update-baseline
-git add vcpkg-configuration.json
+cp vcpkg-configuration.json workspaces/greet/   # every nested workspace pins the same
+git add vcpkg-configuration.json workspaces/*/vcpkg-configuration.json
 git commit -m "build: update vcpkg baseline"
 ```
 
@@ -201,6 +214,20 @@ cmake -S libhello/tests -B build/libhello-tests -G Ninja --toolchain $TC \
       -DVCPKG_MANIFEST_DIR=$PWD -DCMAKE_PREFIX_PATH=/opt/hello
 cmake --build build/libhello-tests && ctest --test-dir build/libhello-tests
 ```
+
+A package of a nested workspace takes that workspace's manifest:
+`-DVCPKG_MANIFEST_DIR=$PWD/workspaces/greet`. Every package at once, in build
+order, as CI does it: `.github/scripts/standalone-build.sh <prefix root>`.
+
+**Build a nested workspace on its own**, with its own presets and manifest:
+
+```sh
+cd workspaces/greet && cmake --workflow --preset ci
+```
+
+**Add a dependency to a nested workspace:** `vcpkg add port <port>` in
+`workspaces/<name>/` and in the root, so that the root manifest stays a
+superset (check C5).
 
 **CI** (keep the cache directory between runs):
 

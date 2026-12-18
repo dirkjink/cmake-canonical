@@ -1,18 +1,25 @@
 # Everything transient lives below build/: one directory per preset
 # (binaryDir) plus its install staging area (installDir).
 /build/
+# The same for every nested workspace built on its own with its presets.
+/workspaces/*/build/
 
 # Local, per-developer presets (may include CMakePresets.json).
 /CMakeUserPresets.json
+/workspaces/*/CMakeUserPresets.json
 
 # Created by a manual "vcpkg install" in the workspace root; the presets
 # install into build/<preset>/vcpkg_installed/ instead (docs/VCPKG.md).
 /vcpkg_installed/
+/workspaces/*/vcpkg_installed/
 
 # Tool caches that insist on living in the source tree.
 /.cache/
 /.idea/
 /.vs/
+# Python's bytecode of layout.py, which the scripts in .github/scripts/
+# import.
+/.github/scripts/__pycache__/
 
 # Build trees of IDE default profiles: CLion may add a "Debug" profile next
 # to the presets, building into cmake-build-debug/ in the source tree.

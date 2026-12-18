@@ -1,0 +1,3 @@
+base: valid-nested
+expect: C2
+The policy file of the nested workspace differs from the root's.

@@ -1,0 +1,3 @@
+base: valid-nested
+expect: C3
+A workspace nested inside a nested workspace.
