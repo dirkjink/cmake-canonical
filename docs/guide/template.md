@@ -37,8 +37,13 @@ start, the [maintenance guide](maintenance.md) applies.
    `--keep-nested-example` to keep it as a starting point for a nested
    workspace of your own ([nested workspaces](nested-workspaces.md)). The
    policy file `CMakePresets.policy.json` and the layout checker with its
-   fixtures stay either way. Nothing is committed. Rules for the
-   names: the repository name is lowercase with digits and single `-`
+   fixtures stay either way. At the end it formats the C and C++ sources
+   with the first clang-format 19 or newer on the `PATH`: a name of
+   another length moves the continuation lines of wrapped declarations
+   *(tested: with `widget`, `core/text.hpp` and `widget.cpp` were no
+   longer formatted)*. Without one it warns; format the sources before
+   the first commit then, or the format check fails. Nothing is
+   committed. Rules for the names: the repository name is lowercase with digits and single `-`
    (vcpkg's rule for the manifest), the package name lowercase with digits
    and `_`, not starting with `lib`.
 

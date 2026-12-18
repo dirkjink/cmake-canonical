@@ -130,7 +130,8 @@ run.
 
 - *What:* the adoption script, run with sample names, leaves no name of
   the template behind, removes the example nested workspace, and the
-  adopted project passes the layout check and the preset `ci`.
+  adopted project passes the layout check, the format check and the
+  preset `ci`.
 - *Runs:* job "Template adoption"; only in the template.
 - *Enforces:* REPO-8.
 

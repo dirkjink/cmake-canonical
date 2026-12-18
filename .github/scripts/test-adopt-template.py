@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Regression tests for template adoption; run with Python's standard library."""
 
+import importlib.util
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -35,12 +37,17 @@ class AdoptionTests(unittest.TestCase):
                 for p in self.root.rglob("*") if p.is_file()
                 and ".git" not in p.relative_to(self.root).parts}
 
-    def adopt(self, *args):
+    def adopt(self, *args, env=None):
         # Later options win: a test may override --owner, --repo or --name.
         return subprocess.run(
             [sys.executable, str(SCRIPT), "--owner", "Example-Org", "--repo", "sample-project",
-             "--name", "widget", *args], cwd=self.root, capture_output=True, text=True,
+             "--name", "widget", *args], cwd=self.root, capture_output=True, text=True, env=env,
         )
+
+    def sources(self):
+        return [str(p) for p in self.root.rglob("*")
+                if p.suffix in (".hpp", ".cpp", ".cppm", ".h", ".c")
+                and ".git" not in p.relative_to(self.root).parts]
 
     def test_description_round_trip_and_build(self):
         description = 'A "quoted" description: C:\\new # hello\nSecond line'
@@ -119,6 +126,37 @@ class AdoptionTests(unittest.TestCase):
         self.assertEqual(fuzz["cacheVariables"]["LIBGREET_FUZZING"], "ON")
         build = next(p for p in presets["buildPresets"] if p["name"] == "docs")
         self.assertEqual(build["targets"], ["all", "libgreet_api_docs"])
+
+    def test_sources_are_formatted_after_a_longer_name(self):
+        # A longer name moves the continuation lines of wrapped declarations
+        # (libhello/core/text.hpp): the script formats the sources at the end.
+        spec = importlib.util.spec_from_file_location("adopt", ROOT / SCRIPT)
+        adopt = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(adopt)
+        clang_format = adopt.find_clang_format()
+        if clang_format is None:
+            self.skipTest("no clang-format 19 or newer on the PATH")
+        result = self.adopt("--name", "longer_widget")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("formatted", result.stdout)
+        check = subprocess.run([clang_format, "--dry-run", "--Werror", *self.sources()],
+                               cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(check.returncode, 0, check.stderr)
+
+    def test_an_old_clang_format_only_warns(self):
+        # clang-format 18 does not know MainIncludeChar: the script does not
+        # use it, says what to do, and still adopts the template.
+        bin_dir = Path(self.temp.name + "-bin")
+        bin_dir.mkdir()
+        self.addCleanup(shutil.rmtree, bin_dir)
+        (bin_dir / "git").symlink_to(shutil.which("git"))
+        old = bin_dir / "clang-format"
+        old.write_text("#!/bin/sh\necho 'Ubuntu clang-format version 18.1.3'\n")
+        old.chmod(0o755)
+        result = self.adopt("--name", "longer_widget", env=dict(os.environ, PATH=str(bin_dir)))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("no clang-format 19 or newer", result.stderr)
+        self.assertNotIn("formatted", result.stdout)
 
 
 if __name__ == "__main__":

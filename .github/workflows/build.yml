@@ -570,6 +570,11 @@ jobs:
         with:
           persist-credentials: false
 
+      # The script formats the sources it renamed, with clang-format 19 or
+      # newer; the runner image has only older ones.
+      - name: Install clang-format
+        run: .github/scripts/apt-install.sh clang-format-20
+
       - name: Adopt the template with sample names
         run: |
           python3 .github/scripts/test-adopt-template.py
@@ -596,6 +601,10 @@ jobs:
           test ! -e workspaces
           cmake -P .github/scripts/check-layout.cmake
           python3 .github/scripts/check-docs.py
+          # the index still has the old names: the files as they are now
+          git ls-files -z --cached --others --exclude-standard '*.hpp' '*.cpp' '*.cppm' '*.h' '*.c' \
+            | xargs -0 sh -c 'for f; do if [ -f "$f" ]; then printf "%s\0" "$f"; fi; done' sh \
+            | xargs -0 -r clang-format-20 --dry-run --Werror
 
       # Documentation alone changes names, not the build: the adoption and
       # the name check above run for every pull request, the build only for
