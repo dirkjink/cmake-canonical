@@ -86,8 +86,11 @@ cross-cutting concerns go into presets.
 The CMake files of a workspace or package MUST NOT use `CMAKE_SOURCE_DIR`
 or `CMAKE_BINARY_DIR`, a `..` path, or `include()` a file outside their
 directory; the CMake files of a workspace are its `CMakeLists.txt` and the
-`*.cmake` files beside it. Sources MUST NOT `#include "../…"`. A symbolic
-link in a package MUST NOT point to a directory outside the package.
+`*.cmake` files beside it. Where the root of the build tree itself is
+meant, `CMAKE_BINARY_DIR` MAY be used, on a line that ends with the
+comment `# LAY-6: build tree root`. Sources MUST NOT `#include "../…"`. A
+symbolic link in a package MUST NOT point to a directory outside the
+package.
 
 - *Enforced by:* [layout checker](enforcement.md#layout) (heuristic);
   [nested workspace standalone](enforcement.md#workspace-standalone)

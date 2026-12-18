@@ -99,6 +99,17 @@ workspace or package, and a path that leaves the directory breaks when the
 directory moves. `PROJECT_SOURCE_DIR`, `PROJECT_BINARY_DIR` and the
 `CMAKE_CURRENT_*` variables are right in both builds.
 
+**The root of the build tree itself** is sometimes meant, and only
+`CMAKE_BINARY_DIR` names it: Ninja compiles there, so a
+`-ffile-prefix-map` for the compilation directory in the debug
+information needs it (GCC has no `-fdebug-compilation-dir`), and so does
+a test that runs `cmake --build` on the tree. `CMAKE_CACHEFILE_DIR` is no
+way around: it is empty at the first configuration, and the map
+`-ffile-prefix-map==build` it gave matched every path *(tested)*.
+The comment `# LAY-6: build tree root` on the line says the use is meant;
+the layout checker then lets `CMAKE_BINARY_DIR` on that line pass, and
+nothing else.
+
 ### One level {#one-level}
 
 [LAY-12](../spec/layout.md#lay-12): one level covers the case; deeper
