@@ -37,7 +37,13 @@ The tool versions are in the specification:
 - **C++ modules:** CLion reads module information only from `.ixx`,
   `.cppm` and `.mxx` files, hence `.cppm` for module interface units.
 - **`.clang-format` and `.clang-tidy`** are read per directory, so the
-  overrides of C packages apply in the IDE as well.
+  overrides of C packages and each package's include categories
+  ([CODE-38](../spec/code.md#code-38)) apply in the IDE as well. The
+  formatter must be clang-format 19 or newer
+  ([TOOL-6](../spec/toolset.md#tool-6)): an older one, bundled or on the
+  `PATH`, stops on the workspace's `.clang-format` ("unknown key
+  'MainIncludeChar'") and formats nothing. If the IDE's bundled one is
+  older, point the IDE to the CI's clang-format binary.
 
 ## VS Code
 

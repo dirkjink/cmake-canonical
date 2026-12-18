@@ -98,9 +98,38 @@ each)*:
   `<netinet/…>`, `<linux/…>`; the rest are other packages and third-party
   libraries.
 - **A header that must come before another one** (`<winsock2.h>` before
-  `<windows.h>`) gets a category of its own with a lower priority in the
-  package's `.clang-format`; the formatter would otherwise sort it
-  alphabetically within its group.
+  `<windows.h>`, both before `<ole2.h>`) gets a category of its own with
+  the `Priority` of its group and a lower `SortPriority`: it stays in the
+  group and sorts first. A lower `Priority` would give it a group of its
+  own, with a blank line *(tested with clang-format 20)*.
+
+**What the patterns do not know.** The template's list knows only its own
+dependencies. A project adds a category for each header it puts in the
+wrong group:
+
+- **Third-party headers without a directory of their own** (`<png.h>`,
+  `<lunasvg.h>`, `<hb.h>`) look like C headers and land among the system
+  headers: a category with priority 2 above the system pattern.
+- **Platform headers in a directory** (`<X11/Xlib.h>`, `<AppKit/AppKit.h>`)
+  look like third-party ones: their directories join the system pattern.
+  For X11 the place matters: Xlib defines `Bool`, `Status` and `None` as
+  macros, so it must come after every other header.
+
+**The list in a package's `.clang-format` inherits field by field.** With
+`BasedOnStyle: InheritParentConfig`, a category of the package's list
+takes every field it does not set from the workspace's category at the
+same position: a `SortPriority` the workspace's list sets for its second
+entry lands on the package's second entry, whatever that is, and its
+headers sort into another group *(tested with clang-format 20)*. Once
+one entry of the list sets `SortPriority`, set it on every entry, in the
+workspace's file and in every package's.
+
+**Between `#if` or `#define` lines** clang-format sorts each section on
+its own and moves nothing across them, and no check reports a section
+that is out of order. Keep the unconditional includes in the first
+section; after it come the conditional ones and the headers that need a
+definition first (`NOMINMAX` and `WIN32_LEAN_AND_MEAN` before
+`<windows.h>`).
 
 ## Formatting {#formatting}
 
