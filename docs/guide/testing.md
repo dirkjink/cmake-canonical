@@ -148,7 +148,7 @@ The same source runs two ways:
   ([TEST-8](../spec/testing.md#test-8)); the nightly job fails the same
   way;
 - **fuzzing, nightly** in the workflow `fuzz.yml`: with `LIBHELLO_FUZZING`
-  (preset `fuzz`, Clang only), it becomes a libFuzzer executable that runs
+  (preset `fuzz`, Clang only: enabled only when `CXX` names Clang), it becomes a libFuzzer executable that runs
   with AddressSanitizer and UndefinedBehaviorSanitizer, one job per target
   (tested).
 

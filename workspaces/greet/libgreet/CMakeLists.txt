@@ -24,6 +24,21 @@ include(GenerateExportHeader)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
+# --- Version compatibility ------------------------------------------------------
+# Semantic versioning: a new major version may break the API and ABI, and so
+# may every new minor version while the major version is 0. The soname and
+# the installed package's compatibility follow that: libgreet.so.0.1 and
+# SameMinorVersion during 0.x, libgreet.so.1 and SameMajorVersion from 1.0 on.
+# A consumer built against 0.1 then neither loads nor finds 0.2 (CMK-8,
+# CMK-14).
+if(PROJECT_VERSION_MAJOR EQUAL 0)
+  set(libgreet_soversion 0.${PROJECT_VERSION_MINOR})
+  set(libgreet_compatibility SameMinorVersion)
+else()
+  set(libgreet_soversion ${PROJECT_VERSION_MAJOR})
+  set(libgreet_compatibility SameMajorVersion)
+endif()
+
 # --- Library target -----------------------------------------------------------
 # libgreet.a / libgreet.so, imported as greet::greet.
 add_library(libgreet)
@@ -33,13 +48,14 @@ set_target_properties(libgreet PROPERTIES
   EXPORT_NAME               greet
   DEBUG_POSTFIX             d
   VERSION                   ${PROJECT_VERSION}
-  SOVERSION                 ${PROJECT_VERSION_MAJOR}
+  SOVERSION                 ${libgreet_soversion}
   CXX_VISIBILITY_PRESET     hidden
   VISIBILITY_INLINES_HIDDEN ON)
 
 generate_export_header(libgreet
   BASE_NAME        libgreet
   EXPORT_FILE_NAME ${PROJECT_BINARY_DIR}/libgreet/export.hpp)
+configure_file(libgreet/version.hpp.in ${PROJECT_BINARY_DIR}/libgreet/version.hpp @ONLY)
 
 target_sources(libgreet
   PRIVATE
@@ -51,7 +67,8 @@ target_sources(libgreet
   PUBLIC FILE_SET generated TYPE HEADERS
     BASE_DIRS ${PROJECT_BINARY_DIR}
     FILES
-      ${PROJECT_BINARY_DIR}/libgreet/export.hpp)
+      ${PROJECT_BINARY_DIR}/libgreet/export.hpp
+      ${PROJECT_BINARY_DIR}/libgreet/version.hpp)
 
 target_compile_features(libgreet PUBLIC cxx_std_20)
 if(NOT BUILD_SHARED_LIBS)
@@ -102,7 +119,7 @@ configure_package_config_file(cmake/libgreet-config.cmake.in
   ${PROJECT_BINARY_DIR}/libgreet-config.cmake
   INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libgreet)
 write_basic_package_version_file(${PROJECT_BINARY_DIR}/libgreet-config-version.cmake
-  COMPATIBILITY SameMajorVersion)
+  COMPATIBILITY ${libgreet_compatibility})
 install(FILES
     ${PROJECT_BINARY_DIR}/libgreet-config.cmake
     ${PROJECT_BINARY_DIR}/libgreet-config-version.cmake

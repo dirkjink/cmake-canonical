@@ -1,7 +1,8 @@
 # Quality
 
 Rules for the checks that keep the code clean: warnings, reproducible
-builds, static analysis, sanitizers, spelling and the dependency scan.
+builds, static analysis with clang-tidy and CodeQL, sanitizers, spelling
+and the dependency scan.
 Keywords and the rule format: [specification](index.md). The reasons and
 how the checks work are in the [quality guide](../guide/quality.md).
 
@@ -9,12 +10,17 @@ how the checks work are in the [quality guide](../guide/quality.md).
 
 ### QA-1: Warning flags {#qa-1}
 
-Every configure preset MUST compile C++ with at least `-Wall -Wextra
--Wpedantic -Wconversion -Wdate-time`. The flags MUST be set in the policy
-file ([PRE-1](presets.md#pre-1)); warnings are errors in `ci`
-([PRE-6](presets.md#pre-6)).
+Every configure preset MUST compile C++, and C once a package enables
+it, with at least `-Wall -Wextra -Wpedantic -Wconversion -Wdate-time
+-Wvla`. The flags MUST be set once in the policy file
+([PRE-1](presets.md#pre-1)), as the variable `WARNING_FLAGS` of the
+hidden preset `flags`, and every preset that sets its own
+`CMAKE_CXX_FLAGS` or `CMAKE_C_FLAGS` MUST begin them with
+`$env{WARNING_FLAGS}`; warnings are errors as
+[PRE-6](presets.md#pre-6) says.
 
 - *Enforced by:* [compiler warnings as errors](enforcement.md#compile)
+  (the flags); [review](enforcement.md#review) (where they are set)
 - *Rationale:* [Warnings](../guide/quality.md#warnings)
 
 ### QA-2: Reproducible builds {#qa-2}
@@ -96,6 +102,16 @@ Every file of the repository MUST pass codespell with the workspace's
 
 - *Enforced by:* [spelling](enforcement.md#codespell)
 - *Rationale:* [Spelling](../guide/code.md#spelling)
+
+### QA-11: CodeQL analyzes the code and the workflows {#qa-11}
+
+CodeQL MUST analyze the C and C++ code and the workflows on every pull
+request that changes more than documentation, every push to `main` and
+weekly. An alert MUST be fixed, or dismissed in the Security tab with its
+reason.
+
+- *Enforced by:* [static analysis with CodeQL](enforcement.md#codeql)
+- *Rationale:* [CodeQL](../guide/quality.md#codeql)
 
 ## Dependency scan
 

@@ -57,7 +57,7 @@ pass unnoticed.
 | `tidy` | Ninja | Debug | static | none (clang-tidy while compiling) | – |
 | `asan` | Ninja | Debug | static | unit and functional, with AddressSanitizer and UndefinedBehaviorSanitizer | – |
 | `docs` | Ninja | Debug | static | unit and functional, with coverage, a JUnit report and the API reference | yes |
-| `fuzz` | Ninja | Debug | static | none (libFuzzer executables, Clang only) | – |
+| `fuzz` | Ninja | Debug | static | none (libFuzzer executables, Clang only: enabled only when `CXX` names Clang) | – |
 
 - *Enforced by:* [compiler warnings as errors](enforcement.md#compile);
   [sanitizers](enforcement.md#asan); [clang-tidy](enforcement.md#clang-tidy);

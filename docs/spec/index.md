@@ -71,6 +71,7 @@ A withdrawn rule keeps its heading and gets one line instead of the rest:
 | Quality | `QA` | `quality.md` | warnings, static analysis, sanitizers, coverage, reproducible builds, dependency scan |
 | Release | `REL` | `release.md` | version consistency, source archive, SBOM, provenance, release assets |
 | Toolset | `TOOL` | `toolset.md` | supported and tested tool versions and platforms |
+| Repository | `REPO` | `repository.md` | workflows, the settings of `main`, automated updates, the assessment of the security practices, the specification itself |
 
 ## Former IDs
 
@@ -84,7 +85,7 @@ translated.
 
 `.github/scripts/check-docs.py` checks this specification in the job
 "Format, spelling and submodules"
-([documentation check](enforcement.md#check-docs)):
+([REPO-7](repository.md#repo-7), [documentation check](enforcement.md#check-docs)):
 
 - every rule heading has the format above, its prefix belongs to the area
   of its file, and its ID occurs once;
