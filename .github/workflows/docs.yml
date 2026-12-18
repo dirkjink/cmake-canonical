@@ -140,17 +140,15 @@ jobs:
           zensical build --clean --strict
 
       # A page left out of the build (a nav entry pointing at an excluded
-      # file) is not a warning. The pages are asserted by path.
+      # file) is not a warning. Every page of the nav in mkdocs.yml is
+      # asserted by path, so the list cannot drift from the navigation.
       - name: Assert the pages made it into the site
         run: |
-          for page in TOOLSET THIRD_PARTY VCPKG RELEASE project-structure cmake-project-structure-p1204r0-guide decisions/0001-nested-workspaces decisions/0002-docs-structure project/CONVENTION project/SECURITY tests/test-evidence; do
-            test -f "site/$page/index.html" || { echo "::error::missing page: $page"; exit 1; }
+          pages=$(python3 .github/scripts/check-docs.py --nav-pages)
+          test -n "$pages"
+          for page in $pages; do
+            test -f "site/$page" || { echo "::error::missing page: $page"; exit 1; }
           done
-          # template:begin
-          for page in TEMPLATE MIGRATION; do
-            test -f "site/$page/index.html" || { echo "::error::missing page: $page"; exit 1; }
-          done
-          # template:end
 
       # One API reference per library package: site/api/<package>/, for
       # every library the layout discovery finds.
@@ -207,8 +205,10 @@ jobs:
         run: |
           mkdocs --version
           mkdocs build --strict
-          for page in TOOLSET THIRD_PARTY VCPKG RELEASE project-structure cmake-project-structure-p1204r0-guide decisions/0001-nested-workspaces decisions/0002-docs-structure project/CONVENTION project/SECURITY tests/test-evidence; do
-            test -f "site/$page/index.html" || { echo "::error::missing page: $page"; exit 1; }
+          pages=$(python3 .github/scripts/check-docs.py --nav-pages)
+          test -n "$pages"
+          for page in $pages; do
+            test -f "site/$page" || { echo "::error::missing page: $page"; exit 1; }
           done
 
   deploy:

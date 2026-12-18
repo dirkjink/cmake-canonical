@@ -6,7 +6,19 @@ that build, test and install on their own or together. It is set up as a
 template for C++ projects: CI, documentation, security checks and
 conventions included.
 
-| Page | Contents |
+The documentation has two kinds of page
+([decision record 0002](decisions/0002-docs-structure.md)):
+
+- the **[specification](spec/index.md)** states the rules, each with an ID,
+  and [what enforces it](spec/enforcement.md);
+- the **[guide](guide/index.md)** explains them, with reasons, examples and
+  procedures, and leads by task to what to read.
+
+The rules and explanations still move from the documents below into the
+specification and the guide, area by area; each document leaves this list
+when it is done.
+
+| Document (being split) | Contents |
 | --- | --- |
 | [Conventions](project/CONVENTION.md) | C and C++ coding conventions, with reasons |
 | [Project structure at a glance](project-structure.md) | the layout and its rules on one page |
@@ -16,12 +28,15 @@ conventions included.
 | [vcpkg](VCPKG.md) | the vcpkg integration: setup, rules, recipes; SBOM and vulnerability scan |
 | [vcpkg overlay ports guide](vcpkg-overlay-ports-guide.md) | patching or adding a library with an overlay port: resolution, patches, maintenance, exit |
 | [Releases](RELEASE.md) | how to make a release; reproducible source archive, SBOM and SLSA provenance |
+
+| Other pages | Contents |
+| --- | --- |
 | [Security policy](project/SECURITY.md) | how to report a vulnerability; security measures in place |
+| [Decision 0001: nested workspaces](decisions/0001-nested-workspaces.md) | why groups of packages live in `workspaces/<name>/`, the options and the decisions |
+| [Decision 0002: spec and guide](decisions/0002-docs-structure.md) | the documentation splits into a spec of rules with IDs and a guide that explains them; the plan to get there |
 | [Test evidence](tests/test-evidence.md) | every test of the latest run on `main`, with its rationale |
 | [Coverage report](https://dirkjink.github.io/cmake-canonical/coverage/) | line and branch coverage of the packages' code |
 | [API reference: libhello](https://dirkjink.github.io/cmake-canonical/api/libhello/) | generated with Doxygen from the public headers |
-| [Decision 0001: nested workspaces](decisions/0001-nested-workspaces.md) | why groups of packages live in `workspaces/<name>/`, the options and the decisions |
-| [Decision 0002: spec and guide](decisions/0002-docs-structure.md) | the documentation splits into a spec of rules with IDs and a guide that explains them; the plan to get there |
 
 <!-- nested-example:begin -->
 The nested workspace `workspaces/greet/` holds a library (`libgreet`) and a

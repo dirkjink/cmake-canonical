@@ -443,6 +443,14 @@ jobs:
       - name: Check the gitlinks
         run: .github/scripts/check-gitlinks.sh
 
+      # The specification's structure and every rule ID cited in the
+      # repository (docs/spec/index.md, "Keeping the structure"); the
+      # self-test first, so a broken checker cannot pass a broken tree.
+      - name: Check the documentation
+        run: |
+          python3 .github/scripts/check-docs.py --self-test
+          python3 .github/scripts/check-docs.py
+
   # SBOM of what ships, scanned against OSV (docs/VCPKG.md, "SBOM and
   # vulnerability scan"). Deliberately not part of the required check
   # "Build": a newly published advisory must be visible at once, but it must
@@ -556,6 +564,7 @@ jobs:
           fi
           test ! -e workspaces
           cmake -P .github/scripts/check-layout.cmake
+          python3 .github/scripts/check-docs.py
 
       # Documentation alone changes names, not the build: the adoption and
       # the name check above run for every pull request, the build only for
