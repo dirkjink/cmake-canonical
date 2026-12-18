@@ -67,7 +67,7 @@ it has been built on its own and tested against its installation.
     [PRE-2](../spec/presets.md#pre-2)); its ports in the manifest of its
     workspace, and in a nested workspace also in the root's
     ([DEP-2](../spec/dependencies.md#dep-2)). Foreign code and package
-    managers: [External dependencies](../cmake-project-structure-p1204r0-guide.md#external-dependencies).
+    managers: [External dependencies](dependencies.md).
 11. **Installation:** export, package configuration and version file
     ([CMK-14](../spec/cmake.md#cmk-14)), `find_dependency` for public
     dependencies ([CMK-15](../spec/cmake.md#cmk-15)).

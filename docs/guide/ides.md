@@ -65,7 +65,8 @@ version 6 on. The Visual Studio problems are expected, not observed.
 
 The IDE process needs `VCPKG_ROOT`. If it does not inherit the shell
 environment, set it in a user preset's `environment` (tested;
-[VCPKG.md](../VCPKG.md)).
+[PRE-9](../spec/presets.md#pre-9), recipe in the
+[vcpkg guide](vcpkg.md#recipes)).
 
 ## clang-tidy by hand
 

@@ -87,7 +87,7 @@ project's versions there instead.
   (`gcc-13` in the template) build with the same compiler and share the
   vcpkg cache with one job of the matrix; change them together. The
   coverage report reads the notes with the `gcov` of that compiler.
-- **vcpkg:** only the template's baseline is tested ([VCPKG.md](VCPKG.md)).
+- **vcpkg:** only the template's baseline is tested ([vcpkg guide](guide/vcpkg.md)).
   A project with a newer baseline keeps it.
 - **Below a minimum** the template does not work: for each lower bound,
   [TOOLSET.md](TOOLSET.md) names what breaks.
@@ -125,8 +125,8 @@ layout, with `git mv` and without changing it:
 | unit test `tests/test_x.cpp` | `lib<name>/lib<name>/x.test.cpp`, next to the code |
 | test that uses only the public API | `lib<name>/tests/<group>/` (functional test) |
 | `app/main.cpp` | `<name>/<name>/<name>.cpp` |
-| copied third-party code | a submodule under `third_party/` or a vcpkg port ([THIRD_PARTY.md](THIRD_PARTY.md)) |
-| copied code of another own repository | a submodule under `external/` if that repository makes releases; a package of the workspace if both are developed together ([THIRD_PARTY.md](THIRD_PARTY.md#own-repositories-external)) |
+| copied third-party code | a submodule under `third_party/` or a vcpkg port ([DEP-12](spec/dependencies.md#dep-12), [dependencies guide](guide/dependencies.md)) |
+| copied code of another own repository | a submodule under `external/` if that repository makes releases; a package of the workspace if both are developed together ([DEP-14](spec/dependencies.md#dep-14)) |
 
 ```sh
 git switch -c migrate/template
@@ -211,9 +211,9 @@ The program package keeps `add_executable`, the link to
 `vcpkg.json`. The release workflow checks the tag against the first and
 the last (RELEASE.md).
 
-**Dependencies:** list them in `vcpkg.json` ([VCPKG.md](VCPKG.md)). Look them
+**Dependencies:** list them in `vcpkg.json` ([vcpkg guide](guide/vcpkg.md#recipes)). Look them
 up with `if(NOT TARGET <ns>::<lib>) find_package(...)`
-([THIRD_PARTY.md](THIRD_PARTY.md), rule 8).
+([DEP-7](spec/dependencies.md#dep-7)).
 
 ```sh
 export VCPKG_ROOT=~/vcpkg

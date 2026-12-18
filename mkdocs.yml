@@ -80,17 +80,18 @@ nav:
       - Adding code: guide/adding-a-package.md
       - Testing: guide/testing.md
       - IDEs: guide/ides.md
+      - External dependencies: guide/dependencies.md
+      - Git submodules: guide/submodules.md
+      - vcpkg: guide/vcpkg.md
+      - Overlay ports: guide/overlay-ports.md
       - Known limits: guide/known-limits.md
   # The documents that still hold rules and explanations together; they move
   # into the specification and the guide area by area (decision record 0002,
   # "Phases") and leave this section.
   - Documents (being split):
       - Conventions: project/CONVENTION.md
-      - External dependencies: cmake-project-structure-p1204r0-guide.md
       - Toolset: TOOLSET.md
-      - Third-party and external code: THIRD_PARTY.md
-      - vcpkg: VCPKG.md
-      - vcpkg overlay ports guide: vcpkg-overlay-ports-guide.md
+      - SBOM and vulnerability scan: VCPKG.md
       - Releases: RELEASE.md
       # template:begin
       - Using this template: TEMPLATE.md

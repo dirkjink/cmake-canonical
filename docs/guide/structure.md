@@ -780,7 +780,7 @@ page is generated from. The flags themselves are in
   their own stay self-contained, and consumers inherit no warnings. The
   downside: the flags also hit dependencies built from source (FetchContent,
   submodules); see
-  [External dependencies](../cmake-project-structure-p1204r0-guide.md#external-dependencies).
+  [External dependencies](dependencies.md#source-builds).
 - **Why `-Werror` only in `ci`** ([PRE-6](../spec/presets.md#pre-6)):
   local builds stay buildable when a new compiler brings new warnings.
   `CMAKE_COMPILE_WARNING_AS_ERROR` is a CMake mechanism instead of a raw

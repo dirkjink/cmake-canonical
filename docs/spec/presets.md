@@ -93,6 +93,17 @@ The presets files MUST use schema version 6.
 - *Enforced by:* [review](enforcement.md#review)
 - *Rationale:* [IDE support](../guide/ides.md#schema-version)
 
+### PRE-9: The vcpkg toolchain and `VCPKG_ROOT` {#pre-9}
+
+The hidden preset `base` MUST inherit the hidden preset `vcpkg`, which
+sets the toolchain file `$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake`.
+`VCPKG_ROOT` MUST come from the environment: no committed presets file
+sets it. A user preset ([PRE-7](#pre-7)) MAY set it for an IDE.
+
+- *Enforced by:* [review](enforcement.md#review)
+- *Rationale:* [Enabling vcpkg](../guide/vcpkg.md#enabling);
+  [`VCPKG_ROOT`](../guide/vcpkg.md#vcpkg-root)
+
 ## Former IDs
 
 | Former ID | Where | Now |
@@ -100,3 +111,4 @@ The presets files MUST use schema version 6.
 | Principle 3 | CMake structure guide, "Principles" | PRE-1 |
 | C2 | layout checker | PRE-2, PRE-3 |
 | Appendix C | `CONVENTION.md` | PRE-3, PRE-4, PRE-5 |
+| V5 | `docs/VCPKG.md` | PRE-9 |

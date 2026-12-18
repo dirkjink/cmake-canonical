@@ -8,7 +8,7 @@
 # every entry in .gitmodules has a gitlink. A repository cloned into the work
 # tree and committed is a gitlink without an entry: git only warns ("adding
 # embedded git repository"), and a clone with --recurse-submodules leaves
-# its directory empty and still exits with 0 (docs/THIRD_PARTY.md, rule 1).
+# its directory empty and still exits with 0 (rule DEP-13).
 # Reads the index only; the submodules need not be checked out.
 
 set -euo pipefail

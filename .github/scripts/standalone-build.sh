@@ -11,7 +11,7 @@
 #
 # Per package: configure with the vcpkg toolchain and VCPKG_MANIFEST_DIR
 # set to its enclosing workspace (the root or workspaces/<name>,
-# docs/VCPKG.md, rule V1), build, test, install; then configure, build and
+# rule DEP-1), build, test, install; then configure, build and
 # test its tests/ against the installation: a library through
 # CMAKE_PREFIX_PATH, a program through CMAKE_PROGRAM_PATH.
 #
@@ -34,7 +34,7 @@ if [ $# -ne 1 ]; then
 fi
 prefix_root=$1
 root=$PWD
-toolchain=${VCPKG_ROOT:?VCPKG_ROOT is not set (docs/VCPKG.md)}/scripts/buildsystems/vcpkg.cmake
+toolchain=${VCPKG_ROOT:?VCPKG_ROOT is not set (docs/guide/vcpkg.md)}/scripts/buildsystems/vcpkg.cmake
 layout=$(cmake -P "$root/.github/scripts/discover-layout.cmake")
 
 group() { if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::group::$*"; else echo "== $*"; fi; }

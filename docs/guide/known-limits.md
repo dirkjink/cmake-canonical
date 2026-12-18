@@ -9,7 +9,7 @@ a defined handling.
 | Unit tests of libraries only in the static build | Internals of a shared library stay untested in the shared build | Functional tests in both variants; for pure shared libraries the `OBJECT` pattern ([testing guide](testing.md#unit-tests)) |
 | A missing export macro shows only in the shared build | `dev` and `ci` build static; a public function without `LIBHELLO_EXPORT` links there | Preset `shared` in CI; what is marked: [CONVENTION.md](../project/CONVENTION.md), section 6 |
 | Static libraries pass `PRIVATE` dependencies on, shared ones do not | A program that uses a dependency of the library without linking it links statically, not shared | Every target links what it uses itself; preset `shared` in CI shows a link that only worked statically (tested) |
-| Preset warnings and clang-tidy hit embedded dependencies | Foreign code breaks the build under `-Werror` and in the preset `tidy` | `SYSTEM` + `block()` with `-w` and an empty `CMAKE_CXX_CLANG_TIDY` ([External dependencies](../cmake-project-structure-p1204r0-guide.md#external-dependencies)) |
+| Preset warnings and clang-tidy hit embedded dependencies | Foreign code breaks the build under `-Werror` and in the preset `tidy` | `SYSTEM` + `block()` with `-w` and an empty `CMAKE_CXX_CLANG_TIDY` ([DEP-9](../spec/dependencies.md#dep-9)) |
 | `-w` is compiler-specific | MSVC needs `/w` | Case distinction in the `block()`, not tested |
 | The in-source guard leaves files behind | `CMakeCache.txt` and `CMakeFiles/` remain in the source tree | The error message names them for deletion ([CMK-2](../spec/cmake.md#cmk-2)) |
 | `compile_commands.json` duplicated in the multi-config tree | Tools see every file twice | `.clangd` points to the single-config tree `build/dev` |

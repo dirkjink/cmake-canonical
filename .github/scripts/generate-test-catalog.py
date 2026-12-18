@@ -65,7 +65,7 @@ JUNIT = BUILD_DIR / "test-results.xml"
 COMPILE_COMMANDS = BUILD_DIR / "compile_commands.json"
 REPO_URL = "https://github.com/dirkjink/cmake-canonical"
 SITE_URL = "https://dirkjink.github.io/cmake-canonical"
-# Code that is not developed here, foreign or our own (docs/THIRD_PARTY.md):
+# Code that is not developed here, foreign or our own (rule DEP-22):
 # its tests, if any, are not part of the evidence.
 EXCLUDED_DIRS = ("third_party/", "external/")
 

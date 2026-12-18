@@ -91,7 +91,7 @@ jobs:
       # Built twice and compared: the archive must be reproducible, or the
       # provenance would vouch for bytes nobody else can rebuild. The script
       # adds the contents of the submodules, which git archive leaves out
-      # (docs/THIRD_PARTY.md, *Source archive*); without submodules its bytes
+      # (docs/guide/submodules.md, "Source archives"); without submodules its bytes
       # equal git archive's.
       - name: Build the source archive
         env:
