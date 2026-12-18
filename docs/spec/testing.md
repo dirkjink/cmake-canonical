@@ -9,7 +9,10 @@ rule format: [specification](index.md). Reasons:
 A unit test MUST be a file `*.test.cpp` next to the code it tests, built
 into an executable of its own and registered with the package's function
 `<pkg>_add_unit_test()`, which derives the target and test name from the
-path ([CMK-7](cmake.md#cmk-7)). The test passes with exit code 0.
+path ([CMK-7](cmake.md#cmk-7)). A program package, whose few unit tests
+link its object library, MAY register them with `add_executable()` and
+`add_test()` instead, under the same names. The test passes with exit
+code 0.
 
 - *Enforced by:* [unit and functional tests](enforcement.md#tests);
   [review](enforcement.md#review)
@@ -26,12 +29,15 @@ only in a static build. The unit tests of a program MUST link its
 
 ### TEST-3: Functional tests run against the installation {#test-3}
 
-A package's functional tests MUST be a project of their own in `tests/`,
-one subdirectory per test, that uses only the public API, through the
-export name ([CMK-13](cmake.md#cmk-13)). They MUST pass in the build tree
-and against the installation, static and shared. A test of a program MUST
-run the program: `$<TARGET_FILE:<program>>` in the build tree,
-`find_program()` against the installation.
+A package's functional tests MUST be a project of their own in `tests/`
+that uses only the public API, through the export name
+([CMK-13](cmake.md#cmk-13)); a library's tests have one subdirectory per
+test. They MUST pass in the build tree and against the installation,
+static and shared. A test of a program MUST run the program:
+`$<TARGET_FILE:<program>>` in the build tree, `find_program()` in
+`CMAKE_PROGRAM_PATH` only against the installation. It MUST check the
+exit code as well as the output, so not with `PASS_REGULAR_EXPRESSION`
+alone, which ignores the exit code.
 
 - *Enforced by:* [unit and functional tests](enforcement.md#tests);
   [standalone build](enforcement.md#standalone)
@@ -95,8 +101,11 @@ target: a file `*.fuzz.cpp` next to the code, registered with the
 package's function `<pkg>_add_fuzz_target()`, that defines
 `LLVMFuzzerTestOneInput`, checks the invariants of the code under test and
 calls `std::abort()` when one breaks. Its corpus MUST live in
-`<pkg>/fuzz/corpus/<target>/`, and every test run MUST replay the empty
-input and the corpus, linked with `<pkg>/fuzz/regression_main.cpp`.
+`<pkg>/fuzz/corpus/<target>/` and hold at least one input. Every test run
+with static libraries (the replay links like a unit test,
+[TEST-1](#test-1)) MUST replay the empty input and the corpus, linked
+with `<pkg>/fuzz/regression_main.cpp`; a missing, empty or unreadable
+corpus MUST fail it.
 
 - *Enforced by:* [unit and functional tests](enforcement.md#tests)
   (regression); [fuzzing](enforcement.md#fuzzing);

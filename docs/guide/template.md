@@ -54,9 +54,10 @@ start, the [maintenance guide](maintenance.md) applies.
 
 4. **Apply the repository settings** (needs `gh` with admin rights on the
    repository): merging (auto-merge, delete branches), a read-only Actions
-   token, private vulnerability reporting, branch protection and the
-   ruleset for `main` with the required check "Build", and GitHub Pages
-   from the Docs workflow.
+   token, private vulnerability reporting, Dependabot alerts and security
+   updates, branch protection and the ruleset for `main` with the
+   required checks "Build", "Build site" and "Build site (MkDocs)" and no
+   bypass, and GitHub Pages from the Docs workflow.
 
    ```sh
    .github/scripts/configure-repository.sh

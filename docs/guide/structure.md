@@ -114,7 +114,7 @@ libhello/                       # package root: only build and project metadata
 ├── docs/
 │   └── libhello.dox            # main page and namespaces of the API reference
 ├── fuzz/
-│   ├── regression_main.cpp     # replays a fuzz target's corpus in every test run
+│   ├── regression_main.cpp     # replays a fuzz target's corpus in every static test run
 │   └── corpus/<target>/
 ├── libhello/                   # source directory = include prefix
 │   ├── hello.hpp               # #include <libhello/hello.hpp>
@@ -781,8 +781,14 @@ page is generated from. The flags themselves are in
   downside: the flags also hit dependencies built from source (FetchContent,
   submodules); see
   [External dependencies](dependencies.md#source-builds).
-- **Why `-Werror` only in `ci`** ([PRE-6](../spec/presets.md#pre-6)):
-  local builds stay buildable when a new compiler brings new warnings.
+- **Why `-Werror` in `ci` and `docs`, and in CI** ([PRE-6](../spec/presets.md#pre-6)):
+  `dev`, `shared`, `multi` and `asan` stay buildable locally when a new
+  compiler brings new warnings; CI configures them with
+  `-DCMAKE_COMPILE_WARNING_AS_ERROR=ON`, so a warning that only one of
+  them shows (a shared build's, a sanitizer's, a Debug configuration's)
+  still fails the pull request. `multi` is configured that way first; its
+  workflow preset keeps the cached value. `ci` and `docs` set it
+  themselves: they are what CI and the docs site build, the same locally.
   `CMAKE_COMPILE_WARNING_AS_ERROR` is a CMake mechanism instead of a raw
   flag, with the escape hatch `cmake --compile-no-warning-as-error`.
 - **Static and shared as separate presets:** `BUILD_SHARED_LIBS` decides
@@ -951,7 +957,8 @@ workspaces/greet/build/<preset>/   # a nested workspace built on its own with it
   (tested): a personal preference, so not in the shared presets.
 - **Why an in-source guard in every file with `project()`**
   ([CMK-2](../spec/cmake.md#cmk-2)): the workspace, the packages and the
-  `tests/` projects, five files in the template. An in-source build
+  `tests/` projects, ten files in the template (five in the root
+  workspace, five in `workspaces/greet/`). An in-source build
   otherwise runs through without a warning and puts generated headers next
   to the real ones (tested). `CMAKE_DISABLE_IN_SOURCE_BUILD` is no
   alternative: the variable is missing from the CMake 4.4.5 documentation,

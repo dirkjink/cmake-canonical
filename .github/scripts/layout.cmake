@@ -62,17 +62,39 @@ function(layout_read_cmake file out)
   set(${out} "${text}" PARENT_SCOPE)
 endfunction()
 
+# A regular expression that matches <word> in any case: CMake's command
+# names are case-insensitive, ADD_SUBDIRECTORY( is add_subdirectory(.
+# Letters only change; <word> holds no other character with a meaning in a
+# regular expression.
+function(layout_nocase word out)
+  set(re "")
+  string(LENGTH "${word}" length)
+  math(EXPR last "${length} - 1")
+  foreach(i RANGE ${last})
+    string(SUBSTRING "${word}" ${i} 1 char)
+    string(TOUPPER "${char}" upper)
+    string(TOLOWER "${char}" lower)
+    if(upper STREQUAL lower)
+      string(APPEND re "${char}")
+    else()
+      string(APPEND re "[${upper}${lower}]")
+    endif()
+  endforeach()
+  set(${out} "${re}" PARENT_SCOPE)
+endfunction()
+
 # The directories <cmake_lists> adds, in order, as written: without a
 # leading ./ or ${CMAKE_CURRENT_SOURCE_DIR}/ and a trailing /.
 function(layout_added_dirs cmake_lists out)
   set(added "")
   if(EXISTS "${cmake_lists}")
     layout_read_cmake("${cmake_lists}" text)
-    string(REGEX MATCHALL "add_subdirectory[ \t\r\n]*\\([ \t\r\n]*\"?[^ \t\r\n\")]+" calls "${text}")
+    layout_nocase(add_subdirectory command)
+    string(REGEX MATCHALL "${command}[ \t\r\n]*\\([ \t\r\n]*\"?[^ \t\r\n\")]+" calls "${text}")
     foreach(call IN LISTS calls)
       # MATCH, not REPLACE with ^: before CMake 4.1 (policy CMP0186), a
       # REPLACE matches ^ again where it continues.
-      string(REGEX MATCH "add_subdirectory[ \t\r\n]*\\([ \t\r\n]*\"?(.*)" unused "${call}")
+      string(REGEX MATCH "${command}[ \t\r\n]*\\([ \t\r\n]*\"?(.*)" unused "${call}")
       set(dir "${CMAKE_MATCH_1}")
       if(dir MATCHES "^(\\./|\\$\\{CMAKE_CURRENT_SOURCE_DIR\\}/)(.*)")
         set(dir "${CMAKE_MATCH_2}")

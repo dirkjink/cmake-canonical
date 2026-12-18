@@ -1,8 +1,8 @@
 #include <libhello/private/platform.hpp>
 
-#include <unistd.h>
-
 #include <string_view>
+
+#include <unistd.h>
 
 static_assert(_POSIX_VERSION > 0, "libhello/posix requires a POSIX system");
 

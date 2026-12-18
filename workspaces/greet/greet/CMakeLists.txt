@@ -34,16 +34,12 @@ add_executable(greet greet/greet.cpp)
 target_link_libraries(greet PRIVATE greet_objects)
 
 # A relative install RPATH keeps a shared libgreet in the same prefix
-# loadable and the install relocatable.
-if(APPLE)
-  set(greet_rpath_origin @loader_path)
-else()
-  set(greet_rpath_origin $ORIGIN)
-endif()
+# loadable and the install relocatable ($ORIGIN: Linux, the only supported
+# platform, docs/spec/toolset.md).
 file(RELATIVE_PATH greet_bin_to_lib
   ${CMAKE_INSTALL_FULL_BINDIR} ${CMAKE_INSTALL_FULL_LIBDIR})
 set_target_properties(greet PROPERTIES
-  INSTALL_RPATH ${greet_rpath_origin}/${greet_bin_to_lib})
+  INSTALL_RPATH $ORIGIN/${greet_bin_to_lib})
 
 install(TARGETS greet)
 

@@ -117,6 +117,18 @@ def main() -> None:
         )
 
     ports = sorted(triplet_dir.glob("share/*/vcpkg.spdx.json")) if triplet_dir.is_dir() else []
+    # Every port the manifest requests must be in the installed tree: a
+    # wrong triplet directory or a failed install would otherwise give an
+    # SBOM without ports, and the scan would pass with nothing to scan. A
+    # dependency with a "platform" expression may be left out by vcpkg.
+    manifest = json.loads(Path("vcpkg.json").read_text(encoding="utf-8")) if Path("vcpkg.json").is_file() else {}
+    for dependency in manifest.get("dependencies", []):
+        if isinstance(dependency, dict) and "platform" in dependency:
+            continue
+        port = dependency if isinstance(dependency, str) else dependency["name"]
+        if not (triplet_dir / "share" / port / "vcpkg.spdx.json").is_file():
+            sys.exit(f"error: {triplet_dir}/share/{port}/vcpkg.spdx.json not found: vcpkg.json requests"
+                     f" {port}, so {triplet_dir} is not the tree it installed")
     for spdx in ports:
         port = spdx.parent.name
         if port.startswith(BUILD_TOOL_PREFIX) or port in BUILD_TOOL_PORTS:

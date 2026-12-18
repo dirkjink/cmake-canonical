@@ -33,14 +33,15 @@ requirements.in of pip-compile is none). A change to one counts by where
 it is, with workspaces and packages taken from the layout discovery
 (layout.py, which runs discover-layout.cmake):
 
-- directly in a workspace (the root or workspaces/<name>/), or in a
-  library package (its name starts with "lib", as the canonical layout
-  names them) outside a tests/ directory: every file, because a
-  workspace's settings and a library's usage requirements reach every
-  consumer, in a nested workspace and in the root alike;
-- anywhere else, so in a program package or in a library's tests: every
-  compiled file below the build file's directory, which is all it can
-  change.
+- directly in a workspace (the root or workspaces/<name>/), in a library
+  package (its name starts with "lib", as the canonical layout names them)
+  outside its tests/ directory, or outside every package: every file,
+  because a workspace's settings and a library's usage requirements reach
+  every consumer, in a nested workspace and in the root alike;
+- in a package's tests/ tree: every compiled file of that tests/ tree;
+- elsewhere in a program package (its CMakeLists.txt, a module of its
+  cmake/ directory): every compiled file of the package, which is all it
+  can change.
 
 A change to a CMakeLists.txt or a *.cmake that only touches comments and
 blank lines changes nothing that is compiled and is ignored. A line that
@@ -172,11 +173,20 @@ def build_file_scope(file: str, layout: dict) -> str | None:
     if parent in workspace_paths(layout):
         return None
     package = package_of(layout, file)
-    if package is not None and package["kind"] == "library":
-        inside = PurePosixPath(file).relative_to(package["path"]).parts[:-1]
-        if "tests" not in inside:
-            return None
-    return parent + "/"
+    if package is None:
+        # Outside every package, such as a cmake/ directory of a workspace:
+        # it may be included anywhere.
+        return None
+    inside = PurePosixPath(file).relative_to(package["path"]).parts[:-1]
+    if inside and inside[0] == "tests":
+        # The package's tests/ tree, with every subdirectory and cmake/
+        # module of it: a project of its own that builds only these files.
+        return f"{package['path']}/tests/"
+    if package["kind"] == "library":
+        return None
+    # A program package: its CMakeLists.txt, or a module of its cmake/
+    # directory that the CMakeLists.txt includes, builds the whole package.
+    return f"{package['path']}/"
 
 
 def includes_by_file(root: Path) -> dict[str, list[str]]:

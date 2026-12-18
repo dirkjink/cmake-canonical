@@ -39,14 +39,21 @@ downloads it.
    pre-release e.g. `cmake-canonical-0.1.0-rc.1.tar.gz`; so does the
    prefix inside the archive.
 
-A failed or missing upload is repeated with the workflow's manual run
-(input: the existing tag); it replaces the assets with identical bytes.
+Only the job "Upload" may write to the release, and it runs nothing but
+the upload: the job that builds the assets, vcpkg's port builds included,
+has a read-only token, and the upload checks the assets against the
+digests the provenance names. A failed or missing upload is repeated with
+the workflow's manual run (input: the existing tag); it replaces the
+assets with identical bytes.
 
 ## Reproducibility {#reproducibility}
 
-All timestamps come from the tagged commit (`SOURCE_DATE_EPOCH`), and the
-workflow builds the archive twice and compares the bytes
-([REL-5](../spec/release.md#rel-5)). Every copy of the source archive can
+The archive takes its file times from git: `git archive` gives every
+file the time of the tagged commit, and each submodule's files the time
+of its recorded commit; `gzip -n` stores no name and no time. The workflow
+builds the archive twice and compares the bytes
+([REL-5](../spec/release.md#rel-5)). `SOURCE_DATE_EPOCH`, set to the
+tagged commit's time, is the creation time of the SBOM. Every copy of the source archive can
 be rebuilt and checked against the release asset:
 
 ```sh

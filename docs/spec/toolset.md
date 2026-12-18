@@ -111,7 +111,7 @@ uses exactly those versions.
 | --- | --- | --- | --- |
 | Doxygen | 1.9.8 or newer | 1.9.8 | Not determined below; 1.9.8 is the Ubuntu 24.04 package CI uses, and `libhello/cmake/libhello-api-docs.cmake` asks for it |
 | gcovr | the pinned version | 8.9 | Reads the coverage notes through the `gcov` of the compiler that wrote them (`gcov-13` for GCC 13) |
-| Zensical | the pinned version | 0.1.5 | Builds and publishes the site from `mkdocs.yml` |
+| Zensical | the pinned version | 0.1.6 | Builds and publishes the site from `mkdocs.yml` |
 | MkDocs Material | the pinned version, until its end of life (2027-05-05) | 9.8.2 | Builds the same `mkdocs.yml` as a check only |
 
 - *Enforced by:* [site build](enforcement.md#site-build)

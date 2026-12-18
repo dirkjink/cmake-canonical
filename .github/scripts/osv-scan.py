@@ -45,10 +45,16 @@ def load_ignored(path: Path) -> dict:
         return {}
     ignored = {}
     for entry in tomllib.loads(path.read_text(encoding="utf-8")).get("IgnoredVulns", []):
+        # Every exception names its reason and an expiry date (rule QA-10),
+        # the date as a TOML date: a quoted "2027-01-31" is a string, which
+        # would never expire.
         until = entry.get("ignoreUntil")
         if isinstance(until, datetime):
             until = until.date()
-        if until is not None and until < date.today():
+        if not isinstance(until, date) or not str(entry.get("reason", "")).strip():
+            sys.exit(f"{path}: the exception for {entry.get('id', '?')} needs a reason and an"
+                     " unquoted date ignoreUntil = YYYY-MM-DD (rule QA-10)")
+        if until < date.today():
             print(f"::warning::{path}: the exception for {entry['id']} expired on {until}")
             continue
         ignored[entry["id"]] = entry.get("reason", "")

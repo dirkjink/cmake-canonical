@@ -37,6 +37,9 @@
       "output": {
         "outputOnFailure": true,
         "outputJUnitFile": "test-results.xml"
+      },
+      "execution": {
+        "noTestsAction": "error"
       }
     }
   ],

@@ -25,8 +25,11 @@ libhello_add_unit_test(libhello/details/format.test.cpp)
 
 **Why next to the code** ([TEST-1](../spec/testing.md#test-1)): P1204R0
 puts unit tests directly next to the tested module, which keeps both
-together when changing them. CTest only evaluates the exit code, so a test
-framework is optional. Files are listed explicitly, not found with
+together when changing them. CTest evaluates the exit code, so a test
+framework is optional. Every test preset fails when it finds no test
+(`noTestsAction`, [PRE-4](../spec/presets.md#pre-4)), and so does every
+`ctest` of the standalone build: a package whose tests drop out of the
+build, a switch left off, fails instead of passing with nothing run. Files are listed explicitly, not found with
 `file(GLOB)`, for the same reason as headers
 ([structure guide](structure.md#file-sets)); the target names follow from
 the path ([naming](structure.md#naming)).
@@ -72,10 +75,17 @@ uncovers includes of a neighboring package's private headers, which
 compile in the workspace (tested).
 
 **Tests of a program call the program:** in the build tree through
-`$<TARGET_FILE:hello>`, built on its own through `find_program`, checked
-with `PASS_REGULAR_EXPRESSION`. The generator expression is also right in
-multi-config trees, where the program lies under `Debug/` or `Release/`; a
-fixed path such as `${CMAKE_BINARY_DIR}/hello` would break there.
+`$<TARGET_FILE:hello>`, built on its own through `find_program` in
+`CMAKE_PROGRAM_PATH` only (`NO_DEFAULT_PATH`, `NO_CACHE`: a `hello` in the
+`PATH` or a stale cache entry would test another binary). The generator
+expression is also right in multi-config trees, where the program lies
+under `Debug/` or `Release/`; a fixed path such as
+`${CMAKE_BINARY_DIR}/hello` would break there. Each test runs the program
+through `tests/expect-output.cmake`, which checks the exit code and the
+whole output ([TEST-3](../spec/testing.md#test-3)). CTest's
+`PASS_REGULAR_EXPRESSION` would ignore the exit code: a program that
+prints the right line and then fails, crashes or reports a leak under
+AddressSanitizer would pass *(tested)*.
 
 ## Test switches {#switches}
 
@@ -129,10 +139,14 @@ libhello_add_fuzz_target(libhello/core/text.fuzz.cpp)   # target libhello.core.t
 
 The same source runs two ways:
 
-- **regression, in every test run** and with every compiler, as the test
-  `libhello.core.text.fuzz`: linked with `fuzz/regression_main.cpp`, it
-  replays the empty input and every file in its corpus
-  `fuzz/corpus/<target>/` (tested);
+- **regression, in every test run with static libraries** and with every
+  compiler, as the test `libhello.core.text.fuzz`: linked with
+  `fuzz/regression_main.cpp`, it replays the empty input and every file in
+  its corpus `fuzz/corpus/<target>/` (tested). A corpus that is missing,
+  empty or unreadable fails the test, so a renamed target or a new one
+  without inputs cannot replay nothing and pass
+  ([TEST-8](../spec/testing.md#test-8)); the nightly job fails the same
+  way;
 - **fuzzing, nightly** in the workflow `fuzz.yml`: with `LIBHELLO_FUZZING`
   (preset `fuzz`, Clang only), it becomes a libFuzzer executable that runs
   with AddressSanitizer and UndefinedBehaviorSanitizer, one job per target
@@ -140,6 +154,7 @@ The same source runs two ways:
 
 ```sh
 CXX=clang++-20 cmake --preset fuzz && cmake --build --preset fuzz
+mkdir -p /tmp/corpus   # libFuzzer adds new inputs to the first directory, which must exist
 build/fuzz/libhello/libhello.core.text.fuzz -max_total_time=60 /tmp/corpus libhello/fuzz/corpus/libhello.core.text.fuzz
 ```
 

@@ -28,13 +28,19 @@ updates:
         # 2026-12-05
         versions: ["<= 2026.10.16"]
   # The SHA-pinned actions of the workflows and of the composite actions
-  # under .github/actions.
+  # under .github/actions. The steps of codeql-action (init, autobuild,
+  # analyze, upload-sarif) come in one pull request: merged one at a time,
+  # they run in different versions, and CodeQL fails on main.
   - package-ecosystem: github-actions
     directories:
       - /
       - /.github/actions/*
     schedule:
       interval: weekly
+    groups:
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"
   # The hash-pinned Python tools: codespell for the build workflow
   # (.github/requirements.txt), Zensical and MkDocs Material for the docs
   # workflow (.github/docs-requirements.txt, .github/mkdocs-requirements.txt).

@@ -183,8 +183,8 @@ version of its `project()` call) and depends on every vcpkg port. vcpkg's
 helper ports (`vcpkg-cmake` ...) and host-only build tools are left out,
 and so are test-only features: install the manifest without them. The
 SBOM is deterministic: the same commit gives the same bytes *(tested)*.
-The Build workflow builds it on every pull request, on `main` and weekly,
-for the [vulnerability scan](#scan), and the release attaches it to every
+The Build workflow builds it on every pull request that changes more than
+documentation, on `main` and weekly, for the [vulnerability scan](#scan), and the release attaches it to every
 release ([releasing guide](releasing.md)).
 
 ```sh
@@ -199,7 +199,7 @@ python3 .github/scripts/osv-scan.py build/sbom/cmake-canonical.spdx.json
 database for the upstream source of every port in the SBOM (its git
 repository and tag or commit, as vcpkg records it) and fails on a known
 advisory *(tested with zlib)*. The Build workflow runs it on every pull
-request, on `main` and weekly ([QA-9](../spec/quality.md#qa-9)), in the
+request that changes more than documentation, on `main` and weekly ([QA-9](../spec/quality.md#qa-9)), in the
 job "Dependency vulnerability scan". The job is outside the required
 check: a newly published advisory must be visible at once, but must not
 block unrelated pull requests.
@@ -257,7 +257,7 @@ cmake --build build/libhello-tests && ctest --test-dir build/libhello-tests
 A package of a nested workspace takes that workspace's manifest:
 `-DVCPKG_MANIFEST_DIR=$PWD/workspaces/greet`. Every package at once, in
 build order, as CI does it: `.github/scripts/standalone-build.sh <prefix
-root>`.
+root> [static|shared]`.
 
 **Build a nested workspace on its own**, with its own presets and
 manifest:
