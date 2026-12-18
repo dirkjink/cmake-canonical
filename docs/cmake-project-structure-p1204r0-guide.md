@@ -4,7 +4,7 @@
 
 This guide describes a CMake structure that adopts the package layout of P1204R0 (Canonical Project Structure) and resolves its friction with CMake. Every rule comes with its reason. Where a statement rests on a test of our own, it says "tested"; where it rests on the CMake documentation, the page is linked.
 
-**Reference implementation:** the template `cmake-canonical`, a workspace with the library `libhello` and the program `hello`. All code excerpts come from it.
+**Reference implementation:** the template `cmake-canonical`, a workspace with the library `libhello` and the program `hello`, and the nested workspace `workspaces/greet/` with the library `libgreet` and the program `greet` (section "Nested workspaces"). All code excerpts come from it.
 
 **Test basis:** CMake 4.4.5 with the generators Ninja, Ninja Multi-Config and Unix Makefiles; GCC 13.3, GCC 14.2 and Clang 18.1 on Linux. macOS and Windows are not tested (section "Known limits"). The versions the template supports and tests today are listed in [TOOLSET.md](TOOLSET.md).
 
@@ -14,6 +14,7 @@ This guide describes a CMake structure that adopts the package layout of P1204R0
 
 - **Package:** a CMake project that can be configured, built, tested and installed on its own, with its own `project()`. It contains exactly one library or one program.
 - **Workspace:** an optional superbuild that combines several packages with `add_subdirectory`.
+- **Nested workspace:** a workspace in `workspaces/<name>/`: a group of packages that builds inside the repository and on its own, and that can later move into a repository of its own (section "Nested workspaces").
 - **Build policy:** decisions of whoever builds: warnings, `-Werror`, static or shared, compiler cache.
 
 ## Principles
@@ -33,14 +34,15 @@ Five principles carry all further rules. Where a detailed rule is unclear, the p
 
 ## Directory structure at a glance
 
-The workspace contains self-contained packages, a shared `CMakePresets.json` and a single transient directory `build/`. Between the packages there is exactly one kind of connection: the export name.
+The workspace contains self-contained packages, a shared `CMakePresets.json` with the policy file it includes, and a single transient directory `build/`. Groups of packages that may later leave the repository live in nested workspaces below `workspaces/`. Between the packages there is exactly one kind of connection: the export name.
 
 The program package uses the library exclusively through `hello::hello`; this name is the same in the workspace and after installation. The files in the workspace root:
 
 ```
 workspace/
 ├── CMakeLists.txt            # superbuild: add_subdirectory per package, test switches
-├── CMakePresets.json         # build policy; every preset inherits the vcpkg toolchain
+├── CMakePresets.json         # the workspace's presets: includes the policy, adds package options
+├── CMakePresets.policy.json  # build policy; every preset inherits the vcpkg toolchain; same in every workspace
 ├── CONVENTION.md             # coding conventions for C and C++
 ├── SECURITY.md               # vulnerability reports; security measures in place
 ├── docs/                     # project documents, published as the docs site (mkdocs.yml)
@@ -64,6 +66,8 @@ workspace/
 ├── .github/                  # CI workflows, Dependabot, issue forms, scripts
 ├── libhello/                 # library package (section "Package layout")
 ├── hello/                    # program package
+├── workspaces/               # nested workspaces only (section "Nested workspaces")
+│   └── greet/                # a workspace of its own: libgreet/, greet/, its presets and manifest
 ├── third_party/              # only with submodules: one directory per foreign dependency
 ├── external/                 # only with submodules: one directory per own repository used at a release
 └── build/                    # transient, ignored
@@ -488,7 +492,7 @@ libhello_add_fuzz_target(libhello/core/text.fuzz.cpp)   # target libhello.core.t
 
 *Reason:* the same source runs in two ways. In every static test run and with every compiler, it is linked with `fuzz/regression_main.cpp` and replays the empty input and its corpus `fuzz/corpus/<target>/` as the test `libhello.core.text.fuzz`. With `LIBHELLO_FUZZING` (preset `fuzz`, Clang only), it becomes a libFuzzer executable that the nightly Fuzz workflow runs with ASan and UBSan. The name is derived from the path, as for unit tests; the rules for the code are in CONVENTION.md, section 9.
 
-**CI additionally builds every package on its own and tests against the installation.** *Reason:* only this step uncovers includes of a neighboring package's private headers; in the workspace they compile (tested).
+**CI additionally builds every package on its own and tests against the installation.** *Reason:* only this step uncovers includes of a neighboring package's private headers; in the workspace they compile (tested). `.github/scripts/standalone-build.sh` does it for every package the layout discovery finds, in build order, with the manifest of the package's workspace and a prefix per workspace (section "Nested workspaces").
 
 ## Installation and package export
 
@@ -555,7 +559,8 @@ include(CTest)
 set(LIBHELLO_BUILD_TESTS ON)
 set(HELLO_BUILD_TESTS ON)
 
-add_subdirectory(libhello)   # producers first
+add_subdirectory(workspaces/greet)   # nested workspaces first
+add_subdirectory(libhello)           # producers before consumers
 add_subdirectory(hello)
 ```
 
@@ -565,7 +570,7 @@ add_subdirectory(hello)
 
 **`include(CTest)` in the workspace, test switches as normal variables.** *Reason:* the packages call `include(CTest)` only when they are top level. With policy CMP0077 (NEW from minimum version 3.13 on), `option()` takes over a normal variable set beforehand. This way the workspace switches the tests on without touching the cache.
 
-**Include producers before consumers.** *Reason:* `if(NOT TARGET hello::hello)` only takes effect if `libhello` has already been processed. Otherwise `hello` looks for an installation via `find_package` and finds none or an outdated one.
+**Include producers before consumers.** *Reason:* `if(NOT TARGET hello::hello)` only takes effect if `libhello` has already been processed. Otherwise `hello` looks for an installation via `find_package` and finds none or an outdated one. Nested workspaces come before the root's own packages: their packages may be producers of the root's, never consumers (section "Nested workspaces", rule R5).
 
 **Packages refer to each other only through export names.** A package uses `hello::hello`, never `libhello`, a path or a variable of another package. *Reason:* only the export name exists in the workspace and after installation alike. Anything else ties the package to the workspace.
 
@@ -736,7 +741,7 @@ Tests used vcpkg 2026-11-30 on two variants of the template: switched off withou
 
 *Reason:* through `base`, every preset gets the toolchain without doubling the preset list. A project that removes the inheritance again configures without `VCPKG_ROOT`, as before (tested). Dependabot keeps the registry baseline current. In manifest mode, the toolchain runs `vcpkg install` at configure time, so `cmake --workflow --preset ci` remains the only command.
 
-**Rule V1: One manifest in the workspace root.** *Reason (tested):* there is one version per dependency, as with submodules. Built on its own, a package finds the dependency only with `-DVCPKG_MANIFEST_DIR=<workspace root>`.
+**Rule V1: One manifest per workspace, none per package.** The root has one, and so has every nested workspace; a package built on its own uses the manifest of its enclosing workspace. *Reason (tested):* there is one version per dependency, as with submodules. Built on its own, a package finds the dependency only with `-DVCPKG_MANIFEST_DIR=<enclosing workspace>`. In a build of the whole repository only the root manifest takes effect, so it covers every nested one (section "Nested workspaces", check C5).
 
 **Rule V2: Pin the registry in `vcpkg-configuration.json`, not with `builtin-baseline`.** Updates with `vcpkg x-update-baseline` as a commit of their own. *Reason (tested):* with a Git registry, vcpkg fetches the registry itself, so any vcpkg clone suffices, even a shallow one. `builtin-baseline`, in contrast, reads the history of the clone in `VCPKG_ROOT`; a shallow clone then fails with "failed to `git show` versions/baseline.json".
 
@@ -767,7 +772,7 @@ With all three remedies, all presets are green here too. But `conan install` rem
 
 ## Presets and build policy
 
-The `CMakePresets.json` in the workspace root is the only place for build policy. Three hidden building blocks provide what is shared: `base` (generator, directories, `CMAKE_CXX_EXTENSIONS=OFF`), `vcpkg` (toolchain, inherited by `base`) and `flags` (warnings). The visible presets combine them into concrete builds.
+The build policy lives in one file, `CMakePresets.policy.json`, which every workspace's `CMakePresets.json` includes and which is the same, byte for byte, in every workspace. Three hidden building blocks provide what is shared: `base` (generator, directories, `CMAKE_CXX_EXTENSIONS=OFF`), `vcpkg` (toolchain, inherited by `base`) and `flags` (warnings). The visible presets combine them into concrete builds. `CMakePresets.json` adds only what names packages: the presets `docs` and `fuzz` with the packages' options.
 
 | Preset | Generator | Configuration | Library | Tests | Purpose |
 | --- | --- | --- | --- | --- | --- |
@@ -828,7 +833,105 @@ The `CMakePresets.json` in the workspace root is the only place for build policy
 
 **Ninja job pools as cache variables in the preset.** For example `CMAKE_JOB_POOLS=link=1` and `CMAKE_JOB_POOL_LINK=link`. *Reason:* a limit for parallel link steps with LTO or scarce RAM depends on the machine. Tested: all 6 link steps land in the pool; Makefiles ignore the variables with a warning.
 
-**Presets apply only to the directory the file is in.** Single packages are built from the command line, with `-B build/<package>`. *Reason:* presets of their own per package would duplicate the build policy. Only when a package moves into a repository of its own does it get its own `CMakePresets.json`.
+**Presets apply only to the directory the file is in.** Single packages are built from the command line, with `-B build/<package>`; packages have no presets. *Reason:* presets of their own per package would duplicate the build policy. A workspace has presets: the root, and every nested workspace, which must build with them on its own before it moves out.
+
+**The policy in `CMakePresets.policy.json`, identical in every workspace; package options in the workspace's `CMakePresets.json`.**
+
+```json
+{
+  "version": 6,
+  "include": ["CMakePresets.policy.json"],
+  "configurePresets": [
+    { "name": "docs", "inherits": ["docs-policy"],
+      "cacheVariables": { "LIBHELLO_BUILD_API_DOCS": "ON", "LIBGREET_BUILD_API_DOCS": "ON" } },
+    { "name": "fuzz", "inherits": ["fuzz-policy"],
+      "cacheVariables": { "LIBHELLO_FUZZING": "ON" } }
+  ],
+  "buildPresets": [
+    { "name": "docs", "configurePreset": "docs", "targets": ["all", "libhello_api_docs", "libgreet_api_docs"] },
+    { "name": "fuzz", "configurePreset": "fuzz" }
+  ]
+}
+```
+
+The policy file holds `base`, `vcpkg`, `flags`, the presets `dev`, `shared`, `ci`, `multi`, `tidy` and `asan` with their build, test and workflow presets, and the hidden blocks `docs-policy` and `fuzz-policy` with the flags of `docs` and `fuzz`. The workspace file defines `docs` and `fuzz` with their build, test and workflow presets. *Reason:* a nested workspace needs the same policy as the root; one file copied byte for byte is checked exactly (check C2), a copy of the whole presets file could only be compared by telling package variables apart by name. `docs` and `fuzz` cannot live in the policy file: a preset may refer only to presets of its own file or of files it includes, and CMake stops with "is not reachable from the preset's file" when a test preset `docs` there names the configure preset `docs` of the including file (tested, CMake 4.5.1). The root builds the nested workspaces too, so its file also names their packages' options. A project without `workspaces/` may keep a single `CMakePresets.json` (section "Nested workspaces", "Backward compatibility").
+
+## Nested workspaces
+
+A nested workspace is a group of packages in `workspaces/<name>/` that builds inside the repository and on its own, and that can later move into a repository of its own with its history: a DSL library and its compiler program, for example. Without the container, such a group at the root could not be told from a program package. Its dependencies would be declared only in the root. Whether it stands on its own would be a convention, because CMake has no sandbox. The rules below make it a directory kind of its own, give it its own markers, and a checker verifies them. The decisions and the options that were rejected are in the [design document](design/nested-workspaces.md).
+
+```
+repository/
+├── CMakeLists.txt              # adds workspaces/greet first, then its own packages
+├── CMakePresets.json           # includes the policy; docs/fuzz options of every package it builds
+├── CMakePresets.policy.json    # the build policy
+├── vcpkg.json                  # superset of every nested manifest
+├── vcpkg-configuration.json    # the registry pin
+├── libhello/  hello/           # the root's packages
+└── workspaces/                 # nested workspaces, nothing else
+    └── greet/                  # the name the repository gets after extraction
+        ├── CMakeLists.txt      # project() and add_subdirectory(), no targets
+        ├── CMakePresets.json   # includes the policy; LIBGREET_BUILD_API_DOCS
+        ├── CMakePresets.policy.json   # byte-identical copy of the root's
+        ├── vcpkg.json          # what greet's packages need; "name": "greet"
+        ├── vcpkg-configuration.json   # the same pin as the root
+        ├── libgreet/           # library package, export greet::greet
+        └── greet/              # program package, uses greet::greet
+```
+
+**R1: Four kinds of directory.** A *workspace* is the repository root or a directory directly below `workspaces/`. A *package* is a directory directly below a workspace whose `CMakeLists.txt` calls `project()`. A *sub-area* is every other directory inside a package (`libhello/libhello/core/`, `tests/`). *Special* directories are neither packages nor workspaces: `docs/`, `third_party/`, `external/`, `build/`, `workspaces/`, `vcpkg-ports/` (overlay ports, VCPKG.md rule V6) and every directory whose name starts with `.` (tool settings such as `.github/`). *Reason:* every directory then has exactly one kind, so tools can find the packages by rule instead of by a list kept by hand.
+
+**R2: Nested workspaces live in `workspaces/<name>/`, and nothing else does.** `<name>` is the name the repository would have after extraction. Packages carry no marker of autonomy in their name: every package is self-contained by definition, and the `lib` prefix denotes the kind of package, not its autonomy. *Reason:* the container separates a group that may leave from a program package at the root. It mirrors `external/`: `external/` holds self-contained units from outside (submodules, [THIRD_PARTY.md](THIRD_PARTY.md)), `workspaces/` holds self-contained units from inside that may leave. A workspace that was extracted and is included again as a submodule moves from `workspaces/<name>/` to `external/<name>/`.
+
+**R3: The marker files decide; names and paths are only a readable copy.** A workspace always has a `CMakeLists.txt` that adds its packages with `add_subdirectory()` and defines no targets, and a `CMakePresets.json`. For a nested workspace both are required in every case. `CMakePresets.json` is the one unconditional marker that tells a workspace from a package: a package never has one. Two further markers are conditional (see "Backward compatibility" below): `CMakePresets.policy.json` once `workspaces/` exists, and `vcpkg.json` with `vcpkg-configuration.json` when the root uses vcpkg. A package has a `CMakeLists.txt` with `project()` and none of the other files. Like the root, a workspace's `CMakeLists.txt` may also hold the in-source guard, `include(CTest)` (in a nested workspace only when `PROJECT_IS_TOP_LEVEL`) and the test switches of its packages. *Reason:* a workspace must build on its own with the same policy; a package builds with the presets of its workspace.
+
+**R4: One manifest per workspace, none per package.** Each workspace declares the third-party dependencies of its packages in its own `vcpkg.json`, test-only ones in a feature, as in the root. A package built on its own sets `VCPKG_MANIFEST_DIR` to its enclosing workspace (VCPKG.md, rule V1). The root manifest requests every port, feature and override a nested manifest requests. Every workspace pins the same registry (`default-registry`, `registries`). A nested manifest's `name` is `<name>` with `_` replaced by `-` (vcpkg allows only lowercase letters, digits and hyphens, tested). *Reason:* the vcpkg toolchain reads the manifest of the top-level source directory only. A nested manifest takes effect when that workspace is built on its own, and is ignored in a build of the whole repository, which installs what the root manifest requests; overrides, too, count only in the top-level manifest. vcpkg does not look for `vcpkg-configuration.json` in parent directories: without one next to the manifest, it took the ports from the `VCPKG_ROOT` checkout instead of the pinned registry (tested). The extraction unit is the workspace, not the package, so the package needs no manifest of its own. A package that must be able to leave alone goes into a nested workspace of its own.
+
+**R5: A nested workspace depends only on itself.** A package inside `workspaces/<name>/` uses only packages of the same nested workspace and ports of its own `vcpkg.json`. Packages outside may consume its packages, through their export names; the root adds the nested workspace before its own packages. *Reason:* after the extraction, nothing else is there. The standalone build in CI installs every workspace into a prefix of its own, and a nested package sees only its workspace's prefix, so such a dependency fails the build.
+
+**R6: Paths stay inside the directory.** The CMake files of workspaces and packages never use `CMAKE_SOURCE_DIR` or `CMAKE_BINARY_DIR`, never a `../` path and never `include()` a file from outside their directory; sources never `#include "../…"`. *Reason:* in a build of the whole repository, `CMAKE_SOURCE_DIR` and `CMAKE_BINARY_DIR` point to the root, not to the workspace or package; a path that leaves the directory breaks when the directory moves. `PROJECT_SOURCE_DIR`, `PROJECT_BINARY_DIR` and the `CMAKE_CURRENT_*` variables are right in both builds.
+
+**R7: One level.** A nested workspace contains no `workspaces/`. *Reason:* one level covers the case; deeper nesting would need a rule for which root's manifest and presets apply.
+
+**R8: The extraction unit is `workspaces/<name>/`.** Either repeatably on a branch, `git subtree split --prefix=workspaces/<name> -b <branch>`, or once in a fresh clone, `git filter-repo --subdirectory-filter workspaces/<name>/`. Neither tool follows renames: create the nested workspace *before* code lands in it. A package moved in later loses its extractable history; with `git filter-repo`, the old and the new path must both be given. The repository-wide files (`.clang-format`, `.clang-tidy`, `.editorconfig`, `.gitignore`, the CI workflows) are copied into the new repository by hand; the workspace's presets, manifest and pin are already there.
+
+### Checks
+
+`.github/scripts/check-layout.cmake` checks the rules in CMake's script mode, without a tool of its own. It reads manifests with `string(JSON)` (CMake 3.19, within the range `3.28...4.4`). Workspaces and packages come from `.github/scripts/layout.cmake`, the one discovery that the CI matrix, the standalone build, `tidy-changed.py`, the test-evidence page, the SBOM, the coverage filters, the API references and the list of fuzz targets use as well. It lists files with `git ls-files --cached --others --exclude-standard`, so ignored build output never counts, and it therefore needs a git checkout.
+
+| Check | What fails |
+| --- | --- |
+| C1 | a workspace without one of its markers; a file directly in `workspaces/`; a target defined in a workspace's `CMakeLists.txt`; a package or nested workspace its workspace does not add, or adds twice; a nested manifest whose `name` does not follow R4 |
+| C2 | `CMakePresets.json` or `CMakePresets.policy.json` outside a workspace root; with `workspaces/`, a policy file that is missing in the root or a nested workspace, or that differs from the root's |
+| C3 | a `workspaces/` directory inside a nested workspace (R7) |
+| C4 | a directory at workspace level that is neither special nor a package; a `vcpkg.json` or `vcpkg-configuration.json` in a package |
+| C5 | a nested manifest that requests a port, a feature (also of a feature's dependencies) or an override the root manifest lacks; a registry pin that differs from the root's; a nested manifest when the root has none |
+| C6 | R6: `CMAKE_SOURCE_DIR`, `CMAKE_BINARY_DIR`, `../` or an `include()` of an absolute path or of a variable other than `CMAKE_CURRENT_LIST_DIR`, `CMAKE_CURRENT_SOURCE_DIR` and `PROJECT_SOURCE_DIR`, in the CMake files of workspaces and packages; `#include "../…"` in a source |
+| C7 | R5: a package of a nested workspace that names a package outside its workspace in `find_package()` or `find_dependency()`; a root that adds one of its own packages before a nested workspace |
+
+**Limits of the heuristics.** C6 and C7 read text, not CMake's evaluation. Comments are removed line by line (`#` to the end of the line), so a `#` inside a quoted argument hides the rest of the line, and only the first line of a bracket comment `#[[ … ]]` is removed. Paths built from variables (`set(dir ..)` and then `${dir}/x`) and `get_filename_component(… DIRECTORY)` are not followed. C7 sees only the names in `find_package()` and `find_dependency()`: a target linked without them passes, and the names are not mapped to vcpkg ports, which often differ (`nlohmann_json` against the port `nlohmann-json`); that a nested workspace uses only ports of its own manifest is shown by its own standalone build instead. Both builds in CI (below) are the real check of R5 and R4; the heuristics only report early, with a file name.
+
+**Tests of the checker.** `.github/scripts/check-layout-fixtures.cmake` runs it on the trees in `.github/layout-fixtures/`. `valid-nested`, `valid-flat` (a project without `workspaces/`) and `valid-no-vcpkg` must pass; every other fixture describes one violation as a change to a valid tree and must fail with exactly its own check. `valid-nested` and the C5 fixtures use real ports and features (`fmt`, `curl[ssl]`, `catch2` in a feature `tests`, an override of `fmt`), resolved by vcpkg at the pinned baseline (tested with `vcpkg install --dry-run`). The fixture tests run in CI only, in the job "Layout": the workspace defines no tests of its own, and the checker belongs to the repository's tooling, not to a package.
+
+**The fixtures are excluded explicitly.** Their trees break the rules on purpose, so they must never count as part of the repository's layout:
+
+- The discovery drops every file below `.github/layout-fixtures/` (`LAYOUT_EXCLUDED_TREES` in `layout.cmake`) before it looks for workspaces and packages. C1 to C7, the CI matrix, the standalone build, the SBOM, the coverage filters, the API references, the test-evidence page and the fuzz targets never see them, independent of the rule that `.github/` is special.
+- `tidy-changed.py` ignores a changed file there (`FIXTURES`): no build compiles the fixtures, and their presets, manifests and build files change nothing of the real build. The full clang-tidy run does not reach them either, because it analyzes what `compile_commands.json` lists.
+- The vcpkg cache key (`.github/actions/setup-vcpkg`) and Dependabot watch the manifests of the root and of `workspaces/*` only, never a fixture's. A fixture's registry pin therefore stays where it is; the fixture tests need no vcpkg.
+- Formatting and spelling do check them: `clang-format` checks every tracked `*.cpp` and `*.hpp`, the few fixture sources included, and `codespell` reads every file. Fixtures are written in the repository's style like any other file.
+
+**In CI** (`.github/workflows/build.yml`): the job "Layout" runs the checker and its fixture tests on every pull request. The job "Standalone against an installation" builds every package on its own, with its workspace's manifest and a prefix per workspace. The job "Workspace <name> standalone" builds every nested workspace with its own presets (`cmake --workflow --preset ci` in its directory): the proof that its manifest lists what it needs.
+
+### Backward compatibility
+
+A project without `workspaces/` stays valid without any change: the layout of this template before nested workspaces existed passes the checker (tested on a checkout of that state, and kept so by the fixture `valid-flat`). `CMakePresets.policy.json` is required only once `workspaces/` exists. Without it, a single `CMakePresets.json` is valid, and so is the split. The vcpkg markers of a nested workspace are required only when the root has a manifest. A project that switched vcpkg off ([VCPKG.md](VCPKG.md)) has none, and then a nested manifest is a finding: the root would not install what it requests.
+
+### Adding a first nested workspace to an existing project
+
+1. **Switch every tool that depends on the layout to the marker-based discovery first:** the CI matrix and the standalone build, `tidy-changed.py`, the SBOM, the test-evidence page, the coverage filters, the API reference copy and the list of fuzz targets (take `layout.cmake`, `discover-layout.cmake`, `layout.py` and their callers from the template). Copies from before the discovery assume the root layout and would handle a nested workspace wrongly without any error: its packages would be missing from the standalone build, and its libraries would be analyzed as programs.
+2. **Extract the policy** into `CMakePresets.policy.json` and include it from `CMakePresets.json`.
+3. **Move the project's options** (`<PKG>_BUILD_API_DOCS`, `<PKG>_FUZZING`, the API reference targets) into the presets `docs` and `fuzz` of `CMakePresets.json`, inheriting `docs-policy` and `fuzz-policy`.
+4. **Create `workspaces/<name>/`** with its markers (R3), a copy of the policy file and of `vcpkg-configuration.json`, and add it to the root before the root's own packages. Then let code land in it, so that its history stays extractable (R8). Add the checker and its job to CI.
 
 ## Generators and C++ modules
 
@@ -884,14 +987,21 @@ build/
 ├── multi/            # build-Debug.ninja, build-Release.ninja, …/Debug/, …/Release/
 ├── multi-install/
 ├── tidy/  asan/  docs/  fuzz/   # and their *-install/ directories
-└── libhello/ …       # builds of single packages: cmake -S libhello -B build/libhello
+├── libhello/ …       # builds of single packages: cmake -S libhello -B build/libhello
+├── standalone/       # .github/scripts/standalone-build.sh: every package on its own
+└── layout-fixtures/  # the layout checker's fixture trees, put together for its tests
+
+workspaces/greet/build/<preset>/   # a nested workspace built on its own with its presets
 ```
 
 ```
 # .gitignore
 /build/
+/workspaces/*/build/
 /CMakeUserPresets.json
+/workspaces/*/CMakeUserPresets.json
 /vcpkg_installed/
+/workspaces/*/vcpkg_installed/
 /.cache/
 /.idea/
 /.vs/
@@ -960,7 +1070,7 @@ Nine limits are known and have a defined handling. Four points are not tested.
 | `-w` is compiler-specific | MSVC needs `/w` | Case distinction in the `block()`, not tested |
 | In-source guard leaves files behind | `CMakeCache.txt` and `CMakeFiles/` remain in the source tree | The error message names them for deletion |
 | `compile_commands.json` duplicated in the multi-config tree | Tools see every file twice | `.clangd` points to the single-config tree `build/dev` |
-| Presets only in the workspace root | Single packages have no presets | Command line with `-B build/<package>` |
+| Presets only in workspaces | Single packages have no presets | Command line with `-B build/<package>`, or `.github/scripts/standalone-build.sh` for all of them |
 | vcpkg dependencies without sanitizers | ASan finds no errors in their code | Own triplet with -fsanitize, not tested |
 | Public vcpkg registry not tested | The proxy of the test environment blocks release archives from GitHub | Tested through an overlay port that fetches via Git |
 
@@ -1000,7 +1110,20 @@ A new package is fully set up when all items are met and it has been built on it
 - [ ] Dependencies from package managers without package-manager-specific code: `if(NOT TARGET …) find_package(…)` in the package, `find_dependency` in the package configuration
 - [ ] New namespaces according to `CONVENTION.md`: nested only for a public part of the API, one level deep, in the subdirectory of the same name (a second level only as an area's `details` or `extension`); programs in `<program>_app`
 - [ ] Included in the workspace after its producers with `add_subdirectory`, test switch set
+- [ ] No `vcpkg.json` and no presets in the package; its ports in the manifest of its workspace (and, in a nested workspace, also in the root's)
+- [ ] In a nested workspace: `find_package` only for packages of the same nested workspace
+- [ ] No `CMAKE_SOURCE_DIR`, `CMAKE_BINARY_DIR` or `../` in its CMake files, no `#include "../…"`
 - [ ] Built on its own, installed, and `tests/` green against the installation, static and shared
+- [ ] `cmake -P .github/scripts/check-layout.cmake` green
+
+## Checklist for a new nested workspace
+
+- [ ] `workspaces/<name>/` created before code lands in it, `<name>` the name of the future repository
+- [ ] `CMakeLists.txt` with in-source guard, `project(<name>-workspace VERSION …)`, `include(CTest)` only when top level, the test switches of its packages, `add_subdirectory()` per package, producers first, no targets
+- [ ] `CMakePresets.json` that includes `CMakePresets.policy.json` and defines `docs` and `fuzz` with its packages' options; the policy file a byte-identical copy of the root's
+- [ ] `vcpkg.json` (`"name"`: `<name>` with `-` for `_`) with its packages' ports, test-only ones in a feature; the same ports, features and overrides in the root manifest; `vcpkg-configuration.json` a copy of the root's
+- [ ] Added by the root's `CMakeLists.txt` before the root's own packages; its packages' options in the root's presets `docs` and `fuzz` as well
+- [ ] `cmake --workflow --preset ci` green in `workspaces/<name>/`; `cmake -P .github/scripts/check-layout.cmake` green
 
 ## Sources
 

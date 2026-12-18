@@ -20,6 +20,7 @@ conventions included.
 | [Test evidence](tests/test-evidence.md) | every test of the latest run on `main`, with its rationale |
 | [Coverage report](https://dirkjink.github.io/cmake-canonical/coverage/) | line and branch coverage of the packages' code |
 | [API reference: libhello](https://dirkjink.github.io/cmake-canonical/api/libhello/) | generated with Doxygen from the public headers |
+| [Design: nested workspaces](design/nested-workspaces.md) | why groups of packages live in `workspaces/<name>/`, the options and the decisions |
 
 <!-- nested-example:begin -->
 The nested workspace `workspaces/greet/` holds a library (`libgreet`) and a

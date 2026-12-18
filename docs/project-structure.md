@@ -11,9 +11,10 @@ for the code in
 
 ```
 workspace/
-├── CMakeLists.txt          # composes the packages, nothing else
-├── CMakePresets.json       # all build policy: warnings, -Werror, static/shared, sanitizers
-├── vcpkg.json              # the dependencies of all packages
+├── CMakeLists.txt          # composes the nested workspaces and packages, nothing else
+├── CMakePresets.json       # includes the policy; docs and fuzz with the packages' options
+├── CMakePresets.policy.json  # all build policy: warnings, -Werror, static/shared, sanitizers
+├── vcpkg.json              # the dependencies of all packages, nested ones included
 ├── libhello/               # library package
 │   ├── CMakeLists.txt      # lists every source and header
 │   ├── libhello/           # sources and headers side by side = include prefix
@@ -25,6 +26,7 @@ workspace/
 │   │   └── private/        # never installed
 │   └── tests/              # functional tests, a project of their own
 ├── hello/                  # program package: main() + OBJECT library
+├── workspaces/<name>/      # nested workspace: packages that may move out, own presets and manifest
 ├── third_party/<name>/     # git submodule: foreign code, pinned to a release tag
 ├── external/<name>/        # git submodule: an own repository, pinned to a release tag
 └── build/<preset>/         # everything a build creates; ignored
@@ -56,8 +58,16 @@ workspace/
   - code that processes outside data gets a `*.fuzz.cpp` target;
   - every test opens with a rationale block (*What is tested*, *Success
     criteria*, *Why it matters*).
-- **Dependencies** come from vcpkg (manifest in the root) and reach a
-  package only through `find_package`.
+- **Dependencies** come from vcpkg (one manifest per workspace, none per
+  package) and reach a package only through `find_package`.
+- **Nested workspaces:** a group of packages that may later move into a
+  repository of its own lives in `workspaces/<name>/`, with its own
+  `CMakeLists.txt` (no targets), `CMakePresets.json`, a copy of the policy
+  file, `vcpkg.json` and `vcpkg-configuration.json`. Its packages depend
+  only on each other; the root manifest covers its manifest. Create it
+  before code lands in it, so that its history can be extracted.
+  `cmake -P .github/scripts/check-layout.cmake` checks the layout
+  ([CMake structure guide](cmake-project-structure-p1204r0-guide.md#nested-workspaces)).
 - **Submodules** live in `third_party/<name>` (foreign code) or
   `external/<name>` (own repositories used at a release), are pinned to a
   release tag and are added only by the workspace root. No changes inside
@@ -98,3 +108,7 @@ python3 .github/scripts/tidy-changed.py --build-dir build/tidy --base origin/mai
   an area's `details` or `extension` (CONVENTION.md, section 5).
 - **A package:** follow the checklist at the end of the
   [CMake structure guide](cmake-project-structure-p1204r0-guide.md#checklist-for-a-new-package).
+- **A nested workspace:** follow the
+  [checklist for a new nested workspace](cmake-project-structure-p1204r0-guide.md#checklist-for-a-new-nested-workspace).
+  CI, the clang-tidy selection, the SBOM and the docs site find its
+  packages by themselves.

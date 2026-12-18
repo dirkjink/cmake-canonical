@@ -10,7 +10,9 @@
 
 A workspace of independent packages. Each package follows the P1204R0 layout
 and builds, tests and installs on its own; the top-level `CMakeLists.txt` only
-composes them.
+composes them. Groups of packages that may later move into a repository of
+their own live in nested workspaces below `workspaces/`, which build on their
+own too.
 
 <!-- template:begin -->
 **A template repository.** Start a project with *Use this template*, then
@@ -23,8 +25,9 @@ and infrastructure with its history: [docs/MIGRATION.md](docs/MIGRATION.md).
 
 ```
 workspace/
-├── CMakeLists.txt            # optional superbuild: add_subdirectory per package
-├── CMakePresets.json         # build policy: warnings, -Werror, static/shared, tidy, asan, docs, fuzz
+├── CMakeLists.txt            # optional superbuild: add_subdirectory per nested workspace and package
+├── CMakePresets.json         # includes the policy; presets docs and fuzz with the packages' options
+├── CMakePresets.policy.json  # build policy: warnings, -Werror, static/shared, tidy, asan; same in every workspace
 ├── CONVENTION.md             # C and C++ coding conventions, with reasons
 ├── SECURITY.md               # how to report a vulnerability; security measures in place
 ├── docs/                     # project documents, published to GitHub Pages (mkdocs.yml)
@@ -39,7 +42,7 @@ workspace/
 │   ├── TEMPLATE.md           # starting a project from this template (removed by the adoption)
 │   └── MIGRATION.md          # moving an existing project onto the template (removed likewise)
 ├── mkdocs.yml                # docs site: Zensical (MkDocs Material as a check), .github/workflows/docs.yml
-├── vcpkg.json                # vcpkg manifest: the workspace's dependencies
+├── vcpkg.json                # vcpkg manifest: the dependencies of every package, nested ones included
 ├── vcpkg-configuration.json  # vcpkg registry, pinned to a commit
 ├── osv-scanner.toml          # exceptions of the dependency scan, with reason and expiry date
 ├── .clang-format             # formatting (Google preset + 3 changes), see CONVENTION.md
@@ -49,8 +52,10 @@ workspace/
 ├── .gitattributes            # LF in every checkout
 ├── .github/                  # CI workflows (Build, Docs, CodeQL, Scorecard, Release, Fuzz), Dependabot,
 │                             # issue forms, scripts for the docs site, the SBOM, the scan, the
-│                             # clang-tidy selection of a pull request (tidy-changed.py) and the
-│                             # repository settings (configure-repository.sh)
+│                             # clang-tidy selection of a pull request (tidy-changed.py), the
+│                             # repository settings (configure-repository.sh), the layout discovery
+│                             # and check (layout.cmake, check-layout.cmake, layout-fixtures/) and
+│                             # the standalone build of every package (standalone-build.sh)
 ├── libhello/                 # library package
 │   ├── CMakeLists.txt
 │   ├── cmake/libhello-config.cmake.in
@@ -73,13 +78,17 @@ workspace/
 │   └── tests/                # functional tests, standalone-capable project
 │       ├── CMakeLists.txt
 │       └── basics/driver.cpp
-└── hello/                    # program package
-    ├── CMakeLists.txt
-    ├── hello/
-    │   ├── hello.cpp         # main()
-    │   ├── utility.hpp/.cpp  # in an OBJECT library, shared with unit tests
-    │   └── utility.test.cpp
-    └── tests/CMakeLists.txt  # runs the built or the installed binary
+├── hello/                    # program package
+│   ├── CMakeLists.txt
+│   ├── hello/
+│   │   ├── hello.cpp         # main()
+│   │   ├── utility.hpp/.cpp  # in an OBJECT library, shared with unit tests
+│   │   └── utility.test.cpp
+│   └── tests/CMakeLists.txt  # runs the built or the installed binary
+└── workspaces/               # nested workspaces, nothing else (removed by the adoption)
+    └── greet/                # a workspace of its own: CMakeLists.txt, presets, policy, manifest, pin
+        ├── libgreet/         # library package, export greet::greet
+        └── greet/            # program package
 ```
 
 ## Conventions
@@ -91,7 +100,7 @@ workspace/
 | Generated headers | Separate file set `generated` with `BASE_DIRS` = binary dir. Base dirs of one file set must not nest, and `build/` lives below the source dir. Build-time generation uses `add_custom_command(OUTPUT …)`: an `add_custom_target` recompiles every includer on every build, and without `BYPRODUCTS` Ninja fails as soon as another rule `DEPENDS` on the file. |
 | Private headers | `PRIVATE` file set: visible while building, never installed. Inside a workspace build they are still reachable from sibling packages; the standalone build against the installation (see Usage) is what catches such includes, so CI should run it. |
 | FetchContent | Declare with `SYSTEM` (dependency headers produce no compiler warnings and no clang-tidy findings in our code) and call `FetchContent_MakeAvailable` inside `block()` with `CMAKE_COMPILE_WARNING_AS_ERROR OFF`, ` -w` appended to `CMAKE_CXX_FLAGS` (dependency sources do not fail `-Werror`) and `CMAKE_CXX_CLANG_TIDY` set to `""` (the `tidy` preset does not analyze dependency sources). All three are needed. |
-| vcpkg | Enabled: the `base` preset inherits the `vcpkg` preset, so every preset needs `VCPKG_ROOT` from the environment. One manifest in the root, registry pinned in `vcpkg-configuration.json`, packages unchanged. Setup, rules, recipes and how to turn it off: `docs/VCPKG.md`. |
+| vcpkg | Enabled: the `base` preset inherits the `vcpkg` preset, so every preset needs `VCPKG_ROOT` from the environment. One manifest per workspace, none per package; the root's covers every nested one; registry pinned in `vcpkg-configuration.json`, the same in every workspace; packages unchanged. Setup, rules, recipes and how to turn it off: `docs/VCPKG.md`. |
 | Git submodules | Third-party sources live in `third_party/<name>`, repositories of our own in `external/<name>`, both pinned to a release tag, added only by the workspace root with the same `block()` as FetchContent plus `EXCLUDE_FROM_ALL SYSTEM`. Packages use only the export name. Where git sees only the commit (archives, diffs, merges, worktrees), and inventory, rules and recipes: `docs/THIRD_PARTY.md`. |
 | Subdirectories | Sources may live in subdirectories (`core/` → `<libhello/core/text.hpp>`, namespace `hello::core`); the package `CMakeLists.txt` lists them. A subdirectory gets its own `CMakeLists.txt` only when it is added conditionally (`posix/` or `generic/`), and that file only calls `target_sources` and `libhello_add_unit_test`. Target, file sets and properties stay in the package root: a file set first created in a subdirectory gets that directory as base dir and installs its headers without the prefix; source properties and directory commands set there do not reach the package target. |
 | Unit tests | `*.test.cpp` next to the code, one executable each, registered with `libhello_add_unit_test()` (name derived from the path, e.g. `libhello.posix.platform.test`). Libraries: run in static builds only (hidden visibility hides internals in shared builds). Programs: link the `OBJECT` library. |
@@ -100,6 +109,7 @@ workspace/
 | Build policy | Warnings, warnings-as-errors and the flags for reproducible builds live in presets, not in package `CMakeLists.txt`. The base preset sets `CMAKE_CXX_EXTENSIONS=OFF` (`-std=c++20`, not `gnu++20`); `ci` maps the source directory out of the objects (CONVENTION.md, section 2). |
 | Code style | `CONVENTION.md`. Formatting is whatever `.clang-format` produces; naming and language rules are checked by `.clang-tidy` through the `tidy` preset. Comments and documentation are US English, checked by `codespell` (`.codespellrc`). |
 | Install | Relocatable: programs get `INSTALL_RPATH $ORIGIN/../lib`. |
+| Nested workspaces | A group of packages that may move into a repository of its own lives in `workspaces/<name>/`: a workspace with its own `CMakeLists.txt` (no targets), `CMakePresets.json`, a byte-identical copy of `CMakePresets.policy.json`, `vcpkg.json` and `vcpkg-configuration.json`. Its packages depend only on each other; the root adds it before its own packages, and its manifest is covered by the root's. Packages have no manifest and no presets. `.github/scripts/check-layout.cmake` checks the rules; every layout-dependent tool finds packages through the same discovery (`.github/scripts/layout.cmake`). Rules R1 to R8, checks C1 to C7: CMake structure guide, "Nested workspaces". |
 
 ## Transient directories
 
@@ -120,7 +130,11 @@ build/
 │   └── …/Debug/ …/Release/   artifacts per configuration below each target dir
 ├── multi-install/     # both configurations; libraries carry DEBUG_POSTFIX "d"
 ├── tidy/  asan/  docs/  fuzz/   # the other presets, same scheme
-└── libhello/ …        # ad-hoc standalone package builds (cmake -S libhello -B build/libhello)
+├── libhello/ …        # ad-hoc standalone package builds (cmake -S libhello -B build/libhello)
+├── standalone/        # .github/scripts/standalone-build.sh: every package on its own
+└── layout-fixtures/   # the layout checker's fixture trees, put together for its tests
+
+workspaces/<name>/build/<preset>/   # a nested workspace built with its own presets
 ```
 
 - In-source builds are rejected by every `project()` file. In this layout they
@@ -242,8 +256,19 @@ ctest --preset multi-debug                        # plain ctest needs -C <config
 cmake --install build/multi --config Debug        # install both into build/multi-install
 cmake --install build/multi --config Release
 
-# Package on its own, then its functional tests against the installation;
-# without a preset, pass the vcpkg toolchain and the workspace manifest
+# Layout rules (CMake structure guide, "Nested workspaces") and the checker's own tests
+cmake -P .github/scripts/check-layout.cmake
+cmake -P .github/scripts/check-layout-fixtures.cmake
+
+# A nested workspace on its own, with its own presets and manifest
+# (workspaces/greet/ is the template's example, removed by the adoption)
+(cd workspaces/greet && cmake --workflow --preset ci)
+
+# Every package on its own, in build order, then its tests against the installation
+.github/scripts/standalone-build.sh /tmp/prefix
+
+# One package on its own, then its functional tests against the installation;
+# without a preset, pass the vcpkg toolchain and the manifest of its workspace
 TC=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake
 cmake -S libhello -B build/libhello -G Ninja --toolchain $TC -DVCPKG_MANIFEST_DIR=$PWD
 cmake --build build/libhello && cmake --install build/libhello --prefix /opt/hello
@@ -254,18 +279,19 @@ cmake --build build/libhello-tests && ctest --test-dir build/libhello-tests
 
 CI runs these checks on every pull request: the presets `ci` (on every
 supported compiler), `multi`, `shared`, `asan` and `tidy`, the formatting
-check, codespell, the gitlink check, the rationale check, the standalone
-build, the reproducibility check and the dependency scan (`.github/workflows/build.yml`);
+check, codespell, the gitlink check, the rationale check, the layout check,
+the standalone build of every package and of every nested workspace, the
+reproducibility check and the dependency scan (`.github/workflows/build.yml`);
 the preset `docs` and the site (`.github/workflows/docs.yml`). The preset
 `fuzz` runs nightly (`.github/workflows/fuzz.yml`); `dev` is for local work
 only. A pull request that changes only documentation (Markdown files,
 `mkdocs.yml`, issue forms, the docs workflow and its scripts, codespell's
 configuration) skips the jobs that build, test or scan the code; the job
-"Build" counts them as passed, and formatting, spelling, the rationale check
-and the site still run. In a pull request, `tidy` analyzes only the files the
-change can affect: the changed sources, those that include a changed
-header, and a program package whose build files changed
-(`.github/scripts/tidy-changed.py`, `CONVENTION.md`, section 10); a
+"Build" counts them as passed, and formatting, spelling, the rationale
+check, the layout check and the site still run. In a pull request, `tidy`
+analyzes only the files the change can affect: the changed sources, those
+that include a changed header, and a program package whose build files
+changed (`.github/scripts/tidy-changed.py`, `CONVENTION.md`, section 10); a
 push to `main` and the weekly run analyze every file.
 
 Supported and tested tool versions (CMake, Ninja, Git, vcpkg, compilers,

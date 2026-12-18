@@ -30,7 +30,13 @@ the infrastructure instead: [MIGRATION.md](MIGRATION.md).
    repository and Pages URLs, the copyright line, the package names, the
    description), removes the template-only parts (this page, the check
    "Template adoption" in the Build workflow, the template sections of the
-   README and the docs site) and itself. Nothing is committed. Rules for the
+   README and the docs site) and itself. It also removes the example of a
+   nested workspace, `workspaces/greet/`, with its `add_subdirectory()`,
+   its options in `CMakePresets.json` and its API reference link; pass
+   `--keep-nested-example` to keep it as a starting point for a nested
+   workspace of your own (CMake structure guide, "Nested workspaces"). The
+   policy file `CMakePresets.policy.json` and the layout checker with its
+   fixtures stay either way. Nothing is committed. Rules for the
    names: the repository name is lowercase with digits and single `-`
    (vcpkg's rule for the manifest), the package name lowercase with digits
    and `_`, not starting with `lib`.
@@ -64,18 +70,23 @@ the infrastructure instead: [MIGRATION.md](MIGRATION.md).
 ## Replacing the example code
 
 `lib<name>` and `<name>` are examples: keep the structure, replace the code.
-The test-evidence page, the SBOM, the fuzz workflow and the API reference
-find packages, tests and fuzz targets by convention; a few lists name the
-packages and grow with each new one:
+The CI jobs, the clang-tidy selection, the test-evidence page, the SBOM, the
+coverage filters, the API reference copy and the fuzz workflow find
+packages, nested workspaces, tests and fuzz targets through the layout
+discovery (`.github/scripts/layout.cmake`): from the markers and the
+`add_subdirectory()` lists, with no list of their own. Only a few places
+name the packages and grow with each new one:
 
 | Where | What to add for a new library package `libfoo` |
 | --- | --- |
-| `CMakeLists.txt` (top level) | `add_subdirectory(libfoo)` before its consumers; the SBOM reads this list |
-| `CMakePresets.json` | `LIBFOO_BUILD_API_DOCS` in preset `docs`, `LIBFOO_FUZZING` in preset `fuzz` |
-| `.github/workflows/docs.yml` | a `--filter 'libfoo/libfoo/'` for gcovr; copy `build/docs/libfoo/api/html` to `site/api/libfoo` |
+| `CMakeLists.txt` of its workspace | `add_subdirectory(libfoo)` before its consumers, `set(LIBFOO_BUILD_TESTS ON)` |
+| `CMakePresets.json` of its workspace (and of the root, for a package of a nested workspace) | `LIBFOO_BUILD_API_DOCS` in preset `docs`, `libfoo_api_docs` in its build preset's targets, `LIBFOO_FUZZING` in preset `fuzz` |
+| `vcpkg.json` of its workspace (and of the root, for a package of a nested workspace) | the ports it uses |
 | `mkdocs.yml`, `docs/index.md` | a link "API reference: libfoo" |
-| `.github/workflows/build.yml` | the package in the job "Standalone against an installation", its library in the job "Reproducible" |
 | README | the layout tree and *Usage* |
+
+`cmake -P .github/scripts/check-layout.cmake` reports what the layout rules
+miss, such as a package that its workspace does not add.
 
 Inside the package, copy the pattern of `lib<name>`:
 `<pkg>_add_unit_test()` and `<pkg>_add_fuzz_target()` in its

@@ -491,20 +491,24 @@ analyzes:
   it may analyze a few more files than needed, never fewer.
 
 When clang-tidy's configuration or the dependencies change (`.clang-tidy`,
-the presets, the vcpkg manifest and configuration, an overlay port, the
+the presets and the policy file, the vcpkg manifest and configuration, an overlay port, the
 script itself), every file's findings can change; then the script builds
 the whole preset. A build file (`CMakeLists.txt`, `*.cmake`, a configured
 file such as `version.hpp.in` or `*-config.cmake.in`) counts by where it
 is:
 
-- at the root, or in a library package (`lib*/`) outside its `tests/`:
-  the whole preset, because a library's usage requirements reach every
-  consumer;
+- directly in a workspace (the root or `workspaces/<name>/`), or in a
+  library package (`lib*`) outside its `tests/`: the whole preset, because
+  a workspace's settings and a library's usage requirements reach every
+  consumer. Workspaces and packages come from the layout discovery
+  (`.github/scripts/layout.py`), so a library of a nested workspace counts
+  as a library;
 - in a program package, or in a library's `tests/`: every compiled file
   below the build file's directory.
 
 A change to a `CMakeLists.txt` or `*.cmake` that touches only comments and
-blank lines is ignored. A line that opens a bracket comment (`#[[`) counts
+blank lines is ignored, and so is every change in `.github/layout-fixtures/`,
+the layout checker's fixtures, which no build compiles. A line that opens a bracket comment (`#[[`) counts
 as code, because changing it can turn the lines below it into code. A push
 to `main`, the
 weekly and a manual run always build the whole preset, so a finding the
@@ -668,6 +672,11 @@ CheckOptions:
 
 ## Appendix C: presets
 
+The policy lives in `CMakePresets.policy.json`, the same in every workspace;
+`docs` and `fuzz` are defined in each workspace's `CMakePresets.json`, on top
+of the hidden blocks `docs-policy` and `fuzz-policy`, with the options of the
+workspace's packages (CMake structure guide, "Presets and build policy").
+
 ```json
 { "name": "tidy", "inherits": ["dev"],
   "cacheVariables": { "CMAKE_CXX_CLANG_TIDY": "clang-tidy" } },
@@ -679,23 +688,25 @@ CheckOptions:
 ```
 
 ```json
-{ "name": "docs", "inherits": ["dev"],
+{ "name": "docs-policy", "hidden": true, "inherits": ["dev"],
   "cacheVariables": {
     "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time --coverage -fprofile-update=atomic",
     "CMAKE_EXE_LINKER_FLAGS": "--coverage",
     "CMAKE_SHARED_LINKER_FLAGS": "--coverage",
-    "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
-    "LIBHELLO_BUILD_API_DOCS": "ON" } }
+    "CMAKE_COMPILE_WARNING_AS_ERROR": "ON" } },
+{ "name": "docs", "inherits": ["docs-policy"],
+  "cacheVariables": { "LIBHELLO_BUILD_API_DOCS": "ON" } }
 ```
 
 ```json
-{ "name": "fuzz", "inherits": ["dev"],
+{ "name": "fuzz-policy", "hidden": true, "inherits": ["dev"],
   "cacheVariables": {
     "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -fsanitize=address,undefined,fuzzer-no-link -fno-omit-frame-pointer -fno-sanitize-recover=undefined",
     "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined",
     "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address,undefined",
-    "BUILD_TESTING": "OFF",
-    "LIBHELLO_FUZZING": "ON" } }
+    "BUILD_TESTING": "OFF" } },
+{ "name": "fuzz", "inherits": ["fuzz-policy"],
+  "cacheVariables": { "LIBHELLO_FUZZING": "ON" } }
 ```
 
 `ci`, `asan`, `docs` and `fuzz` repeat the warning flags of the hidden preset

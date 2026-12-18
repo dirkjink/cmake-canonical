@@ -1,8 +1,19 @@
 # Nested workspaces: design
 
-**Status:** decided on 2026-12-18 and being implemented. The decisions below
-replace the open options of the first version of this document. The options
-that were not taken are listed with the reason, under "Rejected options".
+**Status:** implemented (decided and implemented on 2026-12-18). The rules
+in force are in the CMake structure guide:
+[Nested workspaces](../cmake-project-structure-p1204r0-guide.md#nested-workspaces)
+(rules R1 to R8),
+[Checks](../cmake-project-structure-p1204r0-guide.md#checks) (C1 to C7, the
+limits of the heuristics, CI),
+[Backward compatibility](../cmake-project-structure-p1204r0-guide.md#backward-compatibility),
+[Adding a first nested workspace to an existing project](../cmake-project-structure-p1204r0-guide.md#adding-a-first-nested-workspace-to-an-existing-project),
+[Presets and build policy](../cmake-project-structure-p1204r0-guide.md#presets-and-build-policy)
+and the
+[checklist for a new nested workspace](../cmake-project-structure-p1204r0-guide.md#checklist-for-a-new-nested-workspace);
+rule V1 in [VCPKG.md](../VCPKG.md). Where this document and the guide
+differ, the guide applies. This document keeps the reasons: the decisions,
+and the options that were not taken, under "Rejected options".
 
 ## Why this document exists
 
