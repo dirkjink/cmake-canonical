@@ -28,6 +28,7 @@ on:
       - hello/**
       - CMakeLists.txt
       - CMakePresets.json
+      - CMakePresets.policy.json
       - vcpkg.json
       - vcpkg-configuration.json
       - .github/workflows/docs.yml

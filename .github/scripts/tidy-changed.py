@@ -86,6 +86,7 @@ GLOBAL_PATTERNS = [
     ".clang-tidy",
     "*/.clang-tidy",
     "CMakePresets.json",
+    "CMakePresets.policy.json",
     "CMakeUserPresets.json",
     "vcpkg.json",
     "vcpkg-configuration.json",
