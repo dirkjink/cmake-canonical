@@ -1,0 +1,219 @@
+# Enforcement
+
+Every automated check of this repository, and the rules each one enforces.
+A rule names its checks in *Enforced by*; each check below lists exactly
+those rules, and `.github/scripts/check-docs.py` verifies that both sides
+agree. Rules that no automated check covers are listed under
+[review](#review): that list shows where "prove, don't assume" has gaps.
+
+**Transition.** The rules move into the specification area by area
+(decision record 0002); until then a check lists "none yet" and the rules
+it enforces are described in the documents being split.
+
+The required status check for `main` is the job "Build" of the Build
+workflow ([branch protection](#branch-protection)). It passes only if every
+job of that workflow passes, except the dependency scan. For a pull request
+that changes only documentation, the jobs that build, test or scan the code
+are skipped and count as passed; the layout check, the formatting,
+spelling, gitlink and rationale checks and the documentation check still
+run.
+
+## Build workflow: every pull request and every push to `main`
+
+`.github/workflows/build.yml`; also weekly and on demand.
+
+### Compiler warnings as errors {#compile}
+
+- *What:* every translation unit compiles without a warning under the
+  flags of the policy presets, with `CMAKE_COMPILE_WARNING_AS_ERROR`.
+- *Runs:* jobs "Linux (gcc-13, gcc-14, clang-18, clang-20)" with the
+  workflow preset `ci`; jobs "Preset multi, shared, asan" (gcc-13).
+- *Enforces:* none yet.
+
+### Unit and functional tests {#tests}
+
+- *What:* every registered test passes: unit tests, functional tests
+  in the build tree, fuzz targets in regression mode.
+- *Runs:* the jobs of [compile](#compile) through `ctest` or the workflow
+  presets.
+- *Enforces:* none yet.
+
+### Sanitizers {#asan}
+
+- *What:* the tests run without a finding of AddressSanitizer or
+  UndefinedBehaviorSanitizer.
+- *Runs:* job "Preset asan (gcc-13)".
+- *Enforces:* none yet.
+
+### clang-tidy {#clang-tidy}
+
+- *What:* no finding of the checks configured in `.clang-tidy`; findings
+  are errors. In a pull request only the files the change can affect
+  (`.github/scripts/tidy-changed.py`), otherwise every file.
+- *Runs:* job "Preset tidy (gcc-13)", with clang-tidy 20.
+- *Enforces:* none yet.
+
+### Layout checker {#layout}
+
+- *What:* `.github/scripts/check-layout.cmake` on the repository, then on
+  its fixture trees (`check-layout-fixtures.cmake`).
+- *Runs:* job "Layout", also for documentation-only changes.
+- *Enforces:* none yet.
+
+### Standalone build {#standalone}
+
+- *What:* every package built, tested and installed on its own with the
+  manifest of its workspace, then its `tests/` against the installation;
+  one installation prefix per workspace
+  (`.github/scripts/standalone-build.sh`).
+- *Runs:* job "Standalone against an installation (gcc-13)".
+- *Enforces:* none yet.
+
+### Nested workspace standalone {#workspace-standalone}
+
+- *What:* every nested workspace configured, built and tested with its own
+  presets and manifest (`cmake --workflow --preset ci` in its directory).
+- *Runs:* job "Workspace &lt;name&gt; standalone (gcc-13)", one per nested
+  workspace; skipped when there is none.
+- *Enforces:* none yet.
+
+### Reproducible build {#reproducible}
+
+- *What:* two builds from copies of the sources at different paths give
+  byte-identical libraries and programs, for every package.
+- *Runs:* jobs "Reproducible (gcc-13, clang-20)".
+- *Enforces:* none yet.
+
+### Formatting {#clang-format}
+
+- *What:* every tracked `*.cpp` and `*.hpp` is formatted as
+  `.clang-format` requires (`clang-format --dry-run --Werror`).
+- *Runs:* job "Format, spelling and submodules", with clang-format 20.
+- *Enforces:* none yet.
+
+### Spelling {#codespell}
+
+- *What:* no finding of codespell with `.codespellrc` (US English).
+- *Runs:* job "Format, spelling and submodules".
+- *Enforces:* none yet.
+
+### Gitlinks {#gitlinks}
+
+- *What:* every gitlink has an entry in `.gitmodules` with a URL, and every
+  entry has a gitlink (`.github/scripts/check-gitlinks.sh`).
+- *Runs:* job "Format, spelling and submodules".
+- *Enforces:* none yet.
+
+### Documentation check {#check-docs}
+
+- *What:* the structure of this specification and the rule IDs cited in
+  the repository (`.github/scripts/check-docs.py`;
+  [Keeping the structure](index.md#keeping-the-structure)).
+- *Runs:* job "Format, spelling and submodules".
+- *Enforces:* none yet.
+
+### Test rationale {#test-rationale}
+
+- *What:* every test opens with a well-formed rationale block
+  (`.github/scripts/generate-test-catalog.py --check`).
+- *Runs:* job "Test rationale".
+- *Enforces:* none yet.
+
+<!-- template:begin -->
+### Template adoption {#template-adoption}
+
+- *What:* the adoption script, run with sample names, leaves no name of
+  the template behind, removes the example nested workspace, and the
+  adopted project passes the layout check and the preset `ci`.
+- *Runs:* job "Template adoption"; only in the template.
+- *Enforces:* none yet.
+
+<!-- template:end -->
+### Dependency scan {#dependency-scan}
+
+- *What:* the SBOM of the shipped ports has no known vulnerability in the
+  OSV database, apart from the exceptions in `osv-scanner.toml`, each with
+  a reason and an expiry date (`.github/scripts/osv-scan.py`).
+- *Runs:* job "Dependency vulnerability scan"; deliberately outside the
+  required check, so that a new advisory does not block unrelated pull
+  requests.
+- *Enforces:* none yet.
+
+## Other workflows
+
+### Static analysis with CodeQL {#codeql}
+
+- *What:* CodeQL's queries on the C and C++ code and on the workflows.
+- *Runs:* `.github/workflows/codeql.yml`, jobs "Analyze (c-cpp)" and
+  "Analyze (actions)", on every pull request, every push to `main` and
+  weekly.
+- *Enforces:* none yet.
+
+### Site build {#site-build}
+
+- *What:* the documentation site builds with Zensical and with MkDocs, both
+  with `--strict` (a link to a missing page or anchor fails), and every
+  page of the navigation is present.
+- *Runs:* `.github/workflows/docs.yml`, jobs "Build site" and "Build site
+  (MkDocs)", on changes to the documentation or what it is generated from.
+- *Enforces:* none yet.
+
+### Fuzzing {#fuzzing}
+
+- *What:* every fuzz target runs time-boxed with libFuzzer,
+  AddressSanitizer and UndefinedBehaviorSanitizer without a crash.
+- *Runs:* `.github/workflows/fuzz.yml`, nightly and on demand.
+- *Enforces:* none yet.
+
+### OpenSSF Scorecard {#scorecard}
+
+- *What:* the Scorecard checks of the repository's security practices.
+- *Runs:* `.github/workflows/scorecard.yml`, on pushes to `main` and
+  weekly.
+- *Enforces:* none yet.
+
+### Release {#release}
+
+- *What:* the release tag, the top-level `project()` and `vcpkg.json`
+  state the same version; the source archive is built twice and must be
+  identical; the SBOM and the SLSA provenance of exactly the uploaded
+  assets are attached to the release.
+- *Runs:* `.github/workflows/release.yml`, on a published release and on
+  demand.
+- *Enforces:* none yet.
+
+## Outside the workflows
+
+### CMake configure step {#configure}
+
+- *What:* what stops at configure time: an in-source build (the guard in
+  every file with `project()`), a generator that does not match an
+  existing tree (CMake itself), and, once the repository has a submodule,
+  a missing submodule and one at another commit than recorded (the check
+  the top-level `CMakeLists.txt` gets with the first submodule).
+- *Runs:* every configure, locally and in CI.
+- *Enforces:* none yet.
+
+### Dependabot {#dependabot}
+
+- *What:* weekly pull requests for new versions of the vcpkg registry pin
+  (root and nested workspaces, grouped), the GitHub Actions and the pip
+  requirements.
+- *Runs:* `.github/dependabot.yml`.
+- *Enforces:* none yet.
+
+### Branch protection {#branch-protection}
+
+- *What:* `main` accepts changes only through pull requests whose check
+  "Build" from GitHub Actions passed, with all review conversations
+  resolved; no force push, no deletion.
+- *Runs:* repository settings, applied by
+  `.github/scripts/configure-repository.sh`; not re-checked
+  automatically.
+- *Enforces:* none yet.
+
+### Review {#review}
+
+- *What:* rules that no automated check covers; a reviewer checks them.
+- *Runs:* every pull request.
+- *Enforces:* none yet.
