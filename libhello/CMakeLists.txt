@@ -71,7 +71,7 @@ configure_file(libhello/version.hpp.in ${PROJECT_BINARY_DIR}/libhello/version.hp
 # dir and silently install its headers without the <libhello/...> prefix.
 target_sources(libhello
   PRIVATE
-    libhello/hello.cpp
+    libhello/libhello.cpp
     libhello/core/text.cpp
     libhello/details/format.cpp
   # Public API and public-facing details. Base dir is the package root, so the
@@ -80,7 +80,7 @@ target_sources(libhello
   PUBLIC FILE_SET HEADERS
     BASE_DIRS ${PROJECT_SOURCE_DIR}
     FILES
-      libhello/hello.hpp
+      libhello/libhello.hpp
       libhello/core/text.hpp
       libhello/details/format.hpp
   # Generated headers need their own file set: base dirs of one file set must
@@ -127,7 +127,7 @@ function(libhello_add_unit_test source)
   add_test(NAME ${test_name} COMMAND ${test_name})
 endfunction()
 
-libhello_add_unit_test(libhello/hello.test.cpp)
+libhello_add_unit_test(libhello/libhello.test.cpp)
 libhello_add_unit_test(libhello/core/text.test.cpp)
 libhello_add_unit_test(libhello/details/format.test.cpp)
 

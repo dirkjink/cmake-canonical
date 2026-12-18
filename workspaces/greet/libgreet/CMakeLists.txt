@@ -59,11 +59,11 @@ configure_file(libgreet/version.hpp.in ${PROJECT_BINARY_DIR}/libgreet/version.hp
 
 target_sources(libgreet
   PRIVATE
-    libgreet/farewell.cpp
+    libgreet/libgreet.cpp
   PUBLIC FILE_SET HEADERS
     BASE_DIRS ${PROJECT_SOURCE_DIR}
     FILES
-      libgreet/farewell.hpp
+      libgreet/libgreet.hpp
   PUBLIC FILE_SET generated TYPE HEADERS
     BASE_DIRS ${PROJECT_BINARY_DIR}
     FILES
@@ -85,7 +85,7 @@ else()
   set(libgreet_unit_tests OFF)
 endif()
 
-# libgreet/farewell.test.cpp -> target libgreet.farewell.test
+# libgreet/libgreet.test.cpp -> target libgreet.libgreet.test
 function(libgreet_add_unit_test source)
   if(NOT libgreet_unit_tests)
     return()
@@ -98,7 +98,7 @@ function(libgreet_add_unit_test source)
   add_test(NAME ${test_name} COMMAND ${test_name})
 endfunction()
 
-libgreet_add_unit_test(libgreet/farewell.test.cpp)
+libgreet_add_unit_test(libgreet/libgreet.test.cpp)
 
 # No fuzz target: libgreet does not parse outside data, it only puts the
 # name it is given between fixed text.

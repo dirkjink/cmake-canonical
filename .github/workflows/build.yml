@@ -436,7 +436,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # clang-format 20 from the Ubuntu archive; every version from 15 on
+      # clang-format 20 from the Ubuntu archive; every version from 19 on
       # gives the same output (docs/spec/toolset.md).
       - name: Install clang-format
         run: .github/scripts/apt-install.sh clang-format-20

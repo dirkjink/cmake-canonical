@@ -1,6 +1,6 @@
 // Black-box test: uses only the public API, exactly as a consumer would.
 #include <libhello/core/text.hpp>
-#include <libhello/hello.hpp>
+#include <libhello/libhello.hpp>
 #include <libhello/version.hpp>
 
 #include <string>

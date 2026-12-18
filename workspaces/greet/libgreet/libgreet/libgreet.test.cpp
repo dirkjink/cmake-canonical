@@ -1,4 +1,4 @@
-#include <libgreet/farewell.hpp>
+#include <libgreet/libgreet.hpp>
 
 int main() {
   // What is tested: greet::farewell() puts the name between the fixed text.

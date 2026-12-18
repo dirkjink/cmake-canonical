@@ -70,10 +70,37 @@ builtin with a fallback keeps another compiler possible. MSVC would need
 ## Include order {#include-order}
 
 The own header comes first ([CODE-10](../spec/code.md#code-10)), which
-proves that it is self-contained. The groups are kept by hand
-(`IncludeBlocks: Preserve` in `.clang-format`; the formatter sorts inside
-a group) because with `<pkg/...>` includes no pattern can tell a package
-of our own from a third-party one.
+proves that it is self-contained. That is the one place of the order that
+matters; the order of the other groups, from near to far (LLVM, Lakos),
+is a convention, as is Google's opposite one.
+
+clang-format sorts and groups the includes (`IncludeBlocks: Regroup`), so
+the format check enforces the order and no review has to *(tested: with
+the includes of six sources shuffled, clang-format 19 to 22 restored
+each)*:
+
+- **The own header** is found by its name: `libhello.cpp`,
+  `libhello.test.cpp` and `text.fuzz.cpp` include it as
+  `<…/libhello.hpp>` and `<…/text.hpp>` (`IncludeIsMainRegex: "$"`,
+  `MainIncludeChar: AngleBracket`, since clang-format 19). Not by its
+  directory: a header of another package with the file's name would be
+  taken for its own, so a library's main header is named like the
+  package ([structure guide](structure.md#package-layout)).
+- **The headers of the same package** are known only to the package: its
+  `.clang-format` repeats the workspace's list with its own prefix as
+  priority 1 (a child's `IncludeCategories` replaces the parent's); the
+  layout checker fails a package without it
+  ([CODE-38](../spec/code.md#code-38)). The workspace's own list,
+  without that entry, keeps the other groups apart for a package that
+  lacks its file.
+- **The standard library** is every `<name>` without an extension, **C and
+  system headers** are `<name.h>` and `<sys/…>`, `<arpa/…>`, `<net/…>`,
+  `<netinet/…>`, `<linux/…>`; the rest are other packages and third-party
+  libraries.
+- **A header that must come before another one** (`<winsock2.h>` before
+  `<windows.h>`) gets a category of its own with a lower priority in the
+  package's `.clang-format`; the formatter would otherwise sort it
+  alphabetically within its group.
 
 ## Formatting {#formatting}
 
@@ -102,7 +129,7 @@ therefore the closest thing to a measured majority layout.
 | Option | Google | Here | Why |
 | --- | --- | --- | --- |
 | `DerivePointerAlignment` | `true` | `false` | One rule for all files instead of a per-file guess; `T*` as in Core Guidelines NL.18 |
-| `IncludeBlocks` | `Regroup` | `Preserve` | Google's regrouping cannot separate own `<pkg/...>` headers from third-party ones |
+| `IncludeCategories`, `IncludeIsMainRegex`, `MainIncludeChar` | Google's own list | the groups of CODE-10 | Google sorts the standard library before other libraries and finds an own header only among `""` includes ([include order](#include-order)) |
 | `InsertBraces` | `false` | `true` | A body without braces invites the "second statement" bug (SEI CERT EXP19-C); the formatter adds them, so the rule costs nothing |
 | `PointerAlignment` (C only) | `Left` | `Right` | `char *p` is how C is written (K&R, Linux kernel, POSIX); set in the C package's own `.clang-format`, which inherits the rest (`BasedOnStyle: InheritParentConfig`) *(tested)* |
 

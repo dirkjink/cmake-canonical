@@ -18,7 +18,7 @@ the installation. The rules are in the specification
 
 ```cmake
 # package root; libhello_add_unit_test() is shown in the structure guide, "Subdirectories"
-libhello_add_unit_test(libhello/hello.test.cpp)
+libhello_add_unit_test(libhello/libhello.test.cpp)
 libhello_add_unit_test(libhello/core/text.test.cpp)
 libhello_add_unit_test(libhello/details/format.test.cpp)
 ```

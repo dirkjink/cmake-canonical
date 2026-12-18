@@ -1,5 +1,5 @@
 // Black-box test: uses only the public API, exactly as a consumer would.
-#include <libgreet/farewell.hpp>
+#include <libgreet/libgreet.hpp>
 #include <libgreet/version.hpp>
 
 #include <string>

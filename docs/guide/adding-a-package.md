@@ -53,7 +53,10 @@ it has been built on its own and tested against its installation.
    warning flags, no `-Werror` and no other build policy
    ([PRE-1](../spec/presets.md#pre-1)).
 7. **Includes** everywhere `<package/…>`, also internally
-   ([CODE-9](../spec/code.md#code-9)).
+   ([CODE-9](../spec/code.md#code-9)); a `.clang-format` in the package
+   root with its own prefix, copied from `libhello/.clang-format`
+   ([CODE-38](../spec/code.md#code-38)); a library's main header named
+   like the package (`lib<name>/lib<name>.hpp`).
 8. **Other packages** only by export name
    ([CMK-13](../spec/cmake.md#cmk-13)); in a nested workspace only
    packages of the same nested workspace ([LAY-13](../spec/layout.md#lay-13)).

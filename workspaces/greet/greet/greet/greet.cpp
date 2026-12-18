@@ -1,5 +1,6 @@
 #include <greet/arguments.hpp>
-#include <libgreet/farewell.hpp>
+
+#include <libgreet/libgreet.hpp>
 
 #include <cstddef>
 #include <cstdlib>

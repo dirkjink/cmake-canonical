@@ -1,4 +1,4 @@
-#include <libgreet/farewell.hpp>
+#include <libgreet/libgreet.hpp>
 
 #include <string>
 #include <string_view>
