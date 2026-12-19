@@ -73,6 +73,16 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(tidy.global_change([".github/scripts/layout.py"]),
                          ".github/scripts/layout.py")
 
+    def test_layout_cmake_scripts_require_full_analysis(self):
+        # layout.cmake and discover-layout.cmake decide the layout as much
+        # as layout.py does; as build files outside every package they
+        # already reach every file, without an entry in GLOBAL_PATTERNS.
+        layout = {"nested": [],
+                  "packages": [{"path": "libhello", "kind": "library"}]}
+        for file in (".github/scripts/layout.cmake", ".github/scripts/discover-layout.cmake"):
+            self.assertTrue(tidy.is_build_file(file))
+            self.assertIsNone(tidy.build_file_scope(file, layout))
+
     def only_comments(self, before: str, after: str) -> bool:
         Path("CMakeLists.txt").write_text(before)
         base = self.commit()

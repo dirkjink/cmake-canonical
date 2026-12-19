@@ -106,6 +106,37 @@ class SbomTests(unittest.TestCase):
         self.assertEqual(sbom.spdx_id("libmy_tool"), "SPDXRef-package-libmy-tool")
         self.assertEqual(sbom.spdx_id("libhello"), "SPDXRef-package-libhello")
 
+    MANIFEST = {
+        "name": "app",
+        "dependencies": ["fmt", {"name": "winreg", "platform": "windows"}],
+        "default-features": ["text"],
+        "features": {
+            "text": {"dependencies": ["harfbuzz"]},
+            "gui": {"dependencies": [{"name": "sdl3"}, {"name": "app", "features": ["svg"]}]},
+            "svg": {"dependencies": ["lunasvg"]},
+            "tests": {"dependencies": ["gtest"]},
+        },
+    }
+
+    def test_dependencies_and_default_features_are_requested(self):
+        # The platform-bound winreg may be left out; tests is not installed.
+        self.assertEqual(sbom.requested_ports(self.MANIFEST, []), {"fmt", "harfbuzz"})
+
+    def test_a_named_feature_brings_the_features_it_requests(self):
+        self.assertEqual(sbom.requested_ports(self.MANIFEST, ["gui"]),
+                         {"fmt", "harfbuzz", "sdl3", "lunasvg"})
+
+    def test_a_manifest_built_on_features_is_checked(self):
+        # Without top-level dependencies, as a library with optional parts.
+        manifest = {"name": "lib", "features": {"skia": {"dependencies": ["skia"]}}}
+        self.assertEqual(sbom.requested_ports(manifest, []), set())
+        self.assertEqual(sbom.requested_ports(manifest, ["skia"]), {"skia"})
+
+    def test_an_unknown_feature_fails(self):
+        with self.assertRaises(SystemExit) as raised:
+            sbom.requested_ports(self.MANIFEST, ["gpu"])
+        self.assertIn("no feature gpu", str(raised.exception))
+
 
 class OsvTests(unittest.TestCase):
     def test_every_page_is_read(self):
