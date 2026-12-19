@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 dirkjink
+# Distributed under the terms of the MIT License.
+# SPDX-License-Identifier: MIT
 """Regression tests for template adoption; run with Python's standard library."""
 
 import importlib.util
