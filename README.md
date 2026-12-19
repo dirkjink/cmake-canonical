@@ -31,6 +31,7 @@ workspace/
 ├── CMakePresets.policy.json  # build policy: warnings, -Werror, static/shared, tidy, asan; same in every workspace
 ├── vcpkg.json                # vcpkg manifest: the dependencies of every package, nested ones included
 ├── vcpkg-configuration.json  # vcpkg registry, pinned to a commit
+├── CONVENTION.md             # the most important conventions on one page, with their rule IDs
 ├── CONTRIBUTING.md           # how to contribute; points to the specification and the guide
 ├── SECURITY.md               # how to report a vulnerability; security measures in place
 ├── docs/                     # the documentation: specification, guide, decision records
@@ -58,7 +59,8 @@ lists each check and the rules it enforces.
 
 The rules are in the **specification** ([docs/spec/](docs/spec/index.md)):
 each rule has an ID and names what enforces it, from the
-[layout](docs/spec/layout.md) to the [repository](docs/spec/repository.md). The
+[layout](docs/spec/layout.md) to the [repository](docs/spec/repository.md);
+[CONVENTION.md](CONVENTION.md) sums up the most important ones on one page. The
 **guide** ([docs/guide/](docs/guide/index.md)) explains them and leads by
 task to what to read: [adding code](docs/guide/adding-a-package.md),
 [dependencies](docs/guide/dependencies.md), [releasing](docs/guide/releasing.md)

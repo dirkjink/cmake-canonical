@@ -4,9 +4,9 @@
 # SPDX-License-Identifier: MIT
 """Copy the project documents from the repository root into docs/project/.
 
-The security policy lives in the repository root, where GitHub expects it;
-the other project documents live in docs/ itself. This script copies it to
-docs/project/ for the site and rewrites its relative links: to a document
+The security policy lives in the repository root, where GitHub expects it,
+and the summary of the conventions beside it; the other project documents
+live in docs/ itself. This script copies them to docs/project/ for the site and rewrites its relative links: to a document
 in docs/ onto its page of the site, to any other file not on the site
 (README, LICENSE, sources ...) onto its GitHub URL; links between copied
 documents stay relative.
@@ -26,6 +26,7 @@ OUTPUT = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/project")
 REPO_URL = "https://github.com/dirkjink/cmake-canonical"
 DOCUMENTS = [
     "SECURITY.md",
+    "CONVENTION.md",
 ]
 # Inline Markdown links and images: [text](target) - the target without a
 # title; reference-style links are not used in the documents.
