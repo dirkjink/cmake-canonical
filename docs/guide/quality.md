@@ -82,9 +82,9 @@ cmake --build build/libhello-tests && ctest --test-dir build/libhello-tests
 ```
 
 The site build needs the generated pages first: the test evidence
-(`generate-test-catalog.py`, after the preset `docs`) and the copy of
-`SECURITY.md` (`generate-doc-pages.py`); without them, the `--strict`
-build fails.
+(`generate-test-catalog.py`, after the preset `docs`) and the copies of
+`SECURITY.md` and `CONVENTION.md` (`generate-doc-pages.py`); without
+them, the `--strict` build fails.
 
 ## Warnings {#warnings}
 

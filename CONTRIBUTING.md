@@ -7,7 +7,8 @@ site" and "Build site (MkDocs)" of the Docs workflow.
 
 **The rules** are in the specification, each with an ID and what enforces
 it: [docs/spec/](docs/spec/index.md). Cite a rule by its ID (`CODE-9`),
-not by a section title. The rules for the code are in
+not by a section title. The most important ones on one page:
+[CONVENTION.md](CONVENTION.md). The rules for the code are in
 [docs/spec/code.md](docs/spec/code.md) and
 [docs/spec/quality.md](docs/spec/quality.md).
 

@@ -1,7 +1,8 @@
 # 0002: Spec and guide, a documentation structure with rule IDs
 
 **Status:** accepted on 2026-12-18; phases 1 to 6 (section "Phases")
-implemented. Phase 1 is this record and the move of
+implemented. D5 amended by [0003](0003-convention-summary.md) (a
+one-page summary named `CONVENTION.md`). Phase 1 is this record and the move of
 the design document of nested workspaces into `docs/decisions/`.
 
 ## Context
