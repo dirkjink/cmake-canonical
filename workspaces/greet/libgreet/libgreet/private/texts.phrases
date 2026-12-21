@@ -1,0 +1,4 @@
+# The texts of libgreet. phrasec translates this file into
+# <libgreet/private/texts.phrases.hpp> during the build.
+namespace greet::details
+goodbye = Goodbye, {name}.

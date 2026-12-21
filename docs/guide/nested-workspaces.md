@@ -30,6 +30,7 @@ repository/
         ├── CMakePresets.policy.json   # byte-identical copy of the root's
         ├── vcpkg.json          # what greet's packages need; "name": "greet"
         ├── vcpkg-configuration.json   # the same pin as the root
+        ├── phrasec/            # program package, generates code for libgreet
         ├── libgreet/           # library package, export greet::greet
         └── greet/              # program package, uses greet::greet
 ```

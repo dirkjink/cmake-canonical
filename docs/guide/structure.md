@@ -80,7 +80,7 @@ workspace/
 ├── libhello/                 # library package
 ├── hello/                    # program package
 ├── workspaces/               # nested workspaces only
-│   └── greet/                # a workspace of its own: libgreet/, greet/, its presets and manifest
+│   └── greet/                # a workspace of its own: phrasec/, libgreet/, greet/, its presets and manifest
 ├── third_party/              # only with submodules: one directory per foreign dependency
 ├── external/                 # only with submodules: one directory per own repository used at a release
 ├── docs/                     # this documentation
@@ -142,15 +142,14 @@ prefix `<libhello/…>` then follows directly from the directory structure.
 The package root stays free for metadata, and tools find the sources in a
 fixed place.
 
-**Why `data/` and `tools/`:** a package often brings files that are
-neither sources nor metadata: icons, fonts and translations it embeds,
-installs or reads at run time, and a script that regenerates a committed
-source from an outside database. In the source directory they would sit
-under the include prefix among the headers, and at the package root
-every project would name them differently; `data/` and `tools/` give
-them a fixed place. Tests keep their data in their own
-directory below `tests/`. CMake code stays in `cmake/`, also when it
-runs a tool.
+**Why `data/` and `tools/`:** a package often brings files that are neither
+sources nor metadata: icons, fonts and translations it embeds, installs or
+reads at run time, and a script that generates a source. In the source
+directory they would sit under the include prefix among the headers, and at
+the package root every project would name them differently; `data/` and
+`tools/` give them a fixed place. Tests keep their data in their own
+directory below `tests/`. CMake code stays in `cmake/`, also when it runs a
+tool.
 
 **`.clang-format` and `.clang-tidy`** in the package root hold what the
 package sets differently from the workspace: its include category
@@ -399,8 +398,10 @@ by its name, and an installation usually contains only one variant of it.
 
 A library has up to three file sets ([CMK-9](../spec/cmake.md#cmk-9)):
 `HEADERS` for public headers from the source tree, `generated` for
-generated headers from the binary dir and `private` for internals. The
-first two are installed, the third never.
+headers generated at configure time and `private` for internals. The
+first two are installed, the third never. Headers generated from an input
+during the build add a fourth
+([generated sources](generated-sources.md#output)).
 
 ```cmake
 target_sources(libhello
@@ -447,8 +448,9 @@ explicit lists, CMake regenerates reliably.
 that depends only on the configuration is generated at configure time: the
 file then exists from the first configure on, for IDEs and clangd, and
 needs no rule in the build graph. Content that only arises during the
-build is generated with `add_custom_command(OUTPUT …)` and added to the
-file set `generated`. Tested:
+build is generated with `add_custom_command(OUTPUT …)`; code generated
+from a schema or a language of our own has a
+[page of its own](generated-sources.md). Tested:
 
 - `add_custom_command(OUTPUT)` generates the file only when needed. A
   second build without changes reports "no work to do".
@@ -612,8 +614,9 @@ install(TARGETS hello)
 **Why an `OBJECT` library:** a test executable cannot link against
 another executable; unit tests would otherwise need a second compilation
 of the same sources. The object library delivers the object files directly
-to the program and the tests. A program exports nothing, so there are no
-export costs.
+to the program and the tests. A program has no API, so there are no
+export costs. Its target is exported only if other packages run it in
+their build ([generators](generated-sources.md#generator)).
 
 **Why its header file set is `PUBLIC`:** `main()` and the unit tests both
 need the include path `<hello/…>`. The headers are not installed, because
@@ -1002,8 +1005,8 @@ workspaces/greet/build/<preset>/   # a nested workspace built on its own with it
   (tested): a personal preference, so not in the shared presets.
 - **Why an in-source guard in every file with `project()`**
   ([CMK-2](../spec/cmake.md#cmk-2)): the workspace, the packages and the
-  `tests/` projects, ten files in the template (five in the root
-  workspace, five in `workspaces/greet/`). An in-source build
+  `tests/` projects, twelve files in the template (five in the root
+  workspace, seven in `workspaces/greet/`). An in-source build
   otherwise runs through without a warning and puts generated headers next
   to the real ones (tested). `CMAKE_DISABLE_IN_SOURCE_BUILD` is no
   alternative: the variable is missing from the CMake 4.4.5 documentation,

@@ -68,6 +68,21 @@ why. A bare `NOLINT` MUST NOT be used.
 - *Enforced by:* [review](enforcement.md#review)
 - *Rationale:* [Suppressions](../guide/quality.md#suppressions)
 
+### QA-12: Generated sources are not checked against our conventions {#qa-12}
+
+clang-tidy MUST skip the sources the build generates from an input
+([CMK-19](cmake.md#cmk-19)): a source MUST set the property
+`SKIP_LINTING`, and the directory `generated/` of the headers MUST be a
+`SYSTEM` include directory of the target. The code rules (`CODE`) do not
+apply to them. A source whose generator is not ours and causes
+compiler warnings MAY set `COMPILE_OPTIONS -w`, the only exception to
+[PRE-1](presets.md#pre-1) in a package. A generated source that is checked
+in ([CMK-21](cmake.md#cmk-21)) is checked like any other.
+
+- *Enforced by:* [clang-tidy](enforcement.md#clang-tidy) (a finding in a
+  generated source); [review](enforcement.md#review)
+- *Rationale:* [Checks on generated sources](../guide/generated-sources.md#checks)
+
 ### QA-6: Every listed tool version agrees {#qa-6}
 
 The code MUST be free of findings under every clang-tidy version that

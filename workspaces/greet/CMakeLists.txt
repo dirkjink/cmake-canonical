@@ -16,9 +16,11 @@ if(PROJECT_IS_TOP_LEVEL)
 endif()
 
 # In a workspace, the packages' tests are on (as in the root).
+set(PHRASEC_BUILD_TESTS ON)
 set(LIBGREET_BUILD_TESTS ON)
 set(GREET_BUILD_TESTS ON)
 
 # Producers first.
+add_subdirectory(phrasec)
 add_subdirectory(libgreet)
 add_subdirectory(greet)

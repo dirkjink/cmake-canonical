@@ -57,9 +57,32 @@ generate_export_header(libgreet
   EXPORT_FILE_NAME ${PROJECT_BINARY_DIR}/libgreet/export.hpp)
 configure_file(libgreet/version.hpp.in ${PROJECT_BINARY_DIR}/libgreet/version.hpp @ONLY)
 
+# --- Sources generated from an input --------------------------------------------
+# phrasec translates texts.phrases during the build. The build system compiles
+# what is declared here, not what it finds afterwards: every file phrasec
+# writes stands in OUTPUT and in target_sources() below (CMK-20). They go
+# below generated/, at the path of their input (CMK-19). clang-tidy skips the
+# source through SKIP_LINTING and the header because generated/ is a SYSTEM
+# include directory (QA-12).
+if(NOT TARGET greet::phrasec)
+  find_package(phrasec 0.1 CONFIG REQUIRED)
+endif()
+set(libgreet_input libgreet/private/texts.phrases)
+set(libgreet_output ${PROJECT_BINARY_DIR}/generated/${libgreet_input})
+add_custom_command(
+  OUTPUT  ${libgreet_output}.hpp ${libgreet_output}.cpp
+  COMMAND greet::phrasec ${PROJECT_SOURCE_DIR} ${PROJECT_BINARY_DIR}/generated ${libgreet_input}
+  DEPENDS greet::phrasec ${PROJECT_SOURCE_DIR}/${libgreet_input}
+  COMMENT "Translating ${libgreet_input}"
+  VERBATIM)
+set_source_files_properties(${libgreet_output}.cpp PROPERTIES SKIP_LINTING ON)
+target_include_directories(libgreet SYSTEM PRIVATE ${PROJECT_BINARY_DIR}/generated)
+
 target_sources(libgreet
   PRIVATE
     libgreet/libgreet.cpp
+    ${libgreet_input}
+    ${libgreet_output}.cpp
   PUBLIC FILE_SET HEADERS
     BASE_DIRS ${PROJECT_SOURCE_DIR}
     FILES
@@ -68,7 +91,12 @@ target_sources(libgreet
     BASE_DIRS ${PROJECT_BINARY_DIR}
     FILES
       ${PROJECT_BINARY_DIR}/libgreet/export.hpp
-      ${PROJECT_BINARY_DIR}/libgreet/version.hpp)
+      ${PROJECT_BINARY_DIR}/libgreet/version.hpp
+  # PRIVATE, because a header of private/ is never installed (LAY-4).
+  PRIVATE FILE_SET tool_generated TYPE HEADERS
+    BASE_DIRS ${PROJECT_BINARY_DIR}/generated
+    FILES
+      ${libgreet_output}.hpp)
 
 target_compile_features(libgreet PUBLIC cxx_std_20)
 if(NOT BUILD_SHARED_LIBS)
