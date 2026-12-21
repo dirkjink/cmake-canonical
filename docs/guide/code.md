@@ -148,7 +148,9 @@ clang-format does not touch. In practice:
   the formatter;
 - `T* p` and `T& r` in C++, `T *p` in C packages;
 - namespace bodies are not indented; the closing brace gets
-  `// namespace name`.
+  `// namespace name`;
+- a preprocessor directive inside `#if` is indented after the `#`
+  (`#  define`), the `#` stays in the first column.
 
 **Why the Google preset:** the Google C++ Style Guide is the most
 followed named guideline (31 % of C++ developers in 2025), and
@@ -161,6 +163,7 @@ therefore the closest thing to a measured majority layout.
 | --- | --- | --- | --- |
 | `DerivePointerAlignment` | `true` | `false` | One rule for all files instead of a per-file guess; `T*` as in Core Guidelines NL.18 |
 | `IncludeCategories`, `IncludeIsMainRegex`, `MainIncludeChar` | Google's own list | the groups of CODE-10 | Google sorts the standard library before other libraries and finds an own header only among `""` includes ([include order](#include-order)) |
+| `IndentPPDirectives` | `None` | `AfterHash` | Nested `#if`, `#define` and `#include` lines show which branch they belong to, as indented code does; a header that tests the build target is a stack of such branches (`private/platform_config.hpp`, [platform guide](platform.md#platform-config)). The `#` stays in the first column, as the Google C++ Style Guide asks of every directive, and `grep '^#'` still finds them all; `BeforeHash` would indent the `#` itself *(tested: only that header and the layout checker's fixtures change)* |
 | `InsertBraces` | `false` | `true` | A body without braces invites the "second statement" bug (SEI CERT EXP19-C); the formatter adds them, so the rule costs nothing |
 | `PointerAlignment` (C only) | `Left` | `Right` | `char *p` is how C is written (K&R, Linux kernel, POSIX); set in the C package's own `.clang-format`, which inherits the rest (`BasedOnStyle: InheritParentConfig`) *(tested)* |
 
