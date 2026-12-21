@@ -32,7 +32,7 @@ run.
 - *Runs:* jobs "Linux (gcc-13, gcc-14, clang-18, clang-20)" with the
   workflow preset `ci`; jobs "Preset multi, shared, asan" (gcc-13); the
   Docs workflow with the preset `docs`.
-- *Enforces:* LAY-11, PRE-4, PRE-6, CODE-2, QA-1, QA-2, TOOL-3, TOOL-5.
+- *Enforces:* LAY-11, PRE-4, PRE-6, CODE-2, PLAT-5, QA-1, QA-2, TOOL-3, TOOL-5.
 
 ### Unit and functional tests {#tests}
 
@@ -40,7 +40,7 @@ run.
   in the build tree, fuzz targets in regression mode.
 - *Runs:* the jobs of [compile](#compile) through `ctest` or the workflow
   presets.
-- *Enforces:* CMK-8, TEST-1, TEST-2, TEST-3, TEST-8, CODE-25, TOOL-5.
+- *Enforces:* CMK-8, TEST-1, TEST-2, TEST-3, TEST-8, CODE-25, PLAT-6, TOOL-5.
 
 ### Sanitizers {#asan}
 
@@ -62,7 +62,7 @@ run.
 - *What:* `.github/scripts/check-layout.cmake` on the repository, then on
   its fixture trees (`check-layout-fixtures.cmake`).
 - *Runs:* job "Layout", also for documentation-only changes.
-- *Enforces:* LAY-1, LAY-3, LAY-6, LAY-7, LAY-8, LAY-9, LAY-10, LAY-11, LAY-12, LAY-13, PRE-2, PRE-3, DEP-1, DEP-2, DEP-3, DEP-4, DEP-13, TEST-8, CODE-38.
+- *Enforces:* LAY-1, LAY-3, LAY-6, LAY-7, LAY-8, LAY-9, LAY-10, LAY-11, LAY-12, LAY-13, PRE-2, PRE-3, DEP-1, DEP-2, DEP-3, DEP-4, DEP-13, TEST-8, CODE-38, PLAT-4, PLAT-5.
 
 ### Standalone build {#standalone}
 
@@ -82,6 +82,16 @@ run.
 - *Runs:* job "Workspace &lt;name&gt; standalone (gcc-13)", one per nested
   workspace; skipped when there is none.
 - *Enforces:* LAY-6, LAY-13, DEP-1.
+
+### Platform switches {#platforms}
+
+- *What:* every value of every package's switch `<PKG>_PLATFORM`, read
+  from the cache after configuring the preset `ci`
+  (`.github/scripts/check-platforms.sh`): the values include `auto`;
+  every other value configures, builds and passes every test with the
+  preset `ci`; a value outside them stops the configuration.
+- *Runs:* job "Platform switches (gcc-13)".
+- *Enforces:* PLAT-2, PLAT-3.
 
 ### Reproducible build {#reproducible}
 
@@ -232,4 +242,4 @@ run.
 
 - *What:* rules that no automated check covers; a reviewer checks them.
 - *Runs:* every pull request.
-- *Enforces:* LAY-2, LAY-3, LAY-4, LAY-5, LAY-14, LAY-15, CMK-1, CMK-2, CMK-3, CMK-4, CMK-5, CMK-6, CMK-7, CMK-8, CMK-9, CMK-10, CMK-11, CMK-12, CMK-13, CMK-14, CMK-15, CMK-17, CMK-18, PRE-1, PRE-5, PRE-7, PRE-8, PRE-9, TEST-1, TEST-4, TEST-5, TEST-6, TEST-8, TEST-9, DEP-5, DEP-6, DEP-7, DEP-8, DEP-9, DEP-10, DEP-11, DEP-12, DEP-13, DEP-14, DEP-15, DEP-16, DEP-17, DEP-18, DEP-19, DEP-20, DEP-21, DEP-22, DEP-23, DEP-24, DEP-25, DEP-26, DEP-27, DEP-28, DEP-29, DEP-30, DEP-31, DEP-32, DEP-33, DEP-34, DEP-35, CODE-1, CODE-2, CODE-3, CODE-4, CODE-5, CODE-6, CODE-7, CODE-9, CODE-11, CODE-14, CODE-15, CODE-16, CODE-17, CODE-18, CODE-19, CODE-20, CODE-21, CODE-22, CODE-23, CODE-24, CODE-25, CODE-26, CODE-27, CODE-28, CODE-29, CODE-30, CODE-31, CODE-32, CODE-33, CODE-34, CODE-35, CODE-37, QA-1, QA-3, QA-5, QA-6, QA-10, REL-1, REL-3, REL-6, TOOL-1, TOOL-2, TOOL-3, TOOL-4, TOOL-6, REPO-1, REPO-2, REPO-3.
+- *Enforces:* LAY-2, LAY-3, LAY-4, LAY-5, LAY-14, LAY-15, CMK-1, CMK-2, CMK-3, CMK-4, CMK-5, CMK-6, CMK-7, CMK-8, CMK-9, CMK-10, CMK-11, CMK-12, CMK-13, CMK-14, CMK-15, CMK-17, CMK-18, PRE-1, PRE-5, PRE-7, PRE-8, PRE-9, TEST-1, TEST-4, TEST-5, TEST-6, TEST-8, TEST-9, DEP-5, DEP-6, DEP-7, DEP-8, DEP-9, DEP-10, DEP-11, DEP-12, DEP-13, DEP-14, DEP-15, DEP-16, DEP-17, DEP-18, DEP-19, DEP-20, DEP-21, DEP-22, DEP-23, DEP-24, DEP-25, DEP-26, DEP-27, DEP-28, DEP-29, DEP-30, DEP-31, DEP-32, DEP-33, DEP-34, DEP-35, CODE-1, CODE-2, CODE-3, CODE-4, CODE-5, CODE-6, CODE-7, CODE-9, CODE-11, CODE-14, CODE-15, CODE-16, CODE-17, CODE-18, CODE-19, CODE-20, CODE-21, CODE-22, CODE-23, CODE-24, CODE-25, CODE-26, CODE-27, CODE-28, CODE-29, CODE-30, CODE-31, CODE-32, CODE-33, CODE-34, CODE-35, CODE-37, PLAT-1, PLAT-2, PLAT-3, PLAT-4, PLAT-6, QA-1, QA-3, QA-5, QA-6, QA-10, REL-1, REL-3, REL-6, TOOL-1, TOOL-2, TOOL-3, TOOL-4, TOOL-6, REPO-1, REPO-2, REPO-3.

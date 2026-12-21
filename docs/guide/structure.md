@@ -208,6 +208,7 @@ libhello/libhello/
 │   └── text.test.cpp
 ├── details/
 ├── private/
+│   ├── build_config.hpp    # the one file that tests the build target (PLAT-4)
 │   └── platform.hpp        # internal, never installed
 ├── posix/                  # added conditionally: own CMakeLists.txt
 │   ├── CMakeLists.txt
@@ -318,7 +319,11 @@ and unit tests on or off together. In the template, `LIBHELLO_PLATFORM`
 chooses between `posix/` and `generic/`. With `generic`, its test runs
 instead of the POSIX test, and an invalid value stops with a clear message
 (tested). The `CMakeLists.txt` in the subdirectory is not installed,
-because only listed headers are installed (tested).
+because only listed headers are installed (tested). The rules for the
+switch, the platform directories and the build configuration header,
+which `#if` reads where a file cannot be split by platform, are
+[PLAT-1 to PLAT-6](../spec/platform.md#plat-1), explained in the
+[platform guide](platform.md).
 
 **Why the package root owns target, file sets and properties** (tested):
 whoever deviates runs into one of three traps.

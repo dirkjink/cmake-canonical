@@ -4,7 +4,9 @@ Rules for the C and C++ code of the workspace's packages. Keywords and the
 rule format: [specification](index.md). The reasons, the survey data
 behind the choices and what the configuration files do are in the
 [code guide](../guide/code.md). Code under `third_party/` and `external/`
-keeps its own style ([DEP-22](dependencies.md#dep-22)).
+keeps its own style ([DEP-22](dependencies.md#dep-22)). Code that depends
+on the build target follows the rules of [platform code](platform.md) as
+well.
 
 A Core Guidelines identifier in brackets, such as (R.11), names the
 [C++ Core Guidelines](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines)

@@ -113,6 +113,22 @@ each spec file.
   ([CODE-34](docs/spec/code.md#code-34) to
   [CODE-37](docs/spec/code.md#code-37)).
 
+## Platform code
+
+- Code for one platform lives in a directory of its own (`posix/`,
+  `generic/`), chosen by the cache variable `LIBHELLO_PLATFORM`; one
+  declaration in `private/`, one definition and one unit test per
+  directory ([PLAT-1](docs/spec/platform.md#plat-1) to
+  [PLAT-3](docs/spec/platform.md#plat-3)).
+- Where `#if` is unavoidable, only `<pkg>/<pkg>/private/build_config.hpp`
+  tests the compiler's and the platform's macros; code reads its flags
+  with `#if LIBHELLO_IS(OS_LINUX)`, never with `#ifdef`
+  ([PLAT-4](docs/spec/platform.md#plat-4),
+  [PLAT-5](docs/spec/platform.md#plat-5)).
+- The header is tested against the target CMake found, and a mistyped
+  flag, a missing include and an unknown target do not compile
+  ([PLAT-6](docs/spec/platform.md#plat-6)).
+
 ## Tests
 
 - Unit tests are `*.test.cpp` files next to the code

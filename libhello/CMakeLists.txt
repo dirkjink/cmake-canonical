@@ -94,6 +94,7 @@ target_sources(libhello
   PRIVATE FILE_SET private TYPE HEADERS
     BASE_DIRS ${PROJECT_SOURCE_DIR}
     FILES
+      libhello/private/build_config.hpp
       libhello/private/platform.hpp)
 
 target_compile_features(libhello PUBLIC cxx_std_20)
@@ -177,6 +178,75 @@ else()
   message(FATAL_ERROR "LIBHELLO_PLATFORM must be auto, posix or generic, not '${LIBHELLO_PLATFORM}'")
 endif()
 add_subdirectory(libhello/${libhello_platform})
+
+# --- Build configuration ------------------------------------------------------------
+# libhello/private/build_config.hpp is the one file that tests the compiler's
+# and the platform's macros (PLAT-4); code reads its flags with
+# LIBHELLO_IS(<flag>) (PLAT-5). Its unit test compares the flags with what
+# CMake found; the tests below it show that a mistake does not compile
+# (PLAT-6). They call the compiler directly with GCC's and Clang's options
+# (TOOL-5).
+if(libhello_unit_tests)
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(libhello_expected_os OS_LINUX)
+  else()
+    set(libhello_expected_os UNSUPPORTED_OS)
+  endif()
+  if(CMAKE_CXX_COMPILER_ID MATCHES "^(Clang|AppleClang|IntelLLVM)$")
+    set(libhello_expected_compiler COMPILER_CLANG)
+  elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    set(libhello_expected_compiler COMPILER_GCC)
+  else()
+    set(libhello_expected_compiler UNSUPPORTED_COMPILER)
+  endif()
+  libhello_add_unit_test(libhello/private/build_config.test.cpp)
+  target_compile_definitions(libhello.private.build_config.test PRIVATE
+    LIBHELLO_TEST_EXPECTED_OS=${libhello_expected_os}
+    LIBHELLO_TEST_EXPECTED_COMPILER=${libhello_expected_compiler})
+
+  set(libhello_compile_check ${CMAKE_COMMAND}
+    -DCOMPILER=${CMAKE_CXX_COMPILER} -DINCLUDE_DIR=${PROJECT_SOURCE_DIR})
+  set(libhello_compile_check_script -P ${PROJECT_SOURCE_DIR}/cmake/libhello-expect-compile-error.cmake)
+
+  # What is tested: a flag name that does not exist, read in #if.
+  # Success criteria: build_config.test.cpp with the flag OS_LINUXX does not
+  #   compile, and the diagnostic is the preprocessor's (GCC: "missing binary
+  #   operator", Clang: the undefined LIBHELLO_FLAG_OS_LINUXX).
+  # Why it matters: with #ifdef or a flag defined as 0 or 1, a mistyped name
+  #   is false and the code silently takes the other branch (PLAT-5).
+  add_test(NAME libhello.private.build_config.unknown-flag
+    COMMAND ${libhello_compile_check}
+      "-DOPTIONS=-DLIBHELLO_TEST_EXPECTED_OS=OS_LINUXX -DLIBHELLO_TEST_EXPECTED_COMPILER=${libhello_expected_compiler}"
+      -DSOURCE=${PROJECT_SOURCE_DIR}/libhello/private/build_config.test.cpp
+      "-DEXPECTED=missing binary operator|LIBHELLO_FLAG_OS_LINUXX"
+      ${libhello_compile_check_script})
+
+  # What is tested: a file that reads a flag without including the header.
+  # Success criteria: build_config_not_included.cpp does not compile, and
+  #   the diagnostic is the preprocessor's (GCC: "missing binary operator",
+  #   Clang: the undefined LIBHELLO_IS).
+  # Why it matters: a forgotten include would otherwise make every flag false
+  #   in that file, the mistake -Wundef catches only where whoever builds
+  #   switches it on (PLAT-5).
+  add_test(NAME libhello.private.build_config.not-included
+    COMMAND ${libhello_compile_check}
+      -DSOURCE=${PROJECT_SOURCE_DIR}/libhello/private/build_config_not_included.cpp
+      "-DEXPECTED=missing binary operator|LIBHELLO_IS"
+      ${libhello_compile_check_script})
+
+  # What is tested: the header on a target it does not know, simulated by
+  #   removing the compiler's __linux__.
+  # Success criteria: build_config.test.cpp does not compile, with the
+  #   header's own message "unsupported operating system".
+  # Why it matters: a target the header does not know must stop the build,
+  #   not leave every operating system flag undefined or 0 (PLAT-4).
+  add_test(NAME libhello.private.build_config.unsupported-os
+    COMMAND ${libhello_compile_check}
+      "-DOPTIONS=-U__linux__ -DLIBHELLO_TEST_EXPECTED_OS=${libhello_expected_os} -DLIBHELLO_TEST_EXPECTED_COMPILER=${libhello_expected_compiler}"
+      -DSOURCE=${PROJECT_SOURCE_DIR}/libhello/private/build_config.test.cpp
+      "-DEXPECTED=unsupported operating system"
+      ${libhello_compile_check_script})
+endif()
 
 # --- API reference ----------------------------------------------------------------
 if(LIBHELLO_BUILD_API_DOCS)

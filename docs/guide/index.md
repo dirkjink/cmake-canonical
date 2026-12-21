@@ -16,6 +16,7 @@ applies. Why a choice was made at the time is in the
 | Add a nested workspace, or move one out | [Nested workspaces](nested-workspaces.md) |
 | Write tests | [Testing](testing.md) |
 | Write code | [The code conventions explained](code.md) |
+| Write code for one platform, or add a platform | [Platform code explained](platform.md) |
 | Pass clang-tidy, the sanitizers and the other checks | [Quality checks explained](quality.md) |
 | Choose a source for a dependency | [External dependencies](dependencies.md) |
 | Add or update a dependency through vcpkg | [vcpkg](vcpkg.md) |
