@@ -40,7 +40,7 @@ set(fixtures
   valid-submodules
   valid-package-root
   valid-build-tree-root
-  valid-build-config
+  valid-platform-config
   lay-1-not-a-package
   lay-1-non-ascii
   lay-1-symlink
@@ -86,6 +86,7 @@ set(fixtures
   code-38-format-missing
   code-38-other-prefix
   plat-4-raw-macro
+  plat-4-apple-macro
   plat-4-continued-line
   plat-4-two-headers
   plat-5-flag-ifdef

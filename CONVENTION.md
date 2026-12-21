@@ -120,7 +120,7 @@ each spec file.
   declaration in `private/`, one definition and one unit test per
   directory ([PLAT-1](docs/spec/platform.md#plat-1) to
   [PLAT-3](docs/spec/platform.md#plat-3)).
-- Where `#if` is unavoidable, only `<pkg>/<pkg>/private/build_config.hpp`
+- Where `#if` is unavoidable, only `<pkg>/<pkg>/private/platform_config.hpp`
   tests the compiler's and the platform's macros; code reads its flags
   with `#if LIBHELLO_IS(OS_LINUX)`, never with `#ifdef`
   ([PLAT-4](docs/spec/platform.md#plat-4),

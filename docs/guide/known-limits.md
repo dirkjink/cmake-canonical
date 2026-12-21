@@ -28,11 +28,13 @@ a defined handling.
   ship Windows DLLs can start from NewGUI, which builds its libraries as
   DLLs with MSVC 2022 in CI
   ([ADR-131](https://github.com/dirkjink/NewGUI/blob/main/docs/adr/131-export-macros-and-hidden-visibility.md)).
-- **Other targets in the build configuration header:** it knows Linux,
-  GCC and Clang. The traps of other targets in the
-  [platform guide](platform.md#build-config) come from the compilers'
-  documentation; only `-U__linux__`, which simulates an unknown target, is
-  tested.
+- **macOS and Windows in the platform configuration header:** it
+  recognizes them, and MSVC, but nothing is built or run there. The
+  test `libhello.private.platform_config.targets` compiles the header with
+  Clang's `--target` for them, syntax only, in the Clang builds; MSVC and
+  GCC on macOS and MinGW are simulated by removing `__clang__`
+  ([platform guide](platform.md#tests)). Cygwin and MSVC's `__cplusplus`
+  are from the compilers' documentation, not tested.
 - **Installed modules:** building and testing a module in the build tree
   is checked; consuming an installed module from another project is not.
 - **`import std;`:** still experimental in CMake and therefore

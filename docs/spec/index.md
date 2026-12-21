@@ -68,7 +68,7 @@ A withdrawn rule keeps its heading and gets one line instead of the rest:
 | Testing | `TEST` | `testing.md` | unit, functional and fuzz tests, test switches, rationale blocks |
 | Dependencies | `DEP` | `dependencies.md` | `find_package`, FetchContent, submodules, vcpkg, overlay ports; the register of submodules |
 | Code | `CODE` | `code.md` | language standards, files, formatting, naming, C++ and C rules, comments |
-| Platform code | `PLAT` | `platform.md` | platform directories and the switch between them, the build configuration header, its flags and tests |
+| Platform code | `PLAT` | `platform.md` | platform directories and the switch between them, the platform configuration header, its flags and tests |
 | Quality | `QA` | `quality.md` | warnings, static analysis, sanitizers, coverage, reproducible builds, dependency scan |
 | Release | `REL` | `release.md` | version consistency, source archive, SBOM, provenance, release assets |
 | Toolset | `TOOL` | `toolset.md` | supported and tested tool versions and platforms |

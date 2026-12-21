@@ -52,17 +52,17 @@ platform directory MUST have a unit test of its own
   test for every directory)
 - *Rationale:* [The interface](../guide/platform.md#interface)
 
-## The build configuration header
+## The platform configuration header
 
 ### PLAT-4: One header tests the build target {#plat-4}
 
 The macros that a compiler, a platform or its C and C++ libraries
 predefine for the build target (`_WIN32`, `__linux__`, `__clang__`,
 `__GNUC__`, `_MSC_VER`, `__x86_64__`, `__GLIBCXX__`, …) MUST be tested only
-in the package's build configuration header:
-`<pkg>/<pkg>/private/build_config.hpp`, or
-`<pkg>/<pkg>/details/build_config.hpp` if a public header needs it
-([LAY-4](layout.md#lay-4)); `build_config.h` in a C package. A package MUST
+in the package's platform configuration header:
+`<pkg>/<pkg>/private/platform_config.hpp`, or
+`<pkg>/<pkg>/details/platform_config.hpp` if a public header needs it
+([LAY-4](layout.md#lay-4)); `platform_config.h` in a C package. A package MUST
 have at most one. The header MUST stop the build with `#error` on a target
 it does not know. Standard feature tests (`__has_include`,
 `__has_cpp_attribute`, `__cplusplus`, `__cpp_*`, `__cpp_lib_*`) test no
@@ -70,11 +70,11 @@ build target and MAY be used anywhere.
 
 - *Enforced by:* [layout checker](enforcement.md#layout) (heuristic: the
   preprocessor lines); [review](enforcement.md#review) (the `#error`)
-- *Rationale:* [The build configuration header](../guide/platform.md#build-config)
+- *Rationale:* [The platform configuration header](../guide/platform.md#platform-config)
 
 ### PLAT-5: Flags are read through `<PKG>_IS()` {#plat-5}
 
-The build configuration header MUST define each property of the target it
+The platform configuration header MUST define each property of the target it
 knows as a function-like macro `<PKG>_FLAG_<NAME>()` that expands to `true`
 or `false` (in C to `1` or `0`), and the macro `<PKG>_IS(<NAME>)` that
 reads one (`LIBHELLO_IS(OS_LINUX)`). Every other file MUST read a flag
@@ -87,13 +87,15 @@ through `<PKG>_IS()` only, and MUST NOT test it with `#ifdef`, `#ifndef` or
   or a missing include does not compile)
 - *Rationale:* [Flags](../guide/platform.md#flags)
 
-### PLAT-6: The build configuration header is tested {#plat-6}
+### PLAT-6: The platform configuration header is tested {#plat-6}
 
-A package with a build configuration header MUST have a unit test that
+A package with a platform configuration header MUST have a unit test that
 compares its flags with the target CMake found (`CMAKE_SYSTEM_NAME`,
 `CMAKE_CXX_COMPILER_ID`), and tests that show, by the compiler's exit code
 and its diagnostic, that a mistyped flag, a file that reads a flag without
-the header, and a target the header does not know do not compile.
+the header, and a target the header does not know do not compile. Where
+the compiler is Clang, a test MUST also compile the header with `--target`
+for every operating system it knows and check the flags it reports.
 
 - *Enforced by:* [unit and functional tests](enforcement.md#tests);
   [review](enforcement.md#review) (that the tests exist)

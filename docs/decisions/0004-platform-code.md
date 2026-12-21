@@ -2,7 +2,9 @@
 
 **Status:** accepted and implemented on 2026-12-21. Amends decision
 record [0002](0002-docs-structure.md), D2 (the areas) and D6 (the target
-structure).
+structure). The header, first `build_config.hpp`, was renamed
+`platform_config.hpp` the same day and also recognizes macOS and Windows;
+PLAT-4 and PLAT-6 were changed in place, as no project used them yet.
 
 ## Context
 
@@ -16,7 +18,7 @@ cannot be split by platform, nothing governed the `#if` that remains,
 although its usual forms fail silently: a mistyped flag or a forgotten
 include compiles and takes the wrong branch.
 
-The first draft of the build configuration header put its rules into the
+The first draft of the platform configuration header put its rules into the
 code area. They would have joined the switch and the directories, which
 are CMake, and their tests, in a third place; a reader who wants to write
 code for one platform, or to add a platform, would still have found no
@@ -31,7 +33,7 @@ A specification area **Platform code**, prefix `PLAT`, in
   them (PLAT-2), and the declaration in `private/` with one definition and
   one unit test per directory (PLAT-3): the template's practice, now
   rules;
-- the build configuration header, `<pkg>/<pkg>/private/build_config.hpp`,
+- the platform configuration header, `<pkg>/<pkg>/private/platform_config.hpp`,
   the only file that tests the macros a compiler or platform predefines
   (PLAT-4), its flags, read through `<PKG>_IS()` so that a mistake does
   not compile (PLAT-5), and its tests (PLAT-6);
