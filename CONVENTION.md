@@ -104,6 +104,11 @@ each spec file.
   subdirectory (`hello::core`), internals in `details`, programs in
   `<name>_app` ([CODE-14](docs/spec/code.md#code-14) to
   [CODE-19](docs/spec/code.md#code-19)).
+- Platform code in a directory of its own that CMake adds; where `#if`
+  is unavoidable, only `<pkg>/<pkg>/private/build_config.hpp` tests the
+  compiler's and the platform's macros, and code reads its flags with
+  `#if LIBHELLO_IS(OS_LINUX)` ([CODE-39](docs/spec/code.md#code-39) to
+  [CODE-41](docs/spec/code.md#code-41)).
 - RAII and no `new`/`delete`, the rule of zero, `explicit`, `override`,
   `enum class`, `nullptr`, no C-style casts, `[[nodiscard]]` on results
   that must not be ignored ([CODE-22](docs/spec/code.md#code-22) to

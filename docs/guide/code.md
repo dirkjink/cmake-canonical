@@ -306,6 +306,109 @@ links the functional tests against the shared library *(tested;
 - **`bool`** from `<stdbool.h>` ([CODE-33](../spec/code.md#code-33)) is a
   keyword since C23.
 
+## Platform code {#platform-code}
+
+**A directory per platform, not `#ifdef` per line**
+([CODE-39](../spec/code.md#code-39)). The package declares the function
+once in a shared header and defines it once per platform, in a directory
+that its `CMakeLists.txt` adds for the target: `libhello/private/platform.hpp`
+with `posix/platform.cpp` and `generic/platform.cpp`
+([structure guide](structure.md#subdirectories)). Every file then compiles
+completely for the platform it is written for; no branch rots unseen
+because no build compiles it, and clang-tidy and the IDE see the code that
+runs. `if constexpr` is no substitute: outside a template the discarded
+branch is still checked, so a call to a function that only one platform
+declares does not compile on the others ("'CreateFileW' was not declared
+in this scope" with GCC, "use of undeclared identifier" with Clang,
+*tested*), and an `#include` cannot depend on it at all. It fits code
+that compiles everywhere and only behaves differently.
+
+**Where `#if` remains, one header knows the target**
+([CODE-40](../spec/code.md#code-40)): `libhello/private/build_config.hpp`.
+The predefined macros have traps that are solved there once, instead of
+in every `#if`:
+
+- Clang defines `__GNUC__` as well (as `4`, *tested* with Clang 18), so
+  `__clang__` has to be tested first. The header's unit test compares its
+  flags with the compiler CMake found; with `__GNUC__` tested first, it
+  fails in the Clang build *(tested)*.
+- With GNU extensions, GCC predefines `linux` and `unix` *(tested:
+  `-std=gnu++20`, not with `-std=c++20`, [CODE-2](../spec/code.md#code-2))*.
+- From the compilers' documentation, not tested here
+  ([TOOL-2](../spec/toolset.md#tool-2)): Android defines `__linux__`,
+  clang-cl defines `_MSC_VER` and `__clang__`, MinGW defines `_WIN32` and
+  `__GNUC__`, Cygwin defines no `_WIN32`, and MSVC reports `__cplusplus` as
+  `199711L` unless `/Zc:__cplusplus` is given.
+
+The header ends with `#error` on a target it does not know, so a new
+platform stops the build there instead of leaving every flag false. The
+template's header knows what the workspace supports: Linux, GCC and Clang.
+A project that adds a platform adds one `#elif` that defines every flag of
+the group, extends [TOOL-2](../spec/toolset.md#tool-2) and CI, and maps
+CMake's view of the target to the new flag in the unit test. Standard
+feature tests such as `__has_include` and `__cpp_lib_*` ask for a feature,
+not a target; they stay where they are needed.
+
+**Flags are function-like macros** ([CODE-41](../spec/code.md#code-41)):
+`#if LIBHELLO_IS(OS_LINUX)` expands to `#if (LIBHELLO_FLAG_OS_LINUX())`.
+The two usual forms fail silently *(tested with GCC 13.3 and Clang 18.1)*:
+
+| Mistake | `#ifdef X`, or `#if X` with `X` defined as 0 or 1 | `#if LIBHELLO_IS(X)` |
+| --- | --- | --- |
+| Mistyped flag name | compiles, the branch is false | does not compile |
+| Header not included | compiles, every flag is false | does not compile |
+| `#ifdef` or `defined()` of a flag | – | always true: the [layout checker](../spec/enforcement.md#layout) reports it |
+
+An undefined name in `#if` becomes `0`; `0()` is no expression. GCC says
+"missing binary operator before token "("", Clang "function-like macro
+'LIBHELLO_FLAG_OS_LINUXX' is not defined". `-Wundef` would catch the first
+two mistakes for the 0-or-1 form as well, but only in a build that switches
+it on, and warnings are build policy, which whoever builds decides
+([PRE-1](../spec/presets.md#pre-1)): a project that adds the package with
+`add_subdirectory()` builds without this workspace's presets. The
+function-like macro makes the mistake an error in every build.
+
+Details of the header:
+
+- **`true` and `false`:** in a C++ `#if` they are `1` and `0`; the
+  constants in `hello::details` (`os_linux`, `compiler_clang`,
+  `compiler_gcc`) take a flag without a conversion. With `1` and `0`, the
+  constant `LIBHELLO_IS(OS_LINUX) == 1` expands to `(1) == 1`, which
+  clang-tidy 20 reports as `misc-redundant-expression`, and `> 0` as well
+  *(tested)*. In C before C23, `true` is a macro of `<stdbool.h>` and `0`
+  in an `#if` without it, so a C package's flags are `1` and `0`.
+- **The flag name is expanded before it is pasted,** so the test can pass
+  a flag through a macro (`LIBHELLO_IS(LIBHELLO_TEST_EXPECTED_OS)`). A flag
+  name that is a macro itself fails loudly: `linux` under `-std=gnu++23`
+  turns into `LIBHELLO_FLAG_1` *(tested)*.
+- **`private/`, not `details/`:** the flags are an internal of the
+  package. Only when a public header needs one does the header move to
+  `details/` and get installed ([LAY-4](../spec/layout.md#lay-4)); its
+  macros carry the package prefix ([CODE-13](../spec/code.md#code-13)).
+- **One suppression:** `cppcoreguidelines-macro-usage` reports every
+  function-like macro (5 findings with clang-tidy 20, 6 with 18,
+  *tested*). The header suppresses it once, with its reason
+  ([QA-5](../spec/quality.md#qa-5)): only the preprocessor can steer an
+  `#include`.
+
+**The tests** in `libhello/CMakeLists.txt`, section "Build configuration":
+the unit test `libhello.private.build_config.test` reads the flags that
+CMake's `CMAKE_SYSTEM_NAME` and `CMAKE_CXX_COMPILER_ID` name, in `#if`.
+Three tests compile a file that must not compile, through
+`cmake/libhello-expect-compile-error.cmake`, which also checks the
+diagnostic, since `WILL_FAIL` would count a mistyped path as the expected
+error: a mistyped flag (`unknown-flag`), a file without the header
+(`not-included`), and a target the header does not know, simulated by
+removing `__linux__` with `-U__linux__` (`unsupported-os`). Each fails
+when its mistake is allowed *(tested: flags defined as plain 0 or 1 let
+`unknown-flag` fail with "compiled, but must not")*.
+
+**What the layout checker sees:** the `#if`, `#elif`, `#ifdef` and
+`#ifndef` lines with their continuation lines, without a `//` comment at
+the end. A predefined macro in C++ code, such as
+`static_assert(__GNUC__ >= 13)`, passes it; review and the
+[known limits](known-limits.md) cover that.
+
 ## Comments and documentation {#comments}
 
 **US English** ([CODE-34](../spec/code.md#code-34)): the C and C++
