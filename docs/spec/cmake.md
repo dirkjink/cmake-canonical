@@ -109,11 +109,12 @@ publicly.
 ### CMK-9: File sets {#cmk-9}
 
 A library MUST list its public headers in `PUBLIC FILE_SET HEADERS` with
-`BASE_DIRS ${PROJECT_SOURCE_DIR}`, its generated headers in
-`PUBLIC FILE_SET generated TYPE HEADERS` with
+`BASE_DIRS ${PROJECT_SOURCE_DIR}`, the headers it generates at configure
+time in `PUBLIC FILE_SET generated TYPE HEADERS` with
 `BASE_DIRS ${PROJECT_BINARY_DIR}` (written to
 `${PROJECT_BINARY_DIR}/<pkg>/`), and the headers of `private/` in
-`PRIVATE FILE_SET private TYPE HEADERS`.
+`PRIVATE FILE_SET private TYPE HEADERS`. The headers the build generates
+from an input have a file set of their own ([CMK-19](#cmk-19)).
 
 - *Enforced by:* [standalone build](enforcement.md#standalone);
   [review](enforcement.md#review)
@@ -125,7 +126,7 @@ Content that depends only on the configuration MUST be generated at
 configure time (`configure_file`, `generate_export_header`). Content that
 arises during the build MUST be generated with `add_custom_command(OUTPUT)`,
 never by an `add_custom_target` that writes the file. Generated files MUST
-go into the binary directory.
+go into the binary directory; the only exception is [CMK-21](#cmk-21).
 
 - *Enforced by:* [review](enforcement.md#review)
 - *Rationale:* [Headers and file sets](../guide/structure.md#file-sets)
@@ -165,6 +166,70 @@ It MUST NOT use another package's target name, path or variables.
   [review](enforcement.md#review)
 - *Rationale:* [The workspace](../guide/structure.md#workspace)
 
+## Sources generated from an input
+
+### CMK-19: Where they go {#cmk-19}
+
+The sources a build generates from an input of the package, such as a
+schema or a file in a language of our own, MUST be written below
+`${PROJECT_BINARY_DIR}/generated/`, at the path of the input relative to
+the package root and under its name, with the extension replaced or
+extended: `libhello/api/order.proto` becomes
+`generated/libhello/api/order.pb.h` and is included as
+`<libhello/api/order.pb.h>`. They MUST NOT be checked in; the only
+exception is [CMK-21](#cmk-21). Their headers MUST form the file set
+`tool_generated` of type `HEADERS` with
+`BASE_DIRS ${PROJECT_BINARY_DIR}/generated`: `PUBLIC`, and installed with
+the library, if consumers or public headers include them, otherwise
+`PRIVATE`.
+
+- *Enforced by:* [standalone build](enforcement.md#standalone) (a public
+  header that is not installed); [review](enforcement.md#review)
+- *Rationale:* [Where the output goes](../guide/generated-sources.md#output)
+
+### CMK-20: Every generated file is declared {#cmk-20}
+
+Every file a generator writes for the build MUST be named in the `OUTPUT`
+of its command and listed in the target, a source as `PRIVATE`, a header
+in its file set; another target of the package that includes a `PRIVATE`
+header MUST list it in a file set of its own. The command's `DEPENDS` MUST
+name the input and the generator, and every other file the generator reads
+MUST be in `DEPENDS` or reported in a `DEPFILE`. A generator of our own
+MUST derive the names of its outputs from the name of its input alone, by
+appending an extension to the whole name: `texts.phrases` becomes
+`texts.phrases.hpp`.
+
+- *Enforced by:* [compiler warnings as errors](enforcement.md#compile) (a
+  source that is not declared is missing at link time);
+  [review](enforcement.md#review)
+- *Rationale:* [How the build learns what to compile](../guide/generated-sources.md#declared)
+
+### CMK-21: A generated source is checked in only without its generator {#cmk-21}
+
+A generated source MAY be checked in only if the build cannot generate it,
+because it has no access to the input or to the generator. It MUST then
+live in `<pkg>/<pkg>/` like every other source, its generator in `tools/`,
+and its first comment MUST name the generator, the input and the version
+of the input, and say that the file is not edited by hand.
+
+- *Enforced by:* [review](enforcement.md#review)
+- *Rationale:* [Generated sources that are checked in](../guide/generated-sources.md#checked-in)
+
+### CMK-22: A generator that packages run is exported {#cmk-22}
+
+A program package whose program another package runs in its build MUST
+export it as `<ns>::<name>`: with
+`add_executable(<ns>::<name> ALIAS <name>)`, and installed with
+`install(TARGETS <name> EXPORT <name>-targets)`, `install(EXPORT …)`, a
+package configuration and a version file as in [CMK-14](#cmk-14). The
+other package MUST find it as in [CMK-13](#cmk-13) and MUST name it by its
+export name in `COMMAND` and `DEPENDS`, never by a path.
+
+- *Enforced by:* [standalone build](enforcement.md#standalone) (without
+  the export, the other package does not configure);
+  [review](enforcement.md#review)
+- *Rationale:* [The generator](../guide/generated-sources.md#generator)
+
 ## Installation
 
 ### CMK-14: The installation is the contract {#cmk-14}
@@ -196,8 +261,9 @@ linked as targets, never as absolute paths.
 
 A library package MUST provide `option(<PKG>_BUILD_API_DOCS … OFF)`,
 which includes `cmake/<pkg>-api-docs.cmake`; that file MUST add the target
-`<pkg>_api_docs`, built by Doxygen from the public and generated headers
-and `docs/<pkg>.dox`. The preset `docs` switches the option on.
+`<pkg>_api_docs`, built by Doxygen from the public headers, those
+generated at configure time included, and `docs/<pkg>.dox`. The preset
+`docs` switches the option on.
 
 - *Enforced by:* [site build](enforcement.md#site-build)
 - *Rationale:* [The library's CMakeLists.txt](../guide/structure.md#library-cmakelists)

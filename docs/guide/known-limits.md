@@ -37,6 +37,12 @@ a defined handling.
   are from the compilers' documentation, not tested, and so is the MSVC
   branch of `compiler_version`
   ([platform guide](platform.md#compiler-version)).
+- **Generators when cross-compiling:** a generator that is a package of the
+  workspace is built for the target and cannot run on the build machine; it
+  would have to be built for the build machine first and found with
+  `find_package` ([generated sources](generated-sources.md#generator)).
+- **Protobuf from vcpkg:** the recipe for Protobuf is tested with Ubuntu's
+  packages only ([generated sources](generated-sources.md#protobuf)).
 - **Installed modules:** building and testing a module in the build tree
   is checked; consuming an installed module from another project is not.
 - **`import std;`:** still experimental in CMake and therefore

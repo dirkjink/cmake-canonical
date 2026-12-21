@@ -14,6 +14,17 @@ file set `private` ([CMK-9](../spec/cmake.md#cmk-9)). Its unit test is a
 ([TEST-1](../spec/testing.md#test-1)), and opens with a rationale block
 ([TEST-7](../spec/testing.md#test-7)).
 
+## A generated source
+
+Put the input, such as a schema, beside the code that uses it
+([LAY-3](../spec/layout.md#lay-3)) and copy the section "Sources generated
+from an input" of `workspaces/greet/libgreet/CMakeLists.txt`: the command
+with every file it writes in `OUTPUT` ([CMK-20](../spec/cmake.md#cmk-20)),
+the output below `generated/` in a file set of its own
+([CMK-19](../spec/cmake.md#cmk-19)), and the properties that keep
+clang-tidy out ([QA-12](../spec/quality.md#qa-12)). The reasons, and the
+same for Protobuf: [generated sources](generated-sources.md).
+
 ## A subdirectory
 
 List its files in the package's `CMakeLists.txt`. Give it a
@@ -46,7 +57,9 @@ it has been built on its own and tested against its installation.
    [CMK-9](../spec/cmake.md#cmk-9)); generated files into the binary dir
    ([CMK-10](../spec/cmake.md#cmk-10)).
 5. **A program:** everything except `main()` in the `OBJECT` library, a
-   relative `INSTALL_RPATH` ([CMK-12](../spec/cmake.md#cmk-12)).
+   relative `INSTALL_RPATH` ([CMK-12](../spec/cmake.md#cmk-12)); an export
+   if other packages run it in their build
+   ([CMK-22](../spec/cmake.md#cmk-22)).
 6. **Requirements:** the language standard through
    `target_compile_features` ([CMK-6](../spec/cmake.md#cmk-6)), everything
    else through `target_*` commands ([CMK-4](../spec/cmake.md#cmk-4)); no

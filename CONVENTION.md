@@ -64,6 +64,12 @@ each spec file.
 - A package uses another only by its export name:
   `if(NOT TARGET hello::hello) find_package(libhello … CONFIG REQUIRED) endif()`
   ([CMK-13](docs/spec/cmake.md#cmk-13)).
+- Sources generated from a schema or a language of our own: the input lies
+  beside the code in `<pkg>/<pkg>/`, the output below `generated/` in the
+  build tree, never checked in; every generated file is declared in
+  `OUTPUT` and in the target ([LAY-3](docs/spec/layout.md#lay-3),
+  [CMK-19](docs/spec/cmake.md#cmk-19),
+  [CMK-20](docs/spec/cmake.md#cmk-20)).
 - A program puts everything but `main()` into the `OBJECT` library
   `<pkg>_objects` ([CMK-12](docs/spec/cmake.md#cmk-12)).
 

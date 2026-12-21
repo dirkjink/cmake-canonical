@@ -63,7 +63,7 @@ A withdrawn rule keeps its heading and gets one line instead of the rest:
 | Area | Prefix | File | Covers |
 | --- | --- | --- | --- |
 | Layout | `LAY` | `layout.md` | kinds of directory, packages, workspaces, nested workspaces, special and build directories |
-| CMake | `CMK` | `cmake.md` | target-based CMake, file sets, target and export names, installation and export, generators, in-source guard |
+| CMake | `CMK` | `cmake.md` | target-based CMake, file sets, target and export names, generated sources, installation and export, generators, in-source guard |
 | Presets | `PRE` | `presets.md` | build policy, the policy file, the set of presets, `VCPKG_ROOT` |
 | Testing | `TEST` | `testing.md` | unit, functional and fuzz tests, test switches, rationale blocks |
 | Dependencies | `DEP` | `dependencies.md` | `find_package`, FetchContent, submodules, vcpkg, overlay ports; the register of submodules |

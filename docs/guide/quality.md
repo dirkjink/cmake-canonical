@@ -46,7 +46,8 @@ build/fuzz/libhello/libhello.core.text.fuzz -max_total_time=60 /tmp/corpus libhe
 # one --filter per package's source directory, as the Docs workflow takes
 # them from the layout discovery
 gcovr --root . --filter 'libhello/libhello/' --filter 'hello/hello/' \
-      --filter 'workspaces/greet/libgreet/libgreet/' --filter 'workspaces/greet/greet/greet/' \
+      --filter 'workspaces/greet/phrasec/phrasec/' --filter 'workspaces/greet/libgreet/libgreet/' \
+      --filter 'workspaces/greet/greet/greet/' \
       --exclude '.*\.test\.cpp$' --exclude '.*\.fuzz\.cpp$' \
       --gcov-executable gcov-13 --html-details build/docs/coverage/index.html build/docs
 python3 .github/scripts/generate-test-catalog.py && python3 .github/scripts/generate-doc-pages.py
@@ -128,9 +129,11 @@ workspace root enables the check groups of
 the naming options of [CODE-13](../spec/code.md#code-13).
 
 `HeaderFilterRegex` matches the P1204R0 layout: sources live in
-`<pkg>/<pkg>/`, generated headers in `<build>/<pkg>/<pkg>/`. Headers in
-other layouts are not analyzed, nor are third-party headers: they are
-included as `SYSTEM` ([DEP-9](../spec/dependencies.md#dep-9)).
+`<pkg>/<pkg>/`, headers generated at configure time in
+`<build>/<pkg>/<pkg>/`. Headers in other layouts are not analyzed, nor are
+third-party headers and those generated from an input: they are included
+as `SYSTEM` ([DEP-9](../spec/dependencies.md#dep-9),
+[QA-12](../spec/quality.md#qa-12)).
 
 ### Disabled checks {#disabled-checks}
 
@@ -195,7 +198,11 @@ and runs `.github/scripts/tidy-changed.py`
   without clang-tidy ([DEP-9](../spec/dependencies.md#dep-9));
 - every source file that includes a changed header, directly or through
   other headers. The script matches the `#include` lines by path suffix,
-  so it may analyze a few more files than needed, never fewer.
+  so it may analyze a few more files than needed, never fewer;
+- every source file that includes a header the build generates from a
+  changed file, be it a schema or a source of the generator. Ninja's build
+  graph names the inputs of every file below `generated/`
+  ([generated sources](generated-sources.md)).
 
 When clang-tidy's configuration or the dependencies change
 (`.clang-tidy`, the presets and the policy file, the vcpkg manifest and
@@ -225,20 +232,22 @@ finding the selection misses, such as one that a header change causes in
 a file that does not include that header, surfaces there at the latest.
 
 clang-tidy runs from the build directory, as `CMAKE_CXX_CLANG_TIDY` runs
-it, so `HeaderFilterRegex` applies as in the full run. The selected files
-need no build: headers generated at configure time (export headers,
-configured files) exist after configuring. A project that generates
-headers at build time builds those targets before the script runs.
+it, so `HeaderFilterRegex` applies as in the full run. Headers generated
+at configure time (export headers, configured files) exist after
+configuring. The files the build generates are built first, with their
+generators; the selected files need no other build.
 
 On the template *(tested)*: a naming violation in
-`libhello/libhello/details/format.hpp` fails in the three source files
-that include it; a changed `hello/hello/utility.cpp` is analyzed alone; a
-change to `docs/` analyzes nothing; a change to `libhello/CMakeLists.txt`
-or `libhello/libhello/posix/CMakeLists.txt` builds the whole preset; code
-added to `hello/CMakeLists.txt` analyzes the three files of `hello/`, and
-to `libhello/tests/CMakeLists.txt` the one below it; a comment added to
-`hello/CMakeLists.txt`, `libhello/CMakeLists.txt` or
-`libhello-config.cmake.in` analyzes nothing.
+`libhello/libhello/details/format.hpp` fails in the three source files that
+include it; a changed `hello/hello/utility.cpp` is analyzed alone; a change
+to `docs/` analyzes nothing; a change to `libhello/CMakeLists.txt` or
+`libhello/libhello/posix/CMakeLists.txt` builds the whole preset; a changed
+`texts.phrases` analyzes `libgreet.cpp`, which includes the header
+generated from it, and a changed header of its generator that source and
+the generator's own; code added to `hello/CMakeLists.txt` analyzes the
+three files of `hello/`, and to `libhello/tests/CMakeLists.txt` the one
+below it; a comment added to `hello/CMakeLists.txt`,
+`libhello/CMakeLists.txt` or `libhello-config.cmake.in` analyzes nothing.
 
 Locally, after `cmake --preset tidy`, the same selection checks a branch
 against `main`; it analyzes the working tree:

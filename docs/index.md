@@ -21,14 +21,16 @@ The documentation has two kinds of page
 | [Decision 0001: nested workspaces](decisions/0001-nested-workspaces.md) | why groups of packages live in `workspaces/<name>/`, the options and the decisions |
 | [Decision 0002: spec and guide](decisions/0002-docs-structure.md) | the documentation splits into a spec of rules with IDs and a guide that explains them; the plan to get there |
 | [Decision 0003: summary of the conventions](decisions/0003-convention-summary.md) | `CONVENTION.md` sums up the most important rules on one page, citing their IDs |
+| [Decision 0004: platform code](decisions/0004-platform-code.md) | why code for one platform has an area of its own |
+| [Decision 0005: generated sources](decisions/0005-generated-sources.md) | where schemas and the code generated from them live, and why |
 | [Test evidence](tests/test-evidence.md) | every test of the latest run on `main`, with its rationale |
 | [Coverage report](https://dirkjink.github.io/cmake-canonical/coverage/) | line and branch coverage of the packages' code |
 | [API reference: libhello](https://dirkjink.github.io/cmake-canonical/api/libhello/) | generated with Doxygen from the public headers |
 
 <!-- nested-example:begin -->
-The nested workspace `workspaces/greet/` holds a library (`libgreet`) and a
-program (`greet`) that can move into a repository of their own; its library
-has an API reference of its own:
+The nested workspace `workspaces/greet/` holds a library (`libgreet`), a
+program (`greet`) and a code generator (`phrasec`) that can move into a
+repository of their own; its library has an API reference of its own:
 [API reference: libgreet](https://dirkjink.github.io/cmake-canonical/api/libgreet/).
 
 <!-- nested-example:end -->

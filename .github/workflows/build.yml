@@ -162,7 +162,8 @@ jobs:
   # or newer (docs/spec/toolset.md); the runner image's CMake is printed
   # first. In a pull request "tidy" only
   # configures and runs clang-tidy on the changed source files and on those
-  # that include a changed header (.github/scripts/tidy-changed.py: a build
+  # that include a changed header or one generated from a changed file
+  # (.github/scripts/tidy-changed.py, which builds the generated files: a build
   # file of a program package adds the package's files, one of a tests/
   # tree that tree's files; one of a workspace or a library, .clang-tidy,
   # the presets or vcpkg build the whole preset; changed comments in CMake files count for

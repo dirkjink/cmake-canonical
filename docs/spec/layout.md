@@ -50,14 +50,16 @@ A package MUST hold exactly one library or one program, MUST have its own
 
 The sources and headers of a package `<pkg>` MUST live side by side in
 `<pkg>/<pkg>/` and its subdirectories, not split into `include/` and
-`src/`. The package root MUST hold only build and project metadata and
-the package's files that are no sources: `CMakeLists.txt`,
-`.clang-format`, `.clang-tidy`, `cmake/`, `data/`, `docs/`, `fuzz/`,
-`tests/`, `tools/`, `README` and `LICENSE` files. `data/` holds the files
-the package embeds, installs or reads at run time and that are no source
-code, such as icons, fonts and translations; `tools/` holds the scripts
-and programs its maintainers run, such as a generator of committed
-sources.
+`src/`. The files a generator translates into sources of the package, such
+as schemas, grammars and files in a language of our own, are sources too
+and MUST live there as well ([CMK-19](cmake.md#cmk-19)). The package root
+MUST hold only build and project metadata and the package's files that are
+no sources: `CMakeLists.txt`, `.clang-format`, `.clang-tidy`, `cmake/`,
+`data/`, `docs/`, `fuzz/`, `tests/`, `tools/`, `README` and `LICENSE`
+files. `data/` holds the files the package embeds, installs or reads at
+run time and that are no source code, such as icons, fonts and
+translations; `tools/` holds the scripts and programs its maintainers or
+its build run, such as a generator of sources.
 
 - *Enforced by:* [layout checker](enforcement.md#layout) (the entries of
   the package root); [review](enforcement.md#review)
