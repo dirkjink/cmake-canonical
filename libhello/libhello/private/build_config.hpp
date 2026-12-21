@@ -2,15 +2,15 @@
 
 // Internal: the one file of libhello that tests the macros the compiler and
 // the platform predefine (_WIN32, __linux__, __clang__, __GNUC__, ...),
-// rule CODE-40. Everything else reads its flags through LIBHELLO_IS() (rule
-// CODE-41):
+// rule PLAT-4. Everything else reads its flags through LIBHELLO_IS() (rule
+// PLAT-5):
 //
 //   #if LIBHELLO_IS(OS_LINUX)
 //
 // A flag name that does not exist, or a file that uses LIBHELLO_IS() without
 // including this header, does not compile. An #ifdef or a macro defined as 0
 // or 1 would compile and silently take the wrong branch
-// (docs/guide/code.md, "Platform code"). Never installed.
+// (docs/guide/platform.md). Never installed.
 //
 // The flag name is macro-expanded before it is pasted: a name that is a macro
 // itself, such as `linux` with GNU extensions, gives a hard error, not a

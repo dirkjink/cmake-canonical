@@ -1,6 +1,6 @@
 # Compiles one source and passes only if the compiler rejects it with the
 # expected diagnostic, for the tests of libhello/private/build_config.hpp in
-# the package's CMakeLists.txt (rules CODE-40, CODE-41). CTest's WILL_FAIL
+# the package's CMakeLists.txt (rule PLAT-6). CTest's WILL_FAIL
 # would pass on any failure: a mistyped path or a missing include directory
 # would count as the expected error.
 #

@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: MIT
 
 # Checks the layout rules of the specification (docs/spec/layout.md,
-# presets.md, dependencies.md, and CODE-38 of code.md) on the layout
+# presets.md, dependencies.md, CODE-38 of code.md, and PLAT-4 and PLAT-5 of
+# platform.md) on the layout
 # layout.cmake finds. Every finding is printed with the ID of the rule it
 # violates,
 #   layout: [<rule ID>] <path>: <what is wrong>
@@ -53,18 +54,18 @@
 # CODE-38 every package has a .clang-format that names its own include
 #         prefix ('^<<name>/'), so clang-format sorts its headers into
 #         their group
-# CODE-40 the macros a compiler or platform predefines for the build target
+# PLAT-4  the macros a compiler or platform predefines for the build target
 #         (_WIN32, __linux__, __clang__, __GNUC__, ...) are tested in the
 #         #if, #elif, #ifdef and #ifndef lines of a package only in its
 #         <name>/details/build_config.hpp or <name>/private/build_config.hpp
 #         (.h in C), and a package has at most one of them
-# CODE-41 outside that header, no #ifdef, #ifndef or defined() of the
+# PLAT-5  outside that header, no #ifdef, #ifndef or defined() of the
 #         package's flags <PKG>_FLAG_*
 #
-# The checks of LAY-6, LAY-13, CODE-40 and CODE-41 are heuristics on the
+# The checks of LAY-6, LAY-13, PLAT-4 and PLAT-5 are heuristics on the
 # text (layout_read_cmake() drops comments line by line; paths built from
 # variables are not followed; LAY-13 sees only the names of find_package()
-# and find_dependency() calls; CODE-40 and CODE-41 see the preprocessor
+# and find_dependency() calls; PLAT-4 and PLAT-5 see the preprocessor
 # lines only, with their continuation lines, and drop a // comment at
 # their end).
 #
@@ -646,7 +647,7 @@ foreach(file IN LISTS source_files)
   endif()
 endforeach()
 
-# --- CODE-40, CODE-41: one header knows the build target ------------------------------
+# --- PLAT-4, PLAT-5: one header knows the build target ------------------------------
 # The macros that compilers, platforms and their C and C++ libraries
 # predefine to name the build target. Standard feature tests (__has_include,
 # __has_cpp_attribute, __cplusplus, __cpp_*, __cpp_lib_*) name a feature,
@@ -687,7 +688,7 @@ foreach(path IN LISTS packages)
   list(LENGTH headers header_count)
   if(header_count GREATER 1)
     list(JOIN headers ", " header_list)
-    finding(CODE-40 "${path}" "has more than one build configuration header (${header_list}), one tests the build target")
+    finding(PLAT-4 "${path}" "has more than one build configuration header (${header_list}), one tests the build target")
   endif()
   foreach(file IN LISTS package_sources)
     file(READ "${root}/${file}" text)
@@ -711,10 +712,10 @@ foreach(path IN LISTS packages)
       endif()
     endforeach()
     if(NOT raw_macro STREQUAL "")
-      finding(CODE-40 "${file}" "tests ${raw_macro}, which only ${path}/${name}/private/build_config.hpp (details/ if a public header needs it) tests, read its flag with ${upper_name}_IS(<flag>)")
+      finding(PLAT-4 "${file}" "tests ${raw_macro}, which only ${path}/${name}/private/build_config.hpp (details/ if a public header needs it) tests, read its flag with ${upper_name}_IS(<flag>)")
     endif()
     if(NOT flag_test STREQUAL "")
-      finding(CODE-41 "${file}" "tests ${flag_test} with #ifdef, #ifndef or defined(), which is always true, read it with #if ${upper_name}_IS(<flag>)")
+      finding(PLAT-5 "${file}" "tests ${flag_test} with #ifdef, #ifndef or defined(), which is always true, read it with #if ${upper_name}_IS(<flag>)")
     endif()
   endforeach()
 endforeach()
@@ -895,7 +896,7 @@ if(count GREATER 0)
   foreach(text IN LISTS findings)
     message("layout: ${text}")
   endforeach()
-  message(FATAL_ERROR "layout: ${count} finding(s); the rules: docs/spec/ (layout.md, presets.md, dependencies.md, code.md)")
+  message(FATAL_ERROR "layout: ${count} finding(s); the rules: docs/spec/ (layout.md, presets.md, dependencies.md, code.md, platform.md)")
 endif()
 list(LENGTH nested nested_count)
 list(LENGTH packages package_count)

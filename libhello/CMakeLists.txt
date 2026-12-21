@@ -181,10 +181,11 @@ add_subdirectory(libhello/${libhello_platform})
 
 # --- Build configuration ------------------------------------------------------------
 # libhello/private/build_config.hpp is the one file that tests the compiler's
-# and the platform's macros (CODE-40); code reads its flags with
-# LIBHELLO_IS(<flag>) (CODE-41). Its unit test compares the flags with what
-# CMake found; the tests below it show that a mistake does not compile. They
-# call the compiler directly with GCC's and Clang's options (TOOL-5).
+# and the platform's macros (PLAT-4); code reads its flags with
+# LIBHELLO_IS(<flag>) (PLAT-5). Its unit test compares the flags with what
+# CMake found; the tests below it show that a mistake does not compile
+# (PLAT-6). They call the compiler directly with GCC's and Clang's options
+# (TOOL-5).
 if(libhello_unit_tests)
   if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(libhello_expected_os OS_LINUX)
@@ -212,7 +213,7 @@ if(libhello_unit_tests)
   #   compile, and the diagnostic is the preprocessor's (GCC: "missing binary
   #   operator", Clang: the undefined LIBHELLO_FLAG_OS_LINUXX).
   # Why it matters: with #ifdef or a flag defined as 0 or 1, a mistyped name
-  #   is false and the code silently takes the other branch (CODE-41).
+  #   is false and the code silently takes the other branch (PLAT-5).
   add_test(NAME libhello.private.build_config.unknown-flag
     COMMAND ${libhello_compile_check}
       "-DOPTIONS=-DLIBHELLO_TEST_EXPECTED_OS=OS_LINUXX -DLIBHELLO_TEST_EXPECTED_COMPILER=${libhello_expected_compiler}"
@@ -226,7 +227,7 @@ if(libhello_unit_tests)
   #   Clang: the undefined LIBHELLO_IS).
   # Why it matters: a forgotten include would otherwise make every flag false
   #   in that file, the mistake -Wundef catches only where whoever builds
-  #   switches it on (CODE-41).
+  #   switches it on (PLAT-5).
   add_test(NAME libhello.private.build_config.not-included
     COMMAND ${libhello_compile_check}
       -DSOURCE=${PROJECT_SOURCE_DIR}/libhello/private/build_config_not_included.cpp
@@ -238,7 +239,7 @@ if(libhello_unit_tests)
   # Success criteria: build_config.test.cpp does not compile, with the
   #   header's own message "unsupported operating system".
   # Why it matters: a target the header does not know must stop the build,
-  #   not leave every operating system flag undefined or 0 (CODE-40).
+  #   not leave every operating system flag undefined or 0 (PLAT-4).
   add_test(NAME libhello.private.build_config.unsupported-os
     COMMAND ${libhello_compile_check}
       "-DOPTIONS=-U__linux__ -DLIBHELLO_TEST_EXPECTED_OS=${libhello_expected_os} -DLIBHELLO_TEST_EXPECTED_COMPILER=${libhello_expected_compiler}"

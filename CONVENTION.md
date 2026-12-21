@@ -104,11 +104,6 @@ each spec file.
   subdirectory (`hello::core`), internals in `details`, programs in
   `<name>_app` ([CODE-14](docs/spec/code.md#code-14) to
   [CODE-19](docs/spec/code.md#code-19)).
-- Platform code in a directory of its own that CMake adds; where `#if`
-  is unavoidable, only `<pkg>/<pkg>/private/build_config.hpp` tests the
-  compiler's and the platform's macros, and code reads its flags with
-  `#if LIBHELLO_IS(OS_LINUX)` ([CODE-39](docs/spec/code.md#code-39) to
-  [CODE-41](docs/spec/code.md#code-41)).
 - RAII and no `new`/`delete`, the rule of zero, `explicit`, `override`,
   `enum class`, `nullptr`, no C-style casts, `[[nodiscard]]` on results
   that must not be ignored ([CODE-22](docs/spec/code.md#code-22) to
@@ -117,6 +112,22 @@ each spec file.
   a TODO reads `TODO(<issue or phase>): <next action>`
   ([CODE-34](docs/spec/code.md#code-34) to
   [CODE-37](docs/spec/code.md#code-37)).
+
+## Platform code
+
+- Code for one platform lives in a directory of its own (`posix/`,
+  `generic/`), chosen by the cache variable `LIBHELLO_PLATFORM`; one
+  declaration in `private/`, one definition and one unit test per
+  directory ([PLAT-1](docs/spec/platform.md#plat-1) to
+  [PLAT-3](docs/spec/platform.md#plat-3)).
+- Where `#if` is unavoidable, only `<pkg>/<pkg>/private/build_config.hpp`
+  tests the compiler's and the platform's macros; code reads its flags
+  with `#if LIBHELLO_IS(OS_LINUX)`, never with `#ifdef`
+  ([PLAT-4](docs/spec/platform.md#plat-4),
+  [PLAT-5](docs/spec/platform.md#plat-5)).
+- The header is tested against the target CMake found, and a mistyped
+  flag, a missing include and an unknown target do not compile
+  ([PLAT-6](docs/spec/platform.md#plat-6)).
 
 ## Tests
 

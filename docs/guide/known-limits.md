@@ -16,7 +16,7 @@ a defined handling.
 | vcpkg dependencies without sanitizers | ASan finds no errors in their code | Own triplet with `-fsanitize`, not tested |
 | Public vcpkg registry not tested | The proxy of the test environment blocks release archives from GitHub | Tested through an overlay port that fetches via Git |
 | The layout checks of LAY-6 and LAY-13 are heuristics | Some violations pass, a `#` in a string can hide or invent a finding | The standalone builds are the real check ([nested workspaces](nested-workspaces.md#checks)) |
-| The layout checks of CODE-40 and CODE-41 see preprocessor lines only | A predefined macro in C++ code (`static_assert(__GNUC__ >= 13)`) or in a block comment passes or is reported | Review; a mistyped flag and a missing include are compile errors in every build ([code guide](code.md#platform-code)) |
+| The layout checks of PLAT-4 and PLAT-5 see preprocessor lines only | A predefined macro in C++ code (`static_assert(__GNUC__ >= 13)`) or in a block comment passes or is reported | Review; a mistyped flag and a missing include are compile errors in every build ([platform guide](platform.md#flags)) |
 
 ## Not tested
 
@@ -30,7 +30,7 @@ a defined handling.
   ([ADR-131](https://github.com/dirkjink/NewGUI/blob/main/docs/adr/131-export-macros-and-hidden-visibility.md)).
 - **Other targets in the build configuration header:** it knows Linux,
   GCC and Clang. The traps of other targets in the
-  [code guide](code.md#platform-code) come from the compilers'
+  [platform guide](platform.md#build-config) come from the compilers'
   documentation; only `-U__linux__`, which simulates an unknown target, is
   tested.
 - **Installed modules:** building and testing a module in the build tree

@@ -4,7 +4,9 @@ Rules for the C and C++ code of the workspace's packages. Keywords and the
 rule format: [specification](index.md). The reasons, the survey data
 behind the choices and what the configuration files do are in the
 [code guide](../guide/code.md). Code under `third_party/` and `external/`
-keeps its own style ([DEP-22](dependencies.md#dep-22)).
+keeps its own style ([DEP-22](dependencies.md#dep-22)). Code that depends
+on the build target follows the rules of [platform code](platform.md) as
+well.
 
 A Core Guidelines identifier in brackets, such as (R.11), names the
 [C++ Core Guidelines](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines)
@@ -367,55 +369,6 @@ from `<stdbool.h>`.
 
 - *Enforced by:* [review](enforcement.md#review)
 - *Rationale:* [C language rules](../guide/code.md#c-rules)
-
-## Platform code
-
-### CODE-39: Platform code in translation units of its own {#code-39}
-
-Code that compiles only for some operating systems, compilers or
-architectures SHOULD live in a directory of its own (such as `posix/` and
-`generic/`) that the package's `CMakeLists.txt` adds for the target
-([CMK-11](cmake.md#cmk-11)): one declaration in a shared header, one
-definition per directory. A preprocessor condition on the build target
-SHOULD be used only where such a directory cannot do the job: around an
-`#include`, around a declaration, or for a few lines that would otherwise
-duplicate a file.
-
-- *Enforced by:* [review](enforcement.md#review)
-- *Rationale:* [Platform code](../guide/code.md#platform-code)
-
-### CODE-40: One header tests the build target {#code-40}
-
-The macros that a compiler, a platform or its C and C++ libraries
-predefine for the build target (`_WIN32`, `__linux__`, `__clang__`,
-`__GNUC__`, `_MSC_VER`, `__x86_64__`, `__GLIBCXX__`, …) MUST be tested only
-in the package's build configuration header:
-`<pkg>/<pkg>/private/build_config.hpp`, or
-`<pkg>/<pkg>/details/build_config.hpp` if a public header needs it
-([LAY-4](layout.md#lay-4)); `build_config.h` in a C package. A package MUST
-have at most one. The header MUST stop the build with `#error` on a target
-it does not know. Standard feature tests (`__has_include`,
-`__has_cpp_attribute`, `__cplusplus`, `__cpp_*`, `__cpp_lib_*`) test no
-build target and MAY be used anywhere.
-
-- *Enforced by:* [layout checker](enforcement.md#layout) (heuristic: the
-  preprocessor lines); [review](enforcement.md#review) (the `#error`)
-- *Rationale:* [Platform code](../guide/code.md#platform-code)
-
-### CODE-41: Flags are read through `<PKG>_IS()` {#code-41}
-
-The build configuration header MUST define each property of the target it
-knows as a function-like macro `<PKG>_FLAG_<NAME>()` that expands to `true`
-or `false` (in C to `1` or `0`), and the macro `<PKG>_IS(<NAME>)` that
-reads one (`LIBHELLO_IS(OS_LINUX)`). Every other file MUST read a flag
-through `<PKG>_IS()` only, and MUST NOT test it with `#ifdef`, `#ifndef` or
-`defined()`.
-
-- *Enforced by:* [layout checker](enforcement.md#layout) (`#ifdef`,
-  `#ifndef` and `defined()` of a flag);
-  [compiler warnings as errors](enforcement.md#compile) (an unknown flag
-  or a missing include does not compile)
-- *Rationale:* [Platform code](../guide/code.md#platform-code)
 
 ## Comments and documentation
 

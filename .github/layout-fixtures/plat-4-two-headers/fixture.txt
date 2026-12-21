@@ -1,4 +1,4 @@
 base: valid-flat
-expect: CODE-40
+expect: PLAT-4
 A package with a build configuration header in details/ and another in
 private/: two files would test the build target.
