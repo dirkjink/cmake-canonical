@@ -1,4 +1,4 @@
-#include <libcore/private/build_config.hpp>
+#include <libcore/private/platform_config.hpp>
 
 // Flags through LIBCORE_IS(), standard feature tests anywhere (PLAT-4,
 // PLAT-5); a word like __linux__ in a comment is no test.

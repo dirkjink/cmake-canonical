@@ -178,8 +178,8 @@ The `CMakeLists.txt` of the template's `libhello` explains every part:
 - one `lib<name>_add_unit_test()` per unit test, and
   `lib<name>_add_fuzz_target()` per fuzz target (none at first);
 - remove the platform section (`posix/`, `generic/`) unless the project
-  needs one ([PLAT-2](../spec/platform.md#plat-2)), and the section "Build
-  configuration" with `private/build_config.hpp` and its tests unless the
+  needs one ([PLAT-2](../spec/platform.md#plat-2)), and the section "Platform
+  configuration" with `private/platform_config.hpp` and its tests unless the
   code branches on the build target ([PLAT-4](../spec/platform.md#plat-4));
 - remove the functional tests (`add_subdirectory(tests)`) until the package
   has some.

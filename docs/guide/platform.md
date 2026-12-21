@@ -85,28 +85,50 @@ directory.
   the chosen directory shows that it was built in, and the job "Platform
   switches" runs the test of every directory ([the switch](#switch)).
 
-## The build configuration header {#build-config}
+## The platform configuration header {#platform-config}
 
 **Where `#if` remains, one header knows the target**
-([PLAT-4](../spec/platform.md#plat-4)): `libhello/private/build_config.hpp`.
-The predefined macros have traps that are solved there once, instead of
-in every `#if`:
+([PLAT-4](../spec/platform.md#plat-4)): `libhello/private/platform_config.hpp`.
+It recognizes Linux, macOS and Windows, and GCC, Clang and MSVC. The
+workspace supports Linux with GCC and Clang only
+([TOOL-2](../spec/toolset.md#tool-2), [TOOL-5](../spec/toolset.md#tool-5));
+the other branches are prepared, so that a project that adds macOS or
+Windows finds their flags in place, and tested by compiling for those
+targets ([tests](#tests)). The predefined macros have traps that are solved
+there once, instead of in every `#if`. Which compiler defines what was
+read from Clang 18 for each target (`clang++ --target=<triple> -dM -E`),
+and the test checks the header against it *(tested)*:
 
-- Clang defines `__GNUC__` as well (as `4`, *tested* with Clang 18), so
-  `__clang__` has to be tested first. The header's unit test compares its
-  flags with the compiler CMake found; with `__GNUC__` tested first, it
-  fails in the Clang build *(tested)*.
+| Target | Predefined (excerpt) | Trap |
+| --- | --- | --- |
+| Linux, Clang | `__linux__`, `__clang__`, `__GNUC__` (4) | Clang is no GCC: `__clang__` is tested before `__GNUC__` |
+| Android | `__linux__`, `__ANDROID__` | not Linux in the sense of the workspace: rejected |
+| macOS | `__APPLE__`, `__MACH__`, `__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__`, `TARGET_OS_OSX` 1 | `__APPLE__` and `__MACH__` alone also hold for iOS |
+| iOS | `__APPLE__`, `__MACH__`, `__ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__` | no macOS deployment target macro: rejected |
+| Windows, clang-cl | `_WIN32`, `_WIN64`, `_MSC_VER`, `__clang__` | Clang is no MSVC: `__clang__` is tested before `_MSC_VER` |
+| Windows, MinGW (Clang) | `_WIN32`, `__MINGW32__`, `__GNUC__`, `__clang__` | `_WIN32` names Windows for every compiler |
+
+- **macOS without an SDK header:** the deployment target macro
+  `__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__` is set by Clang and by
+  GCC (in `darwin_cpp_builtins` of its Darwin target code) for macOS only,
+  so the header does not include `<TargetConditionals.h>`, which only an
+  Apple SDK has. Clang 18 predefines `TARGET_OS_OSX` as well *(tested)*;
+  the header does not rely on it, since Apple documents
+  `<TargetConditionals.h>` as its source.
+- **The flags describe the target, not the switch:** with
+  `-DLIBHELLO_PLATFORM=generic` on Linux, `OS_LINUX` is still true
+  ([PLAT-2](../spec/platform.md#plat-2)).
+- **clang-cl is `COMPILER_CLANG`:** whether it speaks MSVC's dialect is no
+  property of the compiler; what the Windows ABI needs is a question of
+  `OS_WINDOWS`.
 - With GNU extensions, GCC predefines `linux` and `unix` *(tested:
   `-std=gnu++20`, not with `-std=c++20`, [CODE-2](../spec/code.md#code-2))*.
-- From the compilers' documentation, not tested here
-  ([TOOL-2](../spec/toolset.md#tool-2)): Android defines `__linux__`,
-  clang-cl defines `_MSC_VER` and `__clang__`, MinGW defines `_WIN32` and
-  `__GNUC__`, Cygwin defines no `_WIN32`, and MSVC reports `__cplusplus` as
-  `199711L` unless `/Zc:__cplusplus` is given.
+- From the compilers' documentation, not tested here: Cygwin defines no
+  `_WIN32` and is rejected, and MSVC reports `__cplusplus` as `199711L`
+  unless `/Zc:__cplusplus` is given.
 
 The header ends with `#error` on a target it does not know, so a new
-platform stops the build there instead of leaving every flag false. The
-template's header knows what the workspace supports: Linux, GCC and Clang.
+platform stops the build there instead of leaving every flag false.
 Standard feature tests such as `__has_include` and `__cpp_lib_*` ask for a
 feature, not a target; they stay where they are needed.
 
@@ -137,8 +159,9 @@ it on, and warnings are build policy, which whoever builds decides
 function-like macro makes the mistake an error in every build.
 
 - **`true` and `false`:** in a C++ `#if` they are `1` and `0`; the
-  constants in `hello::details` (`os_linux`, `compiler_clang`,
-  `compiler_gcc`) take a flag without a conversion, for `if constexpr`.
+  constants in `hello::details` (`os_linux`, `os_macos`, `os_windows`,
+  `compiler_clang`, `compiler_gcc`, `compiler_msvc`) take a flag without a
+  conversion, for `if constexpr`.
   With `1` and `0`, the constant `LIBHELLO_IS(OS_LINUX) == 1` expands to
   `(1) == 1`, which clang-tidy 20 reports as `misc-redundant-expression`,
   and `> 0` as well *(tested)*. In C before C23, `true` is a macro of
@@ -157,23 +180,35 @@ function-like macro makes the mistake an error in every build.
 ## Tests {#tests}
 
 **What the tests show** ([PLAT-6](../spec/platform.md#plat-6)), in
-`libhello/CMakeLists.txt`, section "Build configuration":
+`libhello/CMakeLists.txt`, section "Platform configuration":
 
-- `libhello.private.build_config.test` reads, in `#if`, the flags that
-  CMake's `CMAKE_SYSTEM_NAME` and `CMAKE_CXX_COMPILER_ID` name, and checks
-  that exactly one compiler constant is true.
+- `libhello.private.platform_config.test` reads, in `#if`, the flags that
+  CMake's `CMAKE_SYSTEM_NAME` and `CMAKE_CXX_COMPILER_ID` name (Linux,
+  Darwin, Windows; GNU, Clang, MSVC), and checks that exactly one flag and
+  one constant of each group is true.
 - Three tests compile a file that must not compile, through
   `cmake/libhello-expect-compile-error.cmake`, which checks the exit code
   and the diagnostic, since `WILL_FAIL` would count a mistyped path as the
   expected error: a mistyped flag (`unknown-flag`), a file without the
   header (`not-included`), and a target the header does not know,
-  simulated by removing `__linux__` with `-U__linux__` (`unsupported-os`).
+  simulated by removing `__linux__`, `__APPLE__` and `_WIN32` (`unsupported-os`).
+- `libhello.private.platform_config.targets`, in the Clang builds only,
+  compiles the unit test's source for every target of the table above
+  with `--target`, syntax only, through `cmake/libhello-check-targets.cmake`:
+  the source includes nothing but the header, so no SDK or system header
+  of the target is needed, and with `LIBHELLO_TEST_SYNTAX_ONLY` its checks
+  become a `static_assert`. MSVC and GCC on macOS and MinGW are simulated
+  by removing `__clang__`, which leaves `_MSC_VER` or `__GNUC__`. Android
+  and iOS must stop with "unsupported operating system".
 
 Each fails when its mistake is allowed *(tested: flags defined as plain 0
 or 1 let `unknown-flag` fail with "compiled, but must not"; the input of
-`not-included` with the header included lets `not-included` fail)*. The
-tests call the compiler directly with GCC's and Clang's options, as
-[TOOL-5](../spec/toolset.md#tool-5) allows.
+`not-included` with the header included lets `not-included` fail; macOS
+recognized by `__APPLE__` alone lets `targets` fail for iOS, `_MSC_VER`
+tested before `__clang__` for clang-cl, and Android not excluded for
+Android)*. The tests call the compiler with GCC's and Clang's options, as
+[TOOL-5](../spec/toolset.md#tool-5) allows; with MSVC they are not
+registered.
 
 ## Adding a platform {#adding-a-platform}
 
@@ -188,13 +223,16 @@ tests call the compiler directly with GCC's and Clang's options, as
    ([PLAT-2](../spec/platform.md#plat-2)). The job "Platform switches"
    builds every value on Linux; a value that builds only on the new
    platform needs that platform's CI to take it over there.
-3. **The flags, if `#if` needs them:** one `#elif` in `build_config.hpp`
-   that defines every flag of the group, the new one `true`, the others
+3. **The flags, if `#if` needs them:** macOS and Windows have theirs
+   already. For another target, one `#elif` in `platform_config.hpp` that
+   defines every flag of the group, the new one `true`, the others
    `false`; the other branches define the new flag as `false`. Test the
    most specific macro first, as `__clang__` before `__GNUC__`.
-4. **The tests:** map CMake's name of the target to the new flag in the
-   section "Build configuration", and let `unsupported-os` also remove the
-   new platform's macro, so that it simulates an unknown target there too.
+4. **The tests:** map CMake's name of the target to its flag in the
+   section "Platform configuration" (done for Darwin, Windows and MSVC),
+   give the target a line in `cmake/libhello-check-targets.cmake`, and let
+   `unsupported-os` also remove its macro, so that it simulates an unknown
+   target there too.
 
 ## What the layout checker sees {#checks}
 

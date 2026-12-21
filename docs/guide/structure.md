@@ -208,7 +208,7 @@ libhello/libhello/
 │   └── text.test.cpp
 ├── details/
 ├── private/
-│   ├── build_config.hpp    # the one file that tests the build target (PLAT-4)
+│   ├── platform_config.hpp # the one file that tests the build target (PLAT-4)
 │   └── platform.hpp        # internal, never installed
 ├── posix/                  # added conditionally: own CMakeLists.txt
 │   ├── CMakeLists.txt
@@ -320,7 +320,7 @@ chooses between `posix/` and `generic/`. With `generic`, its test runs
 instead of the POSIX test, and an invalid value stops with a clear message
 (tested). The `CMakeLists.txt` in the subdirectory is not installed,
 because only listed headers are installed (tested). The rules for the
-switch, the platform directories and the build configuration header,
+switch, the platform directories and the platform configuration header,
 which `#if` reads where a file cannot be split by platform, are
 [PLAT-1 to PLAT-6](../spec/platform.md#plat-1), explained in the
 [platform guide](platform.md).

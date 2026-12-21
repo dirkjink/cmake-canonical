@@ -57,8 +57,9 @@
 # PLAT-4  the macros a compiler or platform predefines for the build target
 #         (_WIN32, __linux__, __clang__, __GNUC__, ...) are tested in the
 #         #if, #elif, #ifdef and #ifndef lines of a package only in its
-#         <name>/details/build_config.hpp or <name>/private/build_config.hpp
-#         (.h in C), and a package has at most one of them
+#         <name>/details/platform_config.hpp or
+#         <name>/private/platform_config.hpp (.h in C), and a package has at
+#         most one of them
 # PLAT-5  outside that header, no #ifdef, #ifndef or defined() of the
 #         package's flags <PKG>_FLAG_*
 #
@@ -663,7 +664,9 @@ set(target_macros
   __aarch64__ _M_ARM64 __arm__ _M_ARM __riscv __powerpc64__ __s390x__
   __GLIBC__ __GLIBCXX__ _LIBCPP_VERSION _MSVC_STL_VERSION)
 list(JOIN target_macros "|" target_macro_alternatives)
-set(target_macro_re "${word_start}(${target_macro_alternatives}|TARGET_OS_[A-Z0-9_]+)([^A-Za-z0-9_]|$)")
+# Apple targets: the TARGET_OS_* of <TargetConditionals.h>, which newer Clang
+# predefines as well, and the deployment target macros __ENVIRONMENT_*__.
+set(target_macro_re "${word_start}(${target_macro_alternatives}|TARGET_OS_[A-Z0-9_]+|__ENVIRONMENT_[A-Z0-9_]+__)([^A-Za-z0-9_]|$)")
 foreach(path IN LISTS packages)
   layout_id(id "${path}")
   layout_get(name LAYOUT_PKG_${id}_NAME)
@@ -678,8 +681,8 @@ foreach(path IN LISTS packages)
       continue()
     endif()
     string(SUBSTRING "${file}" ${path_length} -1 rest)
-    if(rest STREQUAL "${name}/details/build_config.hpp" OR rest STREQUAL "${name}/private/build_config.hpp"
-       OR rest STREQUAL "${name}/details/build_config.h" OR rest STREQUAL "${name}/private/build_config.h")
+    if(rest STREQUAL "${name}/details/platform_config.hpp" OR rest STREQUAL "${name}/private/platform_config.hpp"
+       OR rest STREQUAL "${name}/details/platform_config.h" OR rest STREQUAL "${name}/private/platform_config.h")
       list(APPEND headers "${file}")
     else()
       list(APPEND package_sources "${file}")
@@ -688,7 +691,7 @@ foreach(path IN LISTS packages)
   list(LENGTH headers header_count)
   if(header_count GREATER 1)
     list(JOIN headers ", " header_list)
-    finding(PLAT-4 "${path}" "has more than one build configuration header (${header_list}), one tests the build target")
+    finding(PLAT-4 "${path}" "has more than one platform configuration header (${header_list}), one tests the build target")
   endif()
   foreach(file IN LISTS package_sources)
     file(READ "${root}/${file}" text)
@@ -712,7 +715,7 @@ foreach(path IN LISTS packages)
       endif()
     endforeach()
     if(NOT raw_macro STREQUAL "")
-      finding(PLAT-4 "${file}" "tests ${raw_macro}, which only ${path}/${name}/private/build_config.hpp (details/ if a public header needs it) tests, read its flag with ${upper_name}_IS(<flag>)")
+      finding(PLAT-4 "${file}" "tests ${raw_macro}, which only ${path}/${name}/private/platform_config.hpp (details/ if a public header needs it) tests, read its flag with ${upper_name}_IS(<flag>)")
     endif()
     if(NOT flag_test STREQUAL "")
       finding(PLAT-5 "${file}" "tests ${flag_test} with #ifdef, #ifndef or defined(), which is always true, read it with #if ${upper_name}_IS(<flag>)")

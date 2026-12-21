@@ -4,7 +4,7 @@ Why the C and C++ code of this workspace looks the way it does. The rules
 are in the specification: [code](../spec/code.md) (CODE-1 to CODE-38) and,
 for warnings, static analysis and spelling, [quality](../spec/quality.md);
 how the checks work is in the [quality guide](quality.md). Code that
-depends on the build target, and the build configuration header, are
+depends on the build target, and the platform configuration header, are
 explained in the [platform guide](platform.md). Statements
 marked *(tested)* were verified on this workspace with the tool versions
 of [toolset](../spec/toolset.md).
