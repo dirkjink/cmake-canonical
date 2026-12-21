@@ -177,6 +177,37 @@ function-like macro makes the mistake an error in every build.
   ([QA-5](../spec/quality.md#qa-5)): only the preprocessor can steer an
   `#include`.
 
+## The compiler's version {#compiler-version}
+
+`hello::details::compiler_version` holds the compiler's version as one
+`int`, `version_number(major, minor, patch)`: major·10'000'000 +
+minor·100'000 + patch, the scheme of
+[Boost.Predef](https://www.boost.org/libs/predef)'s `BOOST_VERSION_NUMBER`,
+with major and minor up to 99 and patch up to 99999, so it fits 32 bits.
+GCC 13.3.0 is 130'300'000, Clang 18.1.3 is 180'100'003 *(tested: the unit
+test compares it with CMake's `CMAKE_CXX_COMPILER_VERSION` in the GCC and
+the Clang build, and fails with Clang's minor and patch swapped)*.
+
+- **A number, not a struct:** it compares with `<` and `>=` as it is. A
+  struct would need comparison operators written by hand, since `<compare>`
+  is a standard header and the platform configuration header includes
+  none, so that it compiles for every target ([tests](#tests)).
+- **Only together with a compiler constant:**
+  `if constexpr (details::compiler_gcc && details::compiler_version < details::version_number(14, 0, 0))`.
+  GCC, Clang and MSVC count apart. Clang reports itself as GCC 4.2.1 in
+  `__GNUC__` *(tested)*, which is why the header reads `__clang_major__`
+  for Clang; Apple Clang reports Apple's version numbers (not tested here).
+- **MSVC:** major and minor come from `_MSC_VER` (1940 is 19.40), the
+  patch is the build number in `_MSC_FULL_VER`, as CMake reports MSVC's
+  version (19.40.33811.0). The expression compiles in the test
+  `targets` with clang-cl's values (19.33.0); it is not tested against
+  MSVC.
+- **No `#if` form:** code that needs a version in the preprocessor, such as
+  an `#include` only newer compilers have, asks for the feature instead
+  (`__has_include`, `__cpp_lib_*`), or the header gets a flag of its own
+  for it; the version macros stay in the header
+  ([PLAT-4](../spec/platform.md#plat-4)).
+
 ## Tests {#tests}
 
 **What the tests show** ([PLAT-6](../spec/platform.md#plat-6)), in
@@ -184,8 +215,9 @@ function-like macro makes the mistake an error in every build.
 
 - `libhello.private.platform_config.test` reads, in `#if`, the flags that
   CMake's `CMAKE_SYSTEM_NAME` and `CMAKE_CXX_COMPILER_ID` name (Linux,
-  Darwin, Windows; GNU, Clang, MSVC), and checks that exactly one flag and
-  one constant of each group is true.
+  Darwin, Windows; GNU, Clang, MSVC), checks that exactly one flag and one
+  constant of each group is true, and compares `compiler_version` with
+  `CMAKE_CXX_COMPILER_VERSION` ([the compiler's version](#compiler-version)).
 - Three tests compile a file that must not compile, through
   `cmake/libhello-expect-compile-error.cmake`, which checks the exit code
   and the diagnostic, since `WILL_FAIL` would count a mistyped path as the

@@ -74,12 +74,14 @@ build target and MAY be used anywhere.
 
 ### PLAT-5: Flags are read through `<PKG>_IS()` {#plat-5}
 
-The platform configuration header MUST define each property of the target it
-knows as a function-like macro `<PKG>_FLAG_<NAME>()` that expands to `true`
-or `false` (in C to `1` or `0`), and the macro `<PKG>_IS(<NAME>)` that
-reads one (`LIBHELLO_IS(OS_LINUX)`). Every other file MUST read a flag
-through `<PKG>_IS()` only, and MUST NOT test it with `#ifdef`, `#ifndef` or
-`defined()`.
+The platform configuration header MUST define each yes-or-no property of
+the target it knows as a function-like macro `<PKG>_FLAG_<NAME>()` that
+expands to `true` or `false` (in C to `1` or `0`), and the macro
+`<PKG>_IS(<NAME>)` that reads one (`LIBHELLO_IS(OS_LINUX)`). Every other
+file MUST read a flag through `<PKG>_IS()` only, and MUST NOT test it with
+`#ifdef`, `#ifndef` or `defined()`. A property with a value, such as the
+compiler's version, MAY be a constant in the namespace `details`
+(`hello::details::compiler_version`).
 
 - *Enforced by:* [layout checker](enforcement.md#layout) (`#ifdef`,
   `#ifndef` and `defined()` of a flag);
@@ -91,7 +93,8 @@ through `<PKG>_IS()` only, and MUST NOT test it with `#ifdef`, `#ifndef` or
 
 A package with a platform configuration header MUST have a unit test that
 compares its flags with the target CMake found (`CMAKE_SYSTEM_NAME`,
-`CMAKE_CXX_COMPILER_ID`), and tests that show, by the compiler's exit code
+`CMAKE_CXX_COMPILER_ID`) and its compiler version, if it has one, with
+`CMAKE_CXX_COMPILER_VERSION`, and tests that show, by the compiler's exit code
 and its diagnostic, that a mistyped flag, a file that reads a flag without
 the header, and a target the header does not know do not compile. Where
 the compiler is Clang, a test MUST also compile the header with `--target`

@@ -34,7 +34,9 @@ a defined handling.
   Clang's `--target` for them, syntax only, in the Clang builds; MSVC and
   GCC on macOS and MinGW are simulated by removing `__clang__`
   ([platform guide](platform.md#tests)). Cygwin and MSVC's `__cplusplus`
-  are from the compilers' documentation, not tested.
+  are from the compilers' documentation, not tested, and so is the MSVC
+  branch of `compiler_version`
+  ([platform guide](platform.md#compiler-version)).
 - **Installed modules:** building and testing a module in the build tree
   is checked; consuming an installed module from another project is not.
 - **`import std;`:** still experimental in CMake and therefore
