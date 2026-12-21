@@ -82,4 +82,27 @@ inline constexpr bool os_windows = LIBHELLO_IS(OS_WINDOWS);
 inline constexpr bool compiler_clang = LIBHELLO_IS(COMPILER_CLANG);
 inline constexpr bool compiler_gcc = LIBHELLO_IS(COMPILER_GCC);
 inline constexpr bool compiler_msvc = LIBHELLO_IS(COMPILER_MSVC);
+
+// A version as one number, in the scheme of Boost.Predef's
+// BOOST_VERSION_NUMBER: major * 10'000'000 + minor * 100'000 + patch, with
+// major and minor up to 99 and patch up to 99999, so it fits 32 bits and
+// compares with < and >=.
+constexpr int version_number(int major, int minor, int patch) {
+  return (major * 10'000'000) + (minor * 100'000) + patch;
+}
+
+// The compiler's version: GCC 13.3.0 is version_number(13, 3, 0). MSVC's
+// patch is the build number of _MSC_FULL_VER, as in CMake's version of it
+// (19.40.33811). Compare it only together with a compiler constant: GCC,
+// Clang and MSVC count apart, and Apple Clang counts versions of its own.
+#if LIBHELLO_IS(COMPILER_CLANG)
+inline constexpr int compiler_version =
+    version_number(__clang_major__, __clang_minor__, __clang_patchlevel__);
+#elif LIBHELLO_IS(COMPILER_GCC)
+inline constexpr int compiler_version =
+    version_number(__GNUC__, __GNUC_MINOR__, __GNUC_PATCHLEVEL__);
+#else
+inline constexpr int compiler_version =
+    version_number(_MSC_VER / 100, _MSC_VER % 100, _MSC_FULL_VER % 100'000);
+#endif
 }  // namespace hello::details

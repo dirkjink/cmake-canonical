@@ -206,10 +206,21 @@ if(libhello_unit_tests)
   else()
     set(libhello_expected_compiler UNSUPPORTED_COMPILER)
   endif()
+  # CMAKE_CXX_COMPILER_VERSION as hello::details::compiler_version counts:
+  # major * 10'000'000 + minor * 100'000 + patch (13.3.0, 19.40.33811.0).
+  string(REGEX MATCH "^([0-9]+)(\\.([0-9]+))?(\\.([0-9]+))?" unused "${CMAKE_CXX_COMPILER_VERSION}")
+  set(libhello_version_parts "${CMAKE_MATCH_1}" "${CMAKE_MATCH_3}" "${CMAKE_MATCH_5}")
+  list(TRANSFORM libhello_version_parts REPLACE "^$" "0")
+  list(GET libhello_version_parts 0 libhello_major)
+  list(GET libhello_version_parts 1 libhello_minor)
+  list(GET libhello_version_parts 2 libhello_patch)
+  math(EXPR libhello_expected_compiler_version
+    "${libhello_major} * 10000000 + ${libhello_minor} * 100000 + ${libhello_patch}")
   libhello_add_unit_test(libhello/private/platform_config.test.cpp)
   target_compile_definitions(libhello.private.platform_config.test PRIVATE
     LIBHELLO_TEST_EXPECTED_OS=${libhello_expected_os}
-    LIBHELLO_TEST_EXPECTED_COMPILER=${libhello_expected_compiler})
+    LIBHELLO_TEST_EXPECTED_COMPILER=${libhello_expected_compiler}
+    LIBHELLO_TEST_EXPECTED_COMPILER_VERSION=${libhello_expected_compiler_version})
 endif()
 if(libhello_unit_tests AND NOT MSVC)
   set(libhello_compile_check ${CMAKE_COMMAND}
