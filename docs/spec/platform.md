@@ -33,7 +33,9 @@ MUST stop the configuration with `FATAL_ERROR`. The package MUST add
 exactly the chosen directory, which has a `CMakeLists.txt` of its own
 ([CMK-11](cmake.md#cmk-11)).
 
-- *Enforced by:* [review](enforcement.md#review)
+- *Enforced by:* [platform switches](enforcement.md#platforms) (`auto`,
+  every value, a value outside them); [review](enforcement.md#review)
+  (exactly the chosen directory added)
 - *Rationale:* [The switch](../guide/platform.md#switch)
 
 ### PLAT-3: One declaration, one definition per platform {#plat-3}
@@ -45,9 +47,9 @@ namespace `details` of the package ([CODE-16](code.md#code-16)). Every
 platform directory MUST have a unit test of its own
 ([TEST-1](testing.md#test-1)).
 
-- *Enforced by:* [unit and functional tests](enforcement.md#tests) (the
-  test of the chosen directory); [review](enforcement.md#review) (a test
-  for every directory)
+- *Enforced by:* [platform switches](enforcement.md#platforms) (every
+  directory built and tested); [review](enforcement.md#review) (a unit
+  test for every directory)
 - *Rationale:* [The interface](../guide/platform.md#interface)
 
 ## The build configuration header

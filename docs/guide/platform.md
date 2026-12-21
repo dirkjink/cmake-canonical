@@ -43,12 +43,26 @@ keeps the target, is in the
 - **A cache variable, not a fixed choice:** a build can take another
   directory than `auto` would, such as the portable fallback on Linux;
   with `-DLIBHELLO_PLATFORM=generic`, `libhello.generic.platform.test`
-  runs instead of the POSIX test *(tested)*. CI builds `auto` only.
+  runs instead of the POSIX test *(tested)*.
 - **`STRINGS`** offers the values as a list in `ccmake` and `cmake-gui`.
 - **`FATAL_ERROR` on any other value:** a mistyped value would otherwise
   build a directory nobody chose, or none.
   `-DLIBHELLO_PLATFORM=posx` stops with "LIBHELLO_PLATFORM must be auto,
   posix or generic, not 'posx'" *(tested)*.
+
+**CI builds every value**, not only the one `auto` picks: the job
+"Platform switches" ([platform switches](../spec/enforcement.md#platforms))
+runs `.github/scripts/check-platforms.sh`. It configures the preset `ci`
+once and finds the switches in the cache, where CMake keeps a variable's
+`STRINGS` (`LIBHELLO_PLATFORM-STRINGS:INTERNAL=auto;posix;generic`), so
+the workflow keeps no list of packages or values. For each switch it
+checks that the values include `auto`, builds and tests every other value
+with the preset `ci`, and expects `not-a-platform` to stop the
+configuration. A broken `generic/platform.cpp`, a switch that accepts any
+value, and `STRINGS` without `auto` each make it fail with the rule's ID
+*(tested)*. Since the workspace supports Linux only, every value has to
+build there; a directory that cannot is code that no supported platform
+tests.
 
 ## The interface {#interface}
 
@@ -68,7 +82,8 @@ directory.
   namespace ([CODE-16](../spec/code.md#code-16)).
 - **A unit test per directory** ([TEST-1](../spec/testing.md#test-1)):
   `posix/platform.test.cpp` and `generic/platform.test.cpp`; the test of
-  the chosen directory shows that it was built in.
+  the chosen directory shows that it was built in, and the job "Platform
+  switches" runs the test of every directory ([the switch](#switch)).
 
 ## The build configuration header {#build-config}
 
@@ -170,7 +185,9 @@ tests call the compiler directly with GCC's and Clang's options, as
    definitions of the declarations in `private/`
    ([PLAT-3](../spec/platform.md#plat-3)); its name joins the `STRINGS`,
    the `auto` branch and the check of `<PKG>_PLATFORM`
-   ([PLAT-2](../spec/platform.md#plat-2)).
+   ([PLAT-2](../spec/platform.md#plat-2)). The job "Platform switches"
+   builds every value on Linux; a value that builds only on the new
+   platform needs that platform's CI to take it over there.
 3. **The flags, if `#if` needs them:** one `#elif` in `build_config.hpp`
    that defines every flag of the group, the new one `true`, the others
    `false`; the other branches define the new flag as `false`. Test the

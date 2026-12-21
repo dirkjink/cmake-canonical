@@ -40,7 +40,7 @@ run.
   in the build tree, fuzz targets in regression mode.
 - *Runs:* the jobs of [compile](#compile) through `ctest` or the workflow
   presets.
-- *Enforces:* CMK-8, TEST-1, TEST-2, TEST-3, TEST-8, CODE-25, PLAT-3, PLAT-6, TOOL-5.
+- *Enforces:* CMK-8, TEST-1, TEST-2, TEST-3, TEST-8, CODE-25, PLAT-6, TOOL-5.
 
 ### Sanitizers {#asan}
 
@@ -82,6 +82,16 @@ run.
 - *Runs:* job "Workspace &lt;name&gt; standalone (gcc-13)", one per nested
   workspace; skipped when there is none.
 - *Enforces:* LAY-6, LAY-13, DEP-1.
+
+### Platform switches {#platforms}
+
+- *What:* every value of every package's switch `<PKG>_PLATFORM`, read
+  from the cache after configuring the preset `ci`
+  (`.github/scripts/check-platforms.sh`): the values include `auto`;
+  every other value configures, builds and passes every test with the
+  preset `ci`; a value outside them stops the configuration.
+- *Runs:* job "Platform switches (gcc-13)".
+- *Enforces:* PLAT-2, PLAT-3.
 
 ### Reproducible build {#reproducible}
 

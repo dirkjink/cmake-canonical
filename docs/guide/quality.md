@@ -59,6 +59,9 @@ ctest --preset multi-debug                        # plain ctest needs -C <config
 cmake --install build/multi --config Debug        # install both into build/multi-install
 cmake --install build/multi --config Release
 
+# Every value of every platform switch <PKG>_PLATFORM, with the preset ci
+.github/scripts/check-platforms.sh
+
 # Layout rules (docs/spec/enforcement.md, "Layout checker") and the checker's own tests
 cmake -P .github/scripts/check-layout.cmake
 cmake -P .github/scripts/check-layout-fixtures.cmake
