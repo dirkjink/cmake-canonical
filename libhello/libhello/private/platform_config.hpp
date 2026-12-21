@@ -35,20 +35,20 @@
 //   header (<TargetConditionals.h>) is needed.
 // - Linux: Android defines __linux__ as well and is no supported platform.
 #if defined(_WIN32)
-#define LIBHELLO_FLAG_OS_LINUX() false
-#define LIBHELLO_FLAG_OS_MACOS() false
-#define LIBHELLO_FLAG_OS_WINDOWS() true
+#  define LIBHELLO_FLAG_OS_LINUX() false
+#  define LIBHELLO_FLAG_OS_MACOS() false
+#  define LIBHELLO_FLAG_OS_WINDOWS() true
 #elif defined(__APPLE__) && defined(__MACH__) && \
     defined(__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__)
-#define LIBHELLO_FLAG_OS_LINUX() false
-#define LIBHELLO_FLAG_OS_MACOS() true
-#define LIBHELLO_FLAG_OS_WINDOWS() false
+#  define LIBHELLO_FLAG_OS_LINUX() false
+#  define LIBHELLO_FLAG_OS_MACOS() true
+#  define LIBHELLO_FLAG_OS_WINDOWS() false
 #elif defined(__linux__) && !defined(__ANDROID__)
-#define LIBHELLO_FLAG_OS_LINUX() true
-#define LIBHELLO_FLAG_OS_MACOS() false
-#define LIBHELLO_FLAG_OS_WINDOWS() false
+#  define LIBHELLO_FLAG_OS_LINUX() true
+#  define LIBHELLO_FLAG_OS_MACOS() false
+#  define LIBHELLO_FLAG_OS_WINDOWS() false
 #else
-#error "libhello: unsupported operating system (Linux, macOS, Windows)"
+#  error "libhello: unsupported operating system (Linux, macOS, Windows)"
 #endif
 
 // Compiler: exactly one flag is true. Clang defines __GNUC__ as well, and as
@@ -57,19 +57,19 @@
 // clang-cl speaks MSVC's dialect is no property of the compiler: OS_WINDOWS
 // answers what the Windows ABI needs.
 #if defined(__clang__)
-#define LIBHELLO_FLAG_COMPILER_CLANG() true
-#define LIBHELLO_FLAG_COMPILER_GCC() false
-#define LIBHELLO_FLAG_COMPILER_MSVC() false
+#  define LIBHELLO_FLAG_COMPILER_CLANG() true
+#  define LIBHELLO_FLAG_COMPILER_GCC() false
+#  define LIBHELLO_FLAG_COMPILER_MSVC() false
 #elif defined(_MSC_VER)
-#define LIBHELLO_FLAG_COMPILER_CLANG() false
-#define LIBHELLO_FLAG_COMPILER_GCC() false
-#define LIBHELLO_FLAG_COMPILER_MSVC() true
+#  define LIBHELLO_FLAG_COMPILER_CLANG() false
+#  define LIBHELLO_FLAG_COMPILER_GCC() false
+#  define LIBHELLO_FLAG_COMPILER_MSVC() true
 #elif defined(__GNUC__)
-#define LIBHELLO_FLAG_COMPILER_CLANG() false
-#define LIBHELLO_FLAG_COMPILER_GCC() true
-#define LIBHELLO_FLAG_COMPILER_MSVC() false
+#  define LIBHELLO_FLAG_COMPILER_CLANG() false
+#  define LIBHELLO_FLAG_COMPILER_GCC() true
+#  define LIBHELLO_FLAG_COMPILER_MSVC() false
 #else
-#error "libhello: unsupported compiler (GCC, Clang, MSVC)"
+#  error "libhello: unsupported compiler (GCC, Clang, MSVC)"
 #endif
 // NOLINTEND(cppcoreguidelines-macro-usage)
 
