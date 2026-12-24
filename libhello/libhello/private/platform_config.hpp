@@ -26,9 +26,10 @@
 #define LIBHELLO_CAT(a, b) LIBHELLO_CAT_(a, b)
 #define LIBHELLO_IS(flag) (LIBHELLO_CAT(LIBHELLO_FLAG_, flag)())
 
-// Operating system: exactly one flag is true. The workspace supports Linux
-// only (rule TOOL-2); macOS and Windows are recognized so that a project that
-// adds them finds their flags here, tested by compiling for them (PLAT-6).
+// Operating system: exactly one flag is true. Linux is the preferred
+// platform and the only one supported at present (rule TOOL-2); macOS and
+// Windows are recognized so that a project that adds them finds their flags
+// here, tested by compiling for them (PLAT-6).
 // - Windows: _WIN32, for 32 and 64 bits, MSVC, clang-cl and MinGW alike.
 // - macOS: __APPLE__ and __MACH__ also hold for iOS, tvOS and watchOS; the
 //   deployment target macro of GCC and Clang is set for macOS only, so no SDK
