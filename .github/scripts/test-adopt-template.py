@@ -146,6 +146,15 @@ class AdoptionTests(unittest.TestCase):
                                cwd=self.root, capture_output=True, text=True)
         self.assertEqual(check.returncode, 0, check.stderr)
 
+    def test_scripts_pass_after_a_name_with_an_underscore(self):
+        # test-reports.py goes with the project and is rewritten too. "_" is
+        # allowed in a package name but not in an SPDX identifier.
+        result = self.adopt("--name", "longer_widget")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        check = subprocess.run([sys.executable, ".github/scripts/test-reports.py"],
+                               cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+
     def test_an_old_clang_format_only_warns(self):
         # clang-format 18 does not know MainIncludeChar: the script does not
         # use it, says what to do, and still adopts the template.
