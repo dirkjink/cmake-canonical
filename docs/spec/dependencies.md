@@ -101,8 +101,10 @@ submodule; FetchContent MAY be used only where neither fits.
 A dependency built from source in the workspace MUST be added as `SYSTEM`
 (`add_subdirectory(... SYSTEM)`, `FetchContent_Declare(... SYSTEM)`)
 inside a `block()` that sets `CMAKE_COMPILE_WARNING_AS_ERROR` to `OFF`,
-sets `CMAKE_CXX_CLANG_TIDY` to an empty string and appends `-w` to
-`CMAKE_CXX_FLAGS`. It MUST NOT clear `CMAKE_CXX_FLAGS`.
+sets `CMAKE_C_CLANG_TIDY` and `CMAKE_CXX_CLANG_TIDY` to an empty string and
+appends `-w` to `CMAKE_C_FLAGS` and `CMAKE_CXX_FLAGS`. It MUST NOT clear
+the flags. The settings of a language the dependency does not use MAY be
+left out.
 
 - *Enforced by:* [review](enforcement.md#review)
 - *Rationale:* [Source builds and the build policy](../guide/dependencies.md#source-builds)

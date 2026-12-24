@@ -8,8 +8,9 @@ endif()
 # The workspace version is the release version: the tag vX.Y.Z and
 # "version-semver" in vcpkg.json must match it (.github/workflows/release.yml,
 # rule REL-2). The packages keep their
-# own versions in their project() calls.
-project(hello-workspace VERSION 0.1.0 LANGUAGES CXX)
+# own versions in their project() calls. Both languages, because the presets
+# set the flags of both; a package enables only the ones it uses.
+project(hello-workspace VERSION 0.1.0 LANGUAGES C CXX)
 
 include(CTest)
 

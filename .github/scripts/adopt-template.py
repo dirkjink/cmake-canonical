@@ -26,7 +26,7 @@ The example of a nested workspace, workspaces/greet/, goes too, unless
 --keep-nested-example is given: its directory, every block between
 "nested-example:begin" and "nested-example:end" (its add_subdirectory() in
 the top-level CMakeLists.txt, its API reference link), and its options and
-targets in CMakePresets.json (LIBGREET_*, libgreet_*). The policy file
+targets in CMakePresets.json (LIBGREET_*, LIBTRIM_* and the like). The policy file
 CMakePresets.policy.json and its include stay: a project without
 workspaces/ is valid with them (docs/spec/presets.md, PRE-3). With --keep-nested-example only the marker lines go. The
 fixtures of the layout checker (.github/layout-fixtures/) stay either way.
@@ -63,7 +63,9 @@ BEGIN, END = "template:begin", "template:end"
 # The example of a nested workspace and what names it outside its directory.
 NESTED_EXAMPLE = Path("workspaces/greet")
 NESTED_BEGIN, NESTED_END = "nested-example:begin", "nested-example:end"
-NESTED_PRESET_PREFIXES = ("LIBGREET_", "libgreet_")
+NESTED_PRESET_PREFIXES = ("LIBGREET_", "libgreet_", "LIBTRIM_", "libtrim_")
+# Names of its packages and targets, not available while it is kept.
+NESTED_NAMES = {"greet", "phrasec", "trim"}
 # A package name is a C++ namespace, a CMake target and a file name at once.
 NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 # vcpkg's rule for the manifest's "name", which is the repository's name.
@@ -103,8 +105,8 @@ def parse_args() -> argparse.Namespace:
         parser.error(f"--name {args.name!r}: lowercase letters, digits and '_', not starting with 'lib'")
     if args.name in RESERVED_NAMES or "__" in args.name:
         parser.error(f"--name {args.name!r} is reserved by C++, CMake or CTest")
-    if args.keep_nested_example and args.name == "greet":
-        parser.error("--name 'greet' conflicts with --keep-nested-example")
+    if args.keep_nested_example and args.name in NESTED_NAMES:
+        parser.error(f"--name {args.name!r} conflicts with --keep-nested-example")
     return args
 
 

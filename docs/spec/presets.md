@@ -57,7 +57,7 @@ pass unnoticed.
 | `tidy` | Ninja | Debug | static | none (clang-tidy while compiling) | – |
 | `asan` | Ninja | Debug | static | unit and functional, with AddressSanitizer and UndefinedBehaviorSanitizer | – |
 | `docs` | Ninja | Debug | static | unit and functional, with coverage, a JUnit report and the API reference | yes |
-| `fuzz` | Ninja | Debug | static | none (libFuzzer executables, Clang only: enabled only when `CXX` names Clang) | – |
+| `fuzz` | Ninja | Debug | static | none (libFuzzer executables, Clang only: enabled only when `CC` and `CXX` name Clang) | – |
 
 - *Enforced by:* [compiler warnings as errors](enforcement.md#compile);
   [sanitizers](enforcement.md#asan); [clang-tidy](enforcement.md#clang-tidy);
@@ -69,8 +69,9 @@ pass unnoticed.
 The hidden preset `base`, which every configure preset inherits, MUST set
 `binaryDir` to `${sourceDir}/build/${presetName}`, `installDir` to
 `${sourceDir}/build/${presetName}-install`, the generator,
-`CMAKE_EXPORT_COMPILE_COMMANDS` to `ON` and `CMAKE_CXX_EXTENSIONS` to
-`OFF`. A preset with another generator MUST have a `binaryDir` of its own.
+`CMAKE_EXPORT_COMPILE_COMMANDS` to `ON`, and `CMAKE_C_EXTENSIONS` and
+`CMAKE_CXX_EXTENSIONS` to `OFF`. A preset with another generator MUST have
+a `binaryDir` of its own.
 
 - *Enforced by:* [review](enforcement.md#review)
 - *Rationale:* [Presets](../guide/structure.md#presets)
@@ -101,6 +102,16 @@ The presets files MUST use schema version 6.
 
 - *Enforced by:* [review](enforcement.md#review)
 - *Rationale:* [IDE support](../guide/ides.md#schema-version)
+
+### PRE-10: The policy covers C and C++ {#pre-10}
+
+The policy file MUST set its flags and tools for C as for C++
+(`CMAKE_C_FLAGS`, `CMAKE_C_CLANG_TIDY` next to their `CXX` counterparts).
+The `project()` call of every workspace MUST therefore enable both
+languages, `LANGUAGES C CXX`; a package MUST enable only those it uses.
+
+- *Enforced by:* [review](enforcement.md#review)
+- *Rationale:* [Warnings](../guide/quality.md#warnings)
 
 ### PRE-9: The vcpkg toolchain and `VCPKG_ROOT` {#pre-9}
 

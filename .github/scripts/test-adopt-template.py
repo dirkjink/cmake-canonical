@@ -92,9 +92,11 @@ class AdoptionTests(unittest.TestCase):
 
     def test_nested_target_collision_leaves_tree_unchanged(self):
         before = self.snapshot()
-        result = self.adopt("--name", "greet", "--keep-nested-example")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(self.snapshot(), before)
+        for name in ("greet", "phrasec", "trim"):
+            with self.subTest(name=name):
+                result = self.adopt("--name", name, "--keep-nested-example")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(self.snapshot(), before)
 
     def test_existing_destination_leaves_tree_unchanged(self):
         (self.root / "libwidget").mkdir()
@@ -126,7 +128,7 @@ class AdoptionTests(unittest.TestCase):
         docs = next(p for p in presets["configurePresets"] if p["name"] == "docs")
         fuzz = next(p for p in presets["configurePresets"] if p["name"] == "fuzz")
         self.assertEqual(docs["cacheVariables"]["LIBGREET_BUILD_API_DOCS"], "ON")
-        self.assertEqual(fuzz["cacheVariables"]["LIBGREET_FUZZING"], "ON")
+        self.assertEqual(fuzz["cacheVariables"], {"LIBGREET_FUZZING": "ON"})
         build = next(p for p in presets["buildPresets"] if p["name"] == "docs")
         self.assertEqual(build["targets"], ["all", "libgreet_api_docs"])
 

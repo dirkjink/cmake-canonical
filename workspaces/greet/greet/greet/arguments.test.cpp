@@ -5,12 +5,13 @@
 
 int main() {
   // What is tested: greet_app::addressee() takes the first argument after
-  //   the program name and falls back to "World" without one.
-  // Success criteria: {"greet", "Ada"} gives "Ada"; {"greet"} gives "World".
+  //   the program name, trims it with the C library libtrim and falls back
+  //   to "World" without one.
+  // Success criteria: {"greet", " Ada "} gives "Ada"; {"greet"} gives "World".
   // Why it matters: it is the program's whole command line handling, and an
   //   off-by-one here would address the program itself.
   std::string program = "greet";
-  std::string name = "Ada";
+  std::string name = " Ada ";
   const std::array<char*, 2> with_name{program.data(), name.data()};
   const std::array<char*, 1> without_name{program.data()};
 

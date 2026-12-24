@@ -10,7 +10,7 @@ List it in the package's `CMakeLists.txt`, in `target_sources()`, next to
 the files of the same kind ([CMK-5](../spec/cmake.md#cmk-5)); a public
 header goes into the file set `HEADERS`, a header of `private/` into the
 file set `private` ([CMK-9](../spec/cmake.md#cmk-9)). Its unit test is a
-`*.test.cpp` next to it, registered with `<pkg>_add_unit_test()`
+`*.test.cpp` (`*.test.c` in C) next to it, registered with `<pkg>_add_unit_test()`
 ([TEST-1](../spec/testing.md#test-1)), and opens with a rationale block
 ([TEST-7](../spec/testing.md#test-7)).
 
@@ -101,6 +101,33 @@ it has been built on its own and tested against its installation.
     installation, static and shared (`.github/scripts/standalone-build.sh`
     does it for every package); `cmake -P .github/scripts/check-layout.cmake`
     green.
+
+## A package in C {#c-package}
+
+The example is the library `workspaces/greet/libtrim/`, which the C++
+program `greet` links like any other library. The steps [above](#package)
+apply; these points differ:
+
+- **Languages:** `project(… LANGUAGES C)` and
+  `target_compile_features(<pkg> PUBLIC c_std_17)`
+  ([CODE-1](../spec/code.md#code-1)), `C_VISIBILITY_PRESET` instead of the
+  C++ properties. The workspace enables both languages
+  ([PRE-10](../spec/presets.md#pre-10)); the presets then apply the same
+  warnings, sanitizers and clang-tidy as to C++.
+- **Files:** `.c` and `.h`, tests in `.test.c`, fuzz targets in `.fuzz.c`
+  ([CODE-3](../spec/code.md#code-3)); the package's helper functions and
+  the API reference (`DOXYGEN_FILE_PATTERNS`) name these suffixes.
+- **Headers:** `extern "C"` guards, so that C++ can include them
+  ([CODE-11](../spec/code.md#code-11)); names with the package's prefix,
+  because C has no namespaces ([CODE-20](../spec/code.md#code-20)).
+- **Style:** a `.clang-format` with `PointerAlignment: Right`
+  ([CODE-12](../spec/code.md#code-12)) and a `.clang-tidy` with the naming
+  options for C ([CODE-20](../spec/code.md#code-20)), both copied from
+  `libtrim`.
+- **Fuzzing:** `fuzz/regression_main.c` replays the corpus; it reads the
+  directory with POSIX functions and gets `_POSIX_C_SOURCE` for that
+  ([CODE-2](../spec/code.md#code-2)). The file declares libFuzzer's entry
+  point without `extern "C"`.
 
 ## A nested workspace
 

@@ -12,10 +12,13 @@ option(GREET_BUILD_TESTS "Build greet unit and functional tests" ${PROJECT_IS_TO
 
 include(GNUInstallDirs)
 
-# In a workspace build the target comes from the sibling package; standalone
-# it is found as an installed package. Same name in both cases.
+# In a workspace build the targets come from the sibling packages; standalone
+# they are found as installed packages. Same names in both cases.
 if(NOT TARGET greet::greet)
   find_package(libgreet 0.1 CONFIG REQUIRED)
+endif()
+if(NOT TARGET trim::trim)
+  find_package(libtrim 0.1 CONFIG REQUIRED)
 endif()
 
 # Everything except main() goes into an object library, so unit tests can link
@@ -28,12 +31,14 @@ target_sources(greet_objects
     BASE_DIRS ${PROJECT_SOURCE_DIR}
     FILES greet/arguments.hpp)
 target_compile_features(greet_objects PUBLIC cxx_std_20)
-target_link_libraries(greet_objects PUBLIC greet::greet)
+target_link_libraries(greet_objects
+  PUBLIC greet::greet
+  PRIVATE trim::trim)
 
 add_executable(greet greet/greet.cpp)
 target_link_libraries(greet PRIVATE greet_objects)
 
-# A relative install RPATH keeps a shared libgreet in the same prefix
+# A relative install RPATH keeps shared libraries in the same prefix
 # loadable and the install relocatable ($ORIGIN: Linux, the only supported
 # platform, docs/spec/toolset.md).
 file(RELATIVE_PATH greet_bin_to_lib

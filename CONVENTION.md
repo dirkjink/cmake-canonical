@@ -93,7 +93,7 @@ each spec file.
 
 - C++20 and C17, without compiler extensions
   ([CODE-1](docs/spec/code.md#code-1), [CODE-2](docs/spec/code.md#code-2)).
-- Files: `.cpp`, `.hpp`, `.test.cpp`, `.cppm`, `.c`, `.h`, named
+- Files: `.cpp`, `.hpp`, `.test.cpp`, `.cppm`, `.c`, `.h`, `.test.c`, named
   `lower_case`; headers use `#pragma once` and compile on their own
   ([CODE-3](docs/spec/code.md#code-3) to [CODE-6](docs/spec/code.md#code-6)).
 - Includes always as `<libhello/core/text.hpp>`, never with `""`, in five

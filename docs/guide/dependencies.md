@@ -73,6 +73,8 @@ block()
   set(CMAKE_COMPILE_WARNING_AS_ERROR OFF)   # the dependency may warn ...
   string(APPEND CMAKE_CXX_FLAGS " -w")      # ... and stays silent; other flags kept
   set(CMAKE_CXX_CLANG_TIDY "")              # the tidy preset skips its sources
+  string(APPEND CMAKE_C_FLAGS " -w")        # the same for sources in C
+  set(CMAKE_C_CLANG_TIDY "")
   FetchContent_MakeAvailable(warny)
 endblock()
 ```

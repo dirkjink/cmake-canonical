@@ -102,6 +102,7 @@ project's versions there instead.
 | What | Minimum | Where the copied files name a version |
 | --- | --- | --- |
 | C++ standard | C++20 | `target_compile_features(... cxx_std_20)` in the package `CMakeLists.txt` files |
+| C standard, for packages in C | C17 | `target_compile_features(... c_std_17)` in the package `CMakeLists.txt` files |
 | CMake | 3.28; 3.30 for the preset `tidy` | `cmake_minimum_required(VERSION 3.28...4.4)` in every `CMakeLists.txt`, `cmakeMinimumRequired` in `CMakePresets.json` and `CMakePresets.policy.json` |
 | CMake presets schema | 6 | `"version"` in `CMakePresets.json` |
 | Ninja | 1.11 | – |

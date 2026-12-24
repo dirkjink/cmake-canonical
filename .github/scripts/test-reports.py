@@ -88,6 +88,24 @@ class CatalogTests(unittest.TestCase):
             catalog.extract_rationales()
         self.assertIn("LIBX_FUZZ_TARGET() has no rationale block", str(raised.exception))
 
+    def test_tests_and_fuzz_targets_in_c_are_found(self):
+        entry = "int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)"
+        self.in_repo({"lib/x.test.c": "int main(void) {\n" + self.BLOCK + "}\n",
+                      # wrapped, as clang-format leaves a long declaration
+                      "lib/x.fuzz.c": entry.replace(", ", ",\n    ") + ";\n\n" + entry + " {\n"
+                                      + self.BLOCK + "}\n",
+                      "lib/x.c": "int main(void) { return 0; }\n"})
+        _, by_source = catalog.extract_rationales()
+        self.assertEqual(set(by_source), {Path("lib/x.test.c"), Path("lib/x.fuzz.c")})
+
+    def test_tests_and_fuzz_targets_in_c_need_a_block(self):
+        self.in_repo({"lib/x.test.c": "int main(void) { return 0; }\n",
+                      "lib/x.fuzz.c": "int LLVMFuzzerTestOneInput(const uint8_t *d, size_t n) {\n}\n"})
+        with self.assertRaises(SystemExit) as raised:
+            catalog.extract_rationales()
+        self.assertIn("x.test.c:1: main() has no rationale block", str(raised.exception))
+        self.assertIn("x.fuzz.c:1: LLVMFuzzerTestOneInput() has no rationale block", str(raised.exception))
+
     def test_the_input_of_a_test_needs_no_block(self):
         self.in_repo({"lib/tests/probe/probe.cpp":
                       "// Not a test: the input of libx-tests.probe, which builds it.\n"

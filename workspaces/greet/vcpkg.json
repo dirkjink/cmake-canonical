@@ -2,6 +2,6 @@
   "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
   "name": "greet",
   "version-semver": "0.1.0",
-  "description": "Nested workspace of the template: a library, a program and a code generator that can move into a repository of their own",
+  "description": "Nested workspace of the template: a library in C++ and one in C, a program and a code generator that can move into a repository of their own",
   "license": "MIT"
 }

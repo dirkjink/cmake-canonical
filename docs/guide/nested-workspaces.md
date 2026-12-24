@@ -26,13 +26,14 @@ repository/
 └── workspaces/                 # nested workspaces, nothing else
     └── greet/                  # the name the repository gets after extraction
         ├── CMakeLists.txt      # project() and add_subdirectory(), no targets
-        ├── CMakePresets.json   # includes the policy; LIBGREET_BUILD_API_DOCS
+        ├── CMakePresets.json   # includes the policy; docs/fuzz options of its packages
         ├── CMakePresets.policy.json   # byte-identical copy of the root's
         ├── vcpkg.json          # what greet's packages need; "name": "greet"
         ├── vcpkg-configuration.json   # the same pin as the root
         ├── phrasec/            # program package, generates code for libgreet
         ├── libgreet/           # library package, export greet::greet
-        └── greet/              # program package, uses greet::greet
+        ├── libtrim/            # library package in C, export trim::trim
+        └── greet/              # program package, uses greet::greet and trim::trim
 ```
 
 ## Why the rules look this way
@@ -201,7 +202,7 @@ purpose, so they never count as part of the repository's layout:
 - The test-evidence check (`generate-test-catalog.py`, `FIXTURES`) and the
   list of fuzz targets in `fuzz.yml` (a pathspec) find test sources with
   `git ls-files` themselves and skip the tree: a fixture may hold a
-  `*.fuzz.cpp`, which is no test.
+  `*.fuzz.cpp` and `*.fuzz.c`, which are no tests.
 - `tidy-changed.py` ignores a changed file there (`FIXTURES`): no build
   compiles the fixtures, and their presets, manifests and build files
   change nothing of the real build. The full clang-tidy run does not reach
