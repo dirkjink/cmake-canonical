@@ -55,6 +55,37 @@ project; a hand copy misses some.
   project with more packages adds them after the migration, as
   the [template guide](template.md#replacing) describes.
 
+### The default branch is `main` {#default-branch}
+
+The workflows (`branches: [main]`), the repository settings, the links and
+the badges name the default branch `main`. With another name, a push to it
+starts no Build, Docs, CodeQL or Scorecard run and reports no error, and
+the docs site is never deployed. A project whose default branch has another
+name, such as `master`, renames it before the migration:
+
+```sh
+gh api -X POST repos/<owner>/<repo>/branches/master/rename -f new_name=main
+```
+
+GitHub moves the open pull requests and the branch protection to the new
+name. By hand remain:
+
+- **Every clone:**
+
+  ```sh
+  git branch -m master main
+  git fetch origin
+  git branch -u origin/main main
+  git remote set-head origin -a
+  ```
+
+- **Whatever else names the old branch:** existing workflows, badges,
+  links to raw files, submodules that track the branch, and services
+  outside GitHub.
+
+`configure-repository.sh` ([step 7](#step-7)) stops on another name before
+it changes anything.
+
 ## Versions
 
 The template does not prescribe exact versions. It needs a minimum of each,
@@ -274,7 +305,7 @@ Push the branch and open the pull request. The Build workflow now runs
 every check of the template, the job "Reproducible" included. Once it is
 green, merge **with a merge commit**.
 
-## Step 7: Repository settings
+## Step 7: Repository settings {#step-7}
 
 ```sh
 gh api repos/<owner>/<repo>/branches/main/protection > protection-before.json
