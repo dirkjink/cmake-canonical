@@ -121,8 +121,10 @@ apply; these points differ:
   ([CODE-3](../spec/code.md#code-3)); the package's helper functions and
   the API reference (`DOXYGEN_FILE_PATTERNS`) name these suffixes.
 - **Headers:** `extern "C"` guards, so that C++ can include them
-  ([CODE-11](../spec/code.md#code-11)); names with the package's prefix,
-  because C has no namespaces ([CODE-20](../spec/code.md#code-20)).
+  ([CODE-11](../spec/code.md#code-11)); names with the package's prefix
+  and the module, because C has no namespaces
+  ([CODE-39](../spec/code.md#code-39)); what is no API is `static` or
+  declared in `private/` ([CODE-40](../spec/code.md#code-40)).
 - **Style:** a `.clang-format` with `PointerAlignment: Right`
   ([CODE-12](../spec/code.md#code-12)) and a `.clang-tidy` with the naming
   options for C ([CODE-20](../spec/code.md#code-20)), both copied from

@@ -1,7 +1,7 @@
 # The code conventions explained
 
 Why the C and C++ code of this workspace looks the way it does. The rules
-are in the specification: [code](../spec/code.md) (CODE-1 to CODE-38) and,
+are in the specification: [code](../spec/code.md) (CODE-1 to CODE-40) and,
 for warnings, static analysis and spelling, [quality](../spec/quality.md);
 how the checks work is in the [quality guide](quality.md). Code that
 depends on the build target, and the platform configuration header, are
@@ -296,6 +296,60 @@ and for enumerators to `UPPER_CASE` *(tested)*. It also switches off
 `int`, so with the `bool` of C23 the check reports every condition that is
 returned or stored as `bool` *(tested with clang-tidy 20)*. The example of a C package
 is `workspaces/greet/libtrim/` ([adding one](adding-a-package.md#c-package)).
+
+**Public names** ([CODE-39](../spec/code.md#code-39)) name the package and
+the module, as `hello::core` does in C++. Typedefs and enumerators need
+the prefix as much as functions: they clash as soon as one source file
+includes the headers of two libraries. Members do not, because every
+struct has a member namespace of its own. A main type named like its
+module avoids `cfoo_semver_semver`. Macros begin with `LIBCFOO_`, not
+`CFOO_`, because CMake generates the export macro and the version macros
+that way for packages in both languages. A short prefix is worth a check
+for libraries that already use it.
+
+```c
+// libcfoo/semver.h (the comments of the API reference, the license header
+// and the extern "C" guards are left out)
+#pragma once
+
+#include <libcfoo/export.h>
+
+typedef struct cfoo_semver {
+  unsigned major;
+  unsigned minor;
+} cfoo_semver;
+
+// Returns -1, 0 or 1: a is older than, equal to or newer than b.
+[[nodiscard]] LIBCFOO_EXPORT int cfoo_semver_compare(cfoo_semver a,
+                                                     cfoo_semver b);
+```
+
+```c
+// libcfoo/semver.c
+#include <libcfoo/semver.h>
+
+static int compare_part(unsigned a, unsigned b) { return (a > b) - (a < b); }
+
+int cfoo_semver_compare(cfoo_semver a, cfoo_semver b) {
+  const int order = compare_part(a.major, b.major);
+  return order != 0 ? order : compare_part(a.minor, b.minor);
+}
+```
+
+*(tested: GCC 13 and Clang 20 compile both without a warning, clang-tidy
+20 reports nothing)*
+
+**Internal names** ([CODE-40](../spec/code.md#code-40)): `static` gives
+`compare_part()` internal linkage, so another source file can have a
+helper of the same name. A helper that several source files call has
+external linkage. The shared library hides it, but in the static library
+it can clash with a name of the program or of another library, hence the
+prefix. No check of the workspace finds a forgotten `static` in C:
+clang-tidy's `misc-use-internal-linkage` reports it only in C++ *(tested
+with clang-tidy 20)*.
+
+C headers use `#pragma once` like all others
+([CODE-5](../spec/code.md#code-5)), so there is no guard macro to name.
 
 ## C++ language rules {#cpp-rules}
 
