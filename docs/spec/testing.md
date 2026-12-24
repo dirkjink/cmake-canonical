@@ -6,7 +6,8 @@ rule format: [specification](index.md). Reasons:
 
 ### TEST-1: Unit tests live next to the code {#test-1}
 
-A unit test MUST be a file `*.test.cpp` next to the code it tests, built
+A unit test MUST be a file `*.test.cpp`, or `*.test.c` in C, next to the
+code it tests, built
 into an executable of its own and registered with the package's function
 `<pkg>_add_unit_test()`, which derives the target and test name from the
 path ([CMK-7](cmake.md#cmk-7)). A program package, whose few unit tests
@@ -101,7 +102,8 @@ int main() {
 ### TEST-8: Code that reads outside data is fuzzed {#test-8}
 
 Code that processes data from outside or computes bounds MUST have a fuzz
-target: a file `*.fuzz.cpp` next to the code, registered with the
+target: a file `*.fuzz.cpp`, or `*.fuzz.c` in C, next to the code,
+registered with the
 package's function `<pkg>_add_fuzz_target()`, that defines
 `LLVMFuzzerTestOneInput`, directly or through a macro of the package named
 `<PKG>_FUZZ_TARGET`, checks the invariants of the code under test and
@@ -109,7 +111,7 @@ calls `std::abort()` when one breaks. Its corpus MUST live in
 `<pkg>/fuzz/corpus/<target>/` and hold at least one input. Every test run
 with static libraries (the replay links like a unit test,
 [TEST-1](#test-1)) MUST replay the empty input and the corpus, linked
-with `<pkg>/fuzz/regression_main.cpp`; a missing, empty or unreadable
+with `<pkg>/fuzz/regression_main.cpp` (`.c` in C); a missing, empty or unreadable
 corpus MUST fail it. The preset `fuzz` of every workspace whose build
 holds the package MUST set the package's option `<PKG>_FUZZING` to `ON`
 ([PRE-3](presets.md#pre-3)), or the target is never fuzzed.

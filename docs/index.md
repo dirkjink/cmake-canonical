@@ -28,10 +28,12 @@ The documentation has two kinds of page
 | [API reference: libhello](https://dirkjink.github.io/cmake-canonical/api/libhello/) | generated with Doxygen from the public headers |
 
 <!-- nested-example:begin -->
-The nested workspace `workspaces/greet/` holds a library (`libgreet`), a
-program (`greet`) and a code generator (`phrasec`) that can move into a
-repository of their own; its library has an API reference of its own:
-[API reference: libgreet](https://dirkjink.github.io/cmake-canonical/api/libgreet/).
+The nested workspace `workspaces/greet/` holds a library in C++
+(`libgreet`), one in C (`libtrim`), a program (`greet`) and a code
+generator (`phrasec`) that can move into a repository of their own; its
+libraries have API references of their own:
+[API reference: libgreet](https://dirkjink.github.io/cmake-canonical/api/libgreet/),
+[API reference: libtrim](https://dirkjink.github.io/cmake-canonical/api/libtrim/).
 
 <!-- nested-example:end -->
 

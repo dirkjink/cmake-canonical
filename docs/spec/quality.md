@@ -10,8 +10,7 @@ how the checks work are in the [quality guide](../guide/quality.md).
 
 ### QA-1: Warning flags {#qa-1}
 
-Every configure preset MUST compile C++, and C once a package enables
-it, with at least `-Wall -Wextra -Wpedantic -Wconversion -Wdate-time
+Every configure preset MUST compile C and C++ with at least `-Wall -Wextra -Wpedantic -Wconversion -Wdate-time
 -Wvla`. The flags MUST be set once in the policy file
 ([PRE-1](presets.md#pre-1)), as the variable `WARNING_FLAGS` of the
 hidden preset `flags`, and every preset that sets its own

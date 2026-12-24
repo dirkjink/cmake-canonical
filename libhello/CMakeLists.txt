@@ -22,7 +22,7 @@ option(LIBHELLO_BUILD_TESTS "Build libhello unit and functional tests" ${PROJECT
 option(LIBHELLO_BUILD_API_DOCS "Add the target libhello_api_docs (requires Doxygen)" OFF)
 option(LIBHELLO_FUZZING "Build the fuzz targets as libFuzzer executables (Clang)" OFF)
 if(LIBHELLO_FUZZING AND NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-  message(FATAL_ERROR "LIBHELLO_FUZZING requires Clang (libFuzzer); use the preset fuzz with CXX=clang++")
+  message(FATAL_ERROR "LIBHELLO_FUZZING requires Clang (libFuzzer); use the preset fuzz with CC=clang CXX=clang++")
 endif()
 
 include(GenerateExportHeader)

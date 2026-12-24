@@ -217,7 +217,7 @@ jobs:
               cmake --preset multi -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
               cmake --workflow --preset multi ;;
             tidy)
-              cmake --preset tidy -DCMAKE_CXX_CLANG_TIDY=clang-tidy-20
+              cmake --preset tidy -DCMAKE_C_CLANG_TIDY=clang-tidy-20 -DCMAKE_CXX_CLANG_TIDY=clang-tidy-20
               if [ "$EVENT" = pull_request ]; then
                 python3 .github/scripts/tidy-changed.py --build-dir build/tidy \
                   --base "$BASE" --head "$HEAD" --clang-tidy clang-tidy-20
@@ -629,7 +629,7 @@ jobs:
             echo "::error::template names left after adoption"
             exit 1
           fi
-          if grep -nE 'greet|GREET' CMakeLists.txt CMakePresets.json mkdocs.yml docs/index.md; then
+          if grep -nE 'greet|GREET|libtrim|LIBTRIM' CMakeLists.txt CMakePresets.json mkdocs.yml docs/index.md; then
             echo "::error::the example nested workspace is left after adoption"
             exit 1
           fi

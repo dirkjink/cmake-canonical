@@ -11,7 +11,7 @@ spelling in the [code guide](code.md#spelling). Statements marked
 
 | Preset | Runs | Where |
 | --- | --- | --- |
-| `tidy` | clang-tidy on every compiled file (`CMAKE_CXX_CLANG_TIDY`), every finding is an error; in a pull request only on the files the change can affect ([below](#tidy-in-pr)) | CI, and locally before a pull request |
+| `tidy` | clang-tidy on every compiled file (`CMAKE_C_CLANG_TIDY`, `CMAKE_CXX_CLANG_TIDY`), every finding is an error; in a pull request only on the files the change can affect ([below](#tidy-in-pr)) | CI, and locally before a pull request |
 | `asan` | AddressSanitizer and UndefinedBehaviorSanitizer, unit and functional tests | CI |
 | `ci` | Release build with warnings as errors | CI |
 
@@ -37,7 +37,7 @@ cmake --workflow --preset docs                    # coverage build, JUnit report
 python3 .github/scripts/generate-test-catalog.py --check   # every test has a rationale block
 
 # Fuzzing (Clang only): libFuzzer + ASan + UBSan; every static test run replays the corpus anyway
-CXX=clang++-20 cmake --preset fuzz && cmake --build --preset fuzz
+CC=clang-20 CXX=clang++-20 cmake --preset fuzz && cmake --build --preset fuzz
 mkdir -p /tmp/corpus   # libFuzzer adds new inputs to the first directory, which must exist
 build/fuzz/libhello/libhello.core.text.fuzz -max_total_time=60 /tmp/corpus libhello/fuzz/corpus/libhello.core.text.fuzz
 
@@ -47,8 +47,8 @@ build/fuzz/libhello/libhello.core.text.fuzz -max_total_time=60 /tmp/corpus libhe
 # them from the layout discovery
 gcovr --root . --filter 'libhello/libhello/' --filter 'hello/hello/' \
       --filter 'workspaces/greet/phrasec/phrasec/' --filter 'workspaces/greet/libgreet/libgreet/' \
-      --filter 'workspaces/greet/greet/greet/' \
-      --exclude '.*\.test\.cpp$' --exclude '.*\.fuzz\.cpp$' \
+      --filter 'workspaces/greet/libtrim/libtrim/' --filter 'workspaces/greet/greet/greet/' \
+      --exclude '.*\.test\.(c|cpp)$' --exclude '.*\.fuzz\.(c|cpp)$' \
       --gcov-executable gcov-13 --html-details build/docs/coverage/index.html build/docs
 python3 .github/scripts/generate-test-catalog.py && python3 .github/scripts/generate-doc-pages.py
 zensical serve                                    # http://localhost:8000, links to coverage/API go to Pages
@@ -95,10 +95,11 @@ them, the `--strict` build fails.
 `-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -Wvla`
 ([QA-1](../spec/quality.md#qa-1)) are set once, as `WARNING_FLAGS` in the
 hidden preset `flags` of the policy file; every preset begins its flags
-with them ([structure guide](structure.md#presets)). The first package
-that enables C adds `"CMAKE_C_FLAGS": "$env{WARNING_FLAGS} …"` next to
-each `CMAKE_CXX_FLAGS` of the policy file; before, CMake would warn that
-the variable is unused. Why they belong to the presets
+with them ([structure guide](structure.md#presets)), for C
+(`CMAKE_C_FLAGS`) as for C++. Every workspace enables both languages
+([PRE-10](../spec/presets.md#pre-10)), also one without a package in C:
+otherwise CMake would warn that the C flags are unused. In return, every
+build needs a C compiler. Why they belong to the presets
 and where `-Werror` applies ([PRE-6](../spec/presets.md#pre-6)) is
 explained there as well.
 
@@ -146,6 +147,7 @@ as `SYSTEM` ([DEP-9](../spec/dependencies.md#dep-9),
 | `misc-/cppcoreguidelines-non-private-member-variables-in-classes` | Flags public members of plain structs |
 | `portability-avoid-pragma-once` ([clang-tidy 21+](../spec/toolset.md#code-quality-tools)) | Contradicts [CODE-5](../spec/code.md#code-5); flagged every header with clang-tidy 21 *(tested)* |
 | `cppcoreguidelines-pro-bounds-avoid-unchecked-container-access` ([clang-tidy 23+](../spec/toolset.md#code-quality-tools)) | Flags every `operator[]`, also after an explicit size check *(tested)* |
+| `clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling` | In C11 and newer, flags every `memcpy()`, `snprintf()` and `fprintf()` and asks for the `_s` functions of Annex K, which glibc does not have *(tested)* |
 
 One check option differs from clang-tidy's default:
 `readability-function-cognitive-complexity` ignores macros

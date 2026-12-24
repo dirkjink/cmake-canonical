@@ -1,0 +1,16 @@
+/// \mainpage libtrim API reference
+///
+/// libtrim leaves out the blanks around a text. It is the package in C of
+/// the nested workspace greet in the cmake-canonical template; C++ code
+/// uses it as well.
+///
+/// Include the headers with the package prefix, as listed on each file's
+/// page: `#include <libtrim/libtrim.h>`. In CMake:
+///
+/// \code{.cmake}
+/// find_package(libtrim 0.1 CONFIG REQUIRED)
+/// target_link_libraries(app PRIVATE trim::trim)
+/// \endcode
+///
+/// The layout, the conventions and the test evidence are on the
+/// <a href="../../">documentation site</a>.

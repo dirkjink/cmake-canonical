@@ -16,7 +16,18 @@
         "docs-policy"
       ],
       "cacheVariables": {
-        "LIBGREET_BUILD_API_DOCS": "ON"
+        "LIBGREET_BUILD_API_DOCS": "ON",
+        "LIBTRIM_BUILD_API_DOCS": "ON"
+      }
+    },
+    {
+      "name": "fuzz",
+      "displayName": "Clang only: fuzz targets as libFuzzer executables, ASan + UBSan",
+      "inherits": [
+        "fuzz-policy"
+      ],
+      "cacheVariables": {
+        "LIBTRIM_FUZZING": "ON"
       }
     }
   ],
@@ -26,8 +37,13 @@
       "configurePreset": "docs",
       "targets": [
         "all",
-        "libgreet_api_docs"
+        "libgreet_api_docs",
+        "libtrim_api_docs"
       ]
+    },
+    {
+      "name": "fuzz",
+      "configurePreset": "fuzz"
     }
   ],
   "testPresets": [

@@ -38,7 +38,7 @@ workspace/
 ├── libhello/                 # library package
 ├── hello/                    # program package
 ├── workspaces/               # nested workspaces, nothing else (removed by the adoption)
-│   └── greet/                # a workspace of its own: phrasec/, libgreet/, greet/, presets, manifest
+│   └── greet/                # a workspace of its own: phrasec/, libgreet/, libtrim/ (in C), greet/, presets, manifest
 └── build/                    # everything a build creates; ignored
 ```
 

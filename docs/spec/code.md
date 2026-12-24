@@ -40,8 +40,9 @@ compiler-specific builtin MUST have a portable fallback.
 ### CODE-3: File extensions {#code-3}
 
 C++ sources MUST end in `.cpp`, headers in `.hpp`, unit tests in
-`.test.cpp` and module interface units in `.cppm`; C sources in `.c`, C
-headers in `.h`.
+`.test.cpp`, fuzz targets in `.fuzz.cpp` and module interface units in
+`.cppm`; C sources in `.c`, C headers in `.h`, unit tests in C in `.test.c`
+and fuzz targets in C in `.fuzz.c`.
 
 - *Enforced by:* [review](enforcement.md#review)
 - *Rationale:* [Files](../guide/code.md#files)
@@ -358,7 +359,7 @@ The return value of every allocation and I/O function MUST be checked.
 
 C code MUST NOT use variable-length arrays.
 
-- *Enforced by:* [review](enforcement.md#review)
+- *Enforced by:* [compiler warnings as errors](enforcement.md#compile)
 - *Rationale:* [C language rules](../guide/code.md#c-rules)
 
 ### CODE-33: C interfaces {#code-33}

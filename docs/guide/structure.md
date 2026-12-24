@@ -81,7 +81,7 @@ workspace/
 ├── libhello/                 # library package
 ├── hello/                    # program package
 ├── workspaces/               # nested workspaces only
-│   └── greet/                # a workspace of its own: phrasec/, libgreet/, greet/, its presets and manifest
+│   └── greet/                # a workspace of its own: phrasec/, libgreet/, libtrim/, greet/, its presets and manifest
 ├── third_party/              # only with submodules: one directory per foreign dependency
 ├── external/                 # only with submodules: one directory per own repository used at a release
 ├── docs/                     # this documentation
@@ -720,7 +720,7 @@ workspace; each can be built on its own (tested).
 ```cmake
 cmake_minimum_required(VERSION 3.28...4.4)
 # in-source guard as in every project() file
-project(hello-workspace VERSION 0.1.0 LANGUAGES CXX)   # the release version
+project(hello-workspace VERSION 0.1.0 LANGUAGES C CXX)   # the release version
 
 include(CTest)
 
@@ -765,7 +765,7 @@ one file, `CMakePresets.policy.json`, which every workspace's
 `CMakePresets.json` includes and which is the same, byte for byte, in
 every workspace ([PRE-3](../spec/presets.md#pre-3)). Three hidden building
 blocks provide what is shared: `base` (generator, directories,
-`CMAKE_CXX_EXTENSIONS=OFF`), `vcpkg` (toolchain, inherited by `base`) and
+`CMAKE_C_EXTENSIONS=OFF`, `CMAKE_CXX_EXTENSIONS=OFF`), `vcpkg` (toolchain, inherited by `base`) and
 `flags` (warnings). The visible presets
 ([PRE-4](../spec/presets.md#pre-4)) combine them into concrete builds:
 `dev` for daily work and clangd, `shared` to check exports and RPATH, `ci`
@@ -782,16 +782,17 @@ sanitizers, `docs` for the docs site and `fuzz` for the fuzz targets.
   "generator": "Ninja",
   "binaryDir": "${sourceDir}/build/${presetName}",
   "installDir": "${sourceDir}/build/${presetName}-install",
-  "cacheVariables": { "CMAKE_EXPORT_COMPILE_COMMANDS": "ON", "CMAKE_CXX_EXTENSIONS": "OFF" }
+  "cacheVariables": { "CMAKE_EXPORT_COMPILE_COMMANDS": "ON", "CMAKE_C_EXTENSIONS": "OFF", "CMAKE_CXX_EXTENSIONS": "OFF" }
 },
 {
   "name": "flags", "hidden": true,
   "environment": { "WARNING_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -Wvla" },
-  "cacheVariables": { "CMAKE_CXX_FLAGS": "$env{WARNING_FLAGS}" }
+  "cacheVariables": { "CMAKE_C_FLAGS": "$env{WARNING_FLAGS}", "CMAKE_CXX_FLAGS": "$env{WARNING_FLAGS}" }
 },
 {
   "name": "ci", "inherits": ["base", "flags"],
   "cacheVariables": {
+    "CMAKE_C_FLAGS": "$env{WARNING_FLAGS} -ffile-prefix-map=${sourceDir}/=",
     "CMAKE_CXX_FLAGS": "$env{WARNING_FLAGS} -ffile-prefix-map=${sourceDir}/=",
     "CMAKE_BUILD_TYPE": "Release",
     "BUILD_SHARED_LIBS": "OFF",
@@ -801,12 +802,12 @@ sanitizers, `docs` for the docs site and `fuzz` for the fuzz targets.
 ```
 
 The warning flags are written once, as the variable `WARNING_FLAGS` in the
-environment of `flags`. A preset cannot append to `CMAKE_CXX_FLAGS`, only
-replace it, so `ci`, `asan`, `docs` and `fuzz` begin theirs with
+environment of `flags`. A preset cannot append to `CMAKE_C_FLAGS` or `CMAKE_CXX_FLAGS`, only
+replace them, so `ci`, `asan`, `docs` and `fuzz` begin theirs with
 `$env{WARNING_FLAGS}`: CMake expands it from the preset's inherited
 environment, which wins over a variable of the same name in the shell
 *(tested with CMake 3.28 and 4.5)*. A flag added to `flags` reaches every
-preset. `fuzz` is enabled only when `CXX` names Clang (a `condition` in
+preset. `fuzz` is enabled only when `CC` and `CXX` name Clang (a `condition` in
 `fuzz-policy`): with GCC, the libFuzzer flags would already fail CMake's
 compiler check, with a message that does not say why.
 `ci` adds the prefix map for reproducible builds
@@ -873,12 +874,13 @@ page is generated from. The flags themselves are in
   "include": ["CMakePresets.policy.json"],
   "configurePresets": [
     { "name": "docs", "inherits": ["docs-policy"],
-      "cacheVariables": { "LIBHELLO_BUILD_API_DOCS": "ON", "LIBGREET_BUILD_API_DOCS": "ON" } },
+      "cacheVariables": { "LIBHELLO_BUILD_API_DOCS": "ON", "LIBGREET_BUILD_API_DOCS": "ON",
+                          "LIBTRIM_BUILD_API_DOCS": "ON" } },
     { "name": "fuzz", "inherits": ["fuzz-policy"],
-      "cacheVariables": { "LIBHELLO_FUZZING": "ON" } }
+      "cacheVariables": { "LIBHELLO_FUZZING": "ON", "LIBTRIM_FUZZING": "ON" } }
   ],
   "buildPresets": [
-    { "name": "docs", "configurePreset": "docs", "targets": ["all", "libhello_api_docs", "libgreet_api_docs"] },
+    { "name": "docs", "configurePreset": "docs", "targets": ["all", "libhello_api_docs", "libgreet_api_docs", "libtrim_api_docs"] },
     { "name": "fuzz", "configurePreset": "fuzz" }
   ]
 }

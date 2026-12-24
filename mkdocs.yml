@@ -121,4 +121,5 @@ nav:
       - "API reference: libhello": https://dirkjink.github.io/cmake-canonical/api/libhello/
       # nested-example:begin
       - "API reference: libgreet": https://dirkjink.github.io/cmake-canonical/api/libgreet/
+      - "API reference: libtrim": https://dirkjink.github.io/cmake-canonical/api/libtrim/
       # nested-example:end

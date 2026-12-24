@@ -17,7 +17,8 @@
       ],
       "cacheVariables": {
         "LIBHELLO_BUILD_API_DOCS": "ON",
-        "LIBGREET_BUILD_API_DOCS": "ON"
+        "LIBGREET_BUILD_API_DOCS": "ON",
+        "LIBTRIM_BUILD_API_DOCS": "ON"
       }
     },
     {
@@ -27,7 +28,8 @@
         "fuzz-policy"
       ],
       "cacheVariables": {
-        "LIBHELLO_FUZZING": "ON"
+        "LIBHELLO_FUZZING": "ON",
+        "LIBTRIM_FUZZING": "ON"
       }
     }
   ],
@@ -38,7 +40,8 @@
       "targets": [
         "all",
         "libhello_api_docs",
-        "libgreet_api_docs"
+        "libgreet_api_docs",
+        "libtrim_api_docs"
       ]
     },
     {

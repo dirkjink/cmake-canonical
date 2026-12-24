@@ -258,7 +258,8 @@ every library linked in, hence the package prefix
 is how C libraries and POSIX spell constants. A C package's `.clang-tidy`
 inherits the workspace's (`InheritParentConfig: true`) and switches the
 naming options for structs, unions, enums and typedefs to `lower_case`
-and for enumerators to `UPPER_CASE` *(tested)*.
+and for enumerators to `UPPER_CASE` *(tested)*. The example of a C package
+is `workspaces/greet/libtrim/` ([adding one](adding-a-package.md#c-package)).
 
 ## C++ language rules {#cpp-rules}
 
@@ -305,10 +306,8 @@ links the functional tests against the shared library *(tested;
 - **No variable-length arrays** ([CODE-32](../spec/code.md#code-32)): the
   stack size is unchecked, and VLAs are optional since C11. GCC and Clang
   warn about them with `-Wvla`, which is among the warning flags of every
-  preset ([QA-1](../spec/quality.md#qa-1)). The template has no C
-  package, so the presets set no `CMAKE_C_FLAGS` yet; the first C package
-  adds them ([quality guide](quality.md#warnings)), and from then on `ci`
-  stops at a VLA.
+  preset ([QA-1](../spec/quality.md#qa-1)), so `ci` stops at a VLA
+  *(tested)*.
 - **`bool`** from `<stdbool.h>` ([CODE-33](../spec/code.md#code-33)) is a
   keyword since C23.
 

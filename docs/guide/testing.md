@@ -8,7 +8,7 @@ the installation. The rules are in the specification
 
 |  | Unit tests | Functional tests |
 | --- | --- | --- |
-| Location | `*.test.cpp` next to the tested code | `tests/<name>/` in the package root |
+| Location | `*.test.cpp` (`*.test.c` in C) next to the tested code | `tests/<name>/` in the package root |
 | Sees | internals too, e.g. `details/` | only the public API |
 | Project | part of the package project | own `project()` |
 | Links against | `libhello` or `hello_objects` | `hello::hello` from the build tree or the installation |
@@ -148,8 +148,8 @@ python3 .github/scripts/generate-test-catalog.py --check   # every test has a we
 
 ## Fuzzing {#fuzzing}
 
-[TEST-8](../spec/testing.md#test-8): a fuzz target is a `*.fuzz.cpp` next
-to the code, like a unit test, registered through a second function of the
+[TEST-8](../spec/testing.md#test-8): a fuzz target is a `*.fuzz.cpp`,
+in C a `*.fuzz.c`, next to the code, like a unit test, registered through a second function of the
 package:
 
 ```cmake
@@ -167,12 +167,12 @@ The same source runs two ways:
   ([TEST-8](../spec/testing.md#test-8)); the nightly job fails the same
   way;
 - **fuzzing, nightly** in the workflow `fuzz.yml`: with `LIBHELLO_FUZZING`
-  (preset `fuzz`, Clang only: enabled only when `CXX` names Clang), it becomes a libFuzzer executable that runs
+  (preset `fuzz`, Clang only: enabled only when `CC` and `CXX` name Clang), it becomes a libFuzzer executable that runs
   with AddressSanitizer and UndefinedBehaviorSanitizer, one job per target
   (tested).
 
 ```sh
-CXX=clang++-20 cmake --preset fuzz && cmake --build --preset fuzz
+CC=clang-20 CXX=clang++-20 cmake --preset fuzz && cmake --build --preset fuzz
 mkdir -p /tmp/corpus   # libFuzzer adds new inputs to the first directory, which must exist
 build/fuzz/libhello/libhello.core.text.fuzz -max_total_time=60 /tmp/corpus libhello/fuzz/corpus/libhello.core.text.fuzz
 ```
