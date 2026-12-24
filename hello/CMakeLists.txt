@@ -35,7 +35,7 @@ target_link_libraries(hello PRIVATE hello_objects)
 
 # CMake strips the build RPATH on install. A relative install RPATH keeps a
 # shared libhello in the same prefix loadable and the install relocatable
-# ($ORIGIN: Linux, the only supported platform, docs/spec/toolset.md).
+# ($ORIGIN: Linux, at present the only supported platform, TOOL-2).
 file(RELATIVE_PATH hello_bin_to_lib
   ${CMAKE_INSTALL_FULL_BINDIR} ${CMAKE_INSTALL_FULL_LIBDIR})
 set_target_properties(hello PROPERTIES

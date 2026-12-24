@@ -274,7 +274,7 @@ if(libhello_unit_tests AND NOT MSVC AND CMAKE_CXX_COMPILER_ID MATCHES "^(Clang|A
   # Success criteria: each known target compiles with the flags of its
   #   operating system and compiler, checked by a static_assert, and Android
   #   and iOS stop with "unsupported operating system".
-  # Why it matters: the workspace builds on Linux only (TOOL-2); this is the
+  # Why it matters: CI builds on Linux only at present (TOOL-2); this is the
   #   one check that the macOS and Windows branches name their targets,
   #   from the macros Clang predefines for them (PLAT-6).
   add_test(NAME libhello.private.platform_config.targets
