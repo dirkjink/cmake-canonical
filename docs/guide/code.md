@@ -46,28 +46,35 @@ implements them.
 C closer to the C++ of the same workspace: `nullptr`, `bool`, `static_assert`
 and attributes such as `[[nodiscard]]` read the same in both languages.
 The oldest supported compilers implement only a part of it, so
-[CODE-1](../spec/code.md#code-1) allows what all of them accept *(tested
-with GCC 13.3 and 14.2, Clang 18.1.3 and 20.1.2, with the warning flags of
-the presets)*:
+[CODE-1](../spec/code.md#code-1) allows what all supported ones accept. The
+last two columns show the newest releases in December 2026, for comparison:
+they are not supported compilers ([TOOL-5](../spec/toolset.md#tool-5)) and
+do not count for the rule. *(Tested with GCC 13.3, 14.2 and 16.2, Clang
+18.1.3, 20.1.2 and 23.1.8, with `-Wall -Wextra -Wpedantic -Wconversion
+-Werror`.)*
 
-| C23 feature | Allowed | What fails |
-| --- | --- | --- |
-| `nullptr`, `bool`, `true`, `false`, `static_assert` as keywords | yes | – |
-| `[[nodiscard]]`, `[[maybe_unused]]`, `[[fallthrough]]` | yes | – |
-| `typeof`, `auto` for a type taken from the initializer | yes | – |
-| enumerations with a fixed underlying type, `= {}` | yes | – |
-| unnamed parameters in a definition, `#elifdef` | yes | – |
-| `<stdbit.h>`, `unreachable()` | yes | – |
-| `constexpr` | no | Clang 18 |
-| binary literals (`0b11`) | no | Clang 18: a warning of `-Wpedantic` |
-| `_BitInt`, `<stdckdint.h>` | no | GCC 13 |
-| `#embed` | no | GCC 13 and 14, Clang 18 |
-| `free_sized()` | no | all: the C library of Ubuntu 24.04 lacks it |
+| C23 feature | Allowed | GCC 13 | GCC 14 | Clang 18 | Clang 20 | GCC 16 | Clang 23 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `nullptr`, `bool`, `true`, `false`, `static_assert` as keywords | yes | yes | yes | yes | yes | yes | yes |
+| `[[nodiscard]]`, `[[maybe_unused]]`, `[[fallthrough]]` | yes | yes | yes | yes | yes | yes | yes |
+| `typeof`, `auto` for a type taken from the initializer | yes | yes | yes | yes | yes | yes | yes |
+| enumerations with a fixed underlying type, `= {}` | yes | yes | yes | yes | yes | yes | yes |
+| unnamed parameters in a definition, `#elifdef` | yes | yes | yes | yes | yes | yes | yes |
+| digit separators (`1'000`) | yes | yes | yes | yes | yes | yes | yes |
+| `<stdbit.h>`, `unreachable()` | yes | yes | yes | yes | yes | yes | yes |
+| `constexpr` | no | yes | yes | no | yes | yes | yes |
+| binary literals (`0b11`) | no | yes | yes | no (a warning of `-Wpedantic`) | yes | yes | yes |
+| `_BitInt`, `<stdckdint.h>` | no | no | yes | yes | yes | yes | yes |
+| `#embed` | no | no | no | no | yes | yes | yes |
+| `free_sized()` | no | no | no | no | no | no | no |
+| final `__STDC_VERSION__` (`202311L`) | – | no | no | yes | yes | yes | yes |
 
+`free_sized()` is missing in the C library, not in the compilers: glibc 2.39
+(Ubuntu 24.04) and 2.41, used for the test of GCC 16, do not declare it.
 `<stdbit.h>` comes from the C library, glibc 2.39 or newer. GCC 13 and 14
 report a preliminary `__STDC_VERSION__`, so a header that has to know tests
 `__STDC_VERSION__ > 201710L`, not `>= 202311L`. A feature that is not in
-the table is tested with all four compilers before its first use. The
+the table is tested with all supported compilers before its first use. The
 requirement `c_std_23` is `PUBLIC`: whoever includes the headers from C
 compiles as C23 as well. A public header that C++ includes stays within
 what both languages know.
