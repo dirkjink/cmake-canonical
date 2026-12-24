@@ -17,6 +17,12 @@ start, the [maintenance guide](maintenance.md) applies.
    cd <repo>
    ```
 
+   The default branch has to be named `main`: the workflows, the
+   repository settings, the links and the badges name it.
+   `configure-repository.sh` (step 4) stops on any other name; how to
+   rename the branch is in the
+   [migration guide](migration.md#default-branch).
+
 2. **Give it its names.** One package name sets the library (`lib<name>`),
    its namespace and exported target (`<name>`, `<name>::<name>`), the
    program (`<name>`) and the macros (`LIB<NAME>_*`, `<NAME>_*`), as
