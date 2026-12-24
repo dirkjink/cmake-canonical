@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 dirkjink
+//
+// SPDX-License-Identifier: MIT
+
 /// \mainpage libhello API reference
 ///
 /// libhello greets by name. It is the library package of the cmake-canonical

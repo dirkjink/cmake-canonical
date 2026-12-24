@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Copyright (c) 2026 dirkjink
-# Distributed under the terms of the MIT License.
+# SPDX-FileCopyrightText: 2026 dirkjink
+#
 # SPDX-License-Identifier: MIT
 #
 # Applies the repository settings this project relies on, through the

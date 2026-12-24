@@ -20,7 +20,8 @@ and build output. Keywords and the rule format:
   `libhello/libhello/core/` or `tests/`.
 - **Special directory:** a directory directly below a workspace that is
   neither a package nor a nested workspace: `docs/`, `third_party/`,
-  `external/`, `build/`, `workspaces/`, `vcpkg-ports/`, and every directory
+  `external/`, `build/`, `workspaces/`, `vcpkg-ports/`, `LICENSES/`, and
+  every directory
   whose name starts with `.`.
 - **Build policy:** what whoever builds decides: warnings, warnings as
   errors, static or shared libraries, sanitizers, coverage, compiler

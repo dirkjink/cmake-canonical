@@ -111,6 +111,7 @@ project's versions there instead.
 | clang-format | 15 | the job "Format, spelling and submodules" in `build.yml` |
 | clang-tidy | 17 | the job "Preset tidy" in `build.yml` |
 | codespell | 2.3 | `.github/requirements.txt` (pinned by hash) |
+| reuse | 6.3 | `.github/requirements.txt` (pinned by hash) |
 | Doxygen | 1.9.8 | the package's `cmake/lib<name>-api-docs.cmake` |
 | vcpkg registry | the template's baseline | `"baseline"` in `vcpkg-configuration.json` |
 | Git | 2.14, with current security fixes | – |
@@ -254,8 +255,11 @@ Merge these by hand:
 - **`README.md`:** keep the project's text and take over the badges, the
   layout and the *Quick start*.
 - **`.gitignore`:** combine both.
-- **`LICENSE`:** keep the project's license. If it is not MIT, adapt
-  `"license"` in `vcpkg.json` and the SPDX lines in the copied files.
+- **`LICENSE`:** keep the project's license. If it is not MIT, name it in
+  step 1 with `--license <SPDX identifier> --license-file <the project's
+  LICENSE>`; the adoption then writes it everywhere
+  ([licensing](licensing.md#another-license)). Every package gets a copy of
+  the project's `LICENSE`.
 - **Existing CI workflows:** remove those the template's workflows replace;
   keep the others.
 - **The top-level `CMakeLists.txt`:** it becomes the template's workspace
@@ -343,6 +347,7 @@ finding. Work through them in this order, each until it passes:
 | API reference | `cmake --workflow --preset docs` | undocumented public API: Doxygen fails *(tested)* |
 | Sanitizers | `cmake --preset asan && cmake --build --preset asan && ctest --preset asan` | memory errors and undefined behavior the tests never showed |
 | Spelling | `codespell` | comments and strings |
+| Licenses | `reuse lint` | no file has a header ([LIC-1](../spec/licensing.md#lic-1)); `reuse annotate` adds them to files without a comment at the top; it drops text from an existing one, so convert those by hand ([licensing](licensing.md#foreign-code)) |
 
 - **clang-tidy takes the whole code once.** In a pull request the job
   "Preset tidy" analyzes only the files the change can affect

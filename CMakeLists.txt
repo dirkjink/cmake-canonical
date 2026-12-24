@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 dirkjink
+#
+# SPDX-License-Identifier: MIT
+
 # Workspace (superbuild): composes independent packages. Each package below
 # also builds on its own; nothing here is required by them.
 cmake_minimum_required(VERSION 3.28...4.4)

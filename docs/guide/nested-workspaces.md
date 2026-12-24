@@ -127,7 +127,8 @@ Neither tool follows renames, which is why the workspace must exist before
 code lands in it: a package moved in later loses its extractable history,
 and with `git filter-repo`, the old and the new path must both be given.
 The repository-wide files (`.clang-format`, `.clang-tidy`,
-`.editorconfig`, `.gitignore`, the CI workflows) are copied into the new
+`.editorconfig`, `.gitignore`, `LICENSE`, `LICENSES/`, `REUSE.toml`, the CI
+workflows) are copied into the new
 repository by hand; the workspace's presets, manifest and pin are already
 there. The steps are under [Extracting a nested
 workspace](#extracting).

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 dirkjink
+//
+// SPDX-License-Identifier: MIT
+
 // Not a test: the input of the test
 // libhello.private.platform_config.not-included in libhello/CMakeLists.txt,
 // which passes only if this file does not compile. It reads a flag without

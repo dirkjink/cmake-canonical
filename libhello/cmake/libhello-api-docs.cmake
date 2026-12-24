@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 dirkjink
+#
+# SPDX-License-Identifier: MIT
+
 # API reference of libhello with Doxygen: the target libhello_api_docs writes
 # HTML to <build>/api/html. Input are the public headers, the generated ones
 # in the build directory included (version.hpp), and the main page in

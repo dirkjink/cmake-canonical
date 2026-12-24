@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 dirkjink
+#
+# SPDX-License-Identifier: MIT
+
 cmake_minimum_required(VERSION 3.28...4.4)
 if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
   message(FATAL_ERROR "In-source builds are not supported. Remove CMakeCache.txt "
@@ -52,6 +56,8 @@ install(FILES
     ${PROJECT_BINARY_DIR}/phrasec-config.cmake
     ${PROJECT_BINARY_DIR}/phrasec-config-version.cmake
   DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/phrasec)
+install(FILES LICENSE
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/phrasec)
 
 # No fuzz target: the input is a file of the repository that is being built,
 # not data from outside (rule TEST-8).

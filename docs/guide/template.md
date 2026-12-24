@@ -33,8 +33,13 @@ start, the [maintenance guide](maintenance.md) applies.
      --name <name> --holder "<copyright holder>" --description "<one sentence>"
    ```
 
+   The project is under the MIT License unless you name another one:
+   `--license <SPDX identifier> --license-file <file with its text>`, for
+   example `--license Apache-2.0`. Replacing the template's copyright notice
+   is [permitted](licensing.md#template-code).
+
    The script rewrites every text file and renames every path (the
-   repository and Pages URLs, the copyright line, the package names, the
+   repository and Pages URLs, the copyright holder and the license, the package names, the
    description), removes the template-only parts (this page, the check
    "Template adoption" in the Build workflow, the template sections of the
    README and the docs site) and itself. It also removes the example of a
@@ -113,7 +118,7 @@ For changes to cmake-canonical itself, not to a project made from it:
 
 - **Names follow one pattern.** Everything project-specific is spelled
   `dirkjink`, `cmake-canonical`, `libhello`/`LIBHELLO` or `hello`/`HELLO`,
-  and the copyright line is `Copyright (c) 2026 dirkjink`; the adoption
+  and the copyright holder is `2026 dirkjink`, in every file header too; the adoption
   script replaces exactly these. A new file or setting that names the
   project uses the same spellings. Text that must survive the adoption
   avoids them: the greeting `Hello, <World>!` stays because it is

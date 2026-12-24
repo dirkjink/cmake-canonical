@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 dirkjink
+#
+# SPDX-License-Identifier: MIT
+
 # Runs phrasec on one input and checks its exit code, its whole stderr and
 # the files it writes, for the functional tests in CMakeLists.txt next to
 # this file.

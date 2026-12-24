@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 dirkjink
+#
+# SPDX-License-Identifier: MIT
+
 cmake_minimum_required(VERSION 3.28...4.4)
 if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
   message(FATAL_ERROR "In-source builds are not supported. Remove CMakeCache.txt "
@@ -42,6 +46,8 @@ set_target_properties(hello PROPERTIES
   INSTALL_RPATH $ORIGIN/${hello_bin_to_lib})
 
 install(TARGETS hello)
+install(FILES LICENSE
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/hello)
 
 if(BUILD_TESTING AND HELLO_BUILD_TESTS)
   add_executable(hello.utility.test hello/utility.test.cpp)

@@ -68,11 +68,11 @@ platform, ships both. Rules and recipes for submodules: the
   `github/codeql-action` (init, analyze, upload-sarif) come grouped in one
   pull request: merged one at a time, they ran in different versions, and
   CodeQL failed on `main` *(observed twice)*;
-- **the Python tools**, pinned by hash: codespell
+- **the Python tools**, pinned by hash: codespell and reuse
   (`.github/requirements.txt`), Zensical and MkDocs Material
   (`.github/docs-requirements.txt`, `.github/mkdocs-requirements.txt`).
   Pinning keeps a compromised release out; Dependabot keeps the pins from
-  going stale. The docs requirements are generated with
+  going stale. The files are generated with
   `pip-compile --generate-hashes`; the command is at the top of each
   file.
 

@@ -31,6 +31,7 @@ cmake --preset tidy && cmake --build --preset tidy   # clang-tidy on every file,
 cmake --preset asan && cmake --build --preset asan && ctest --preset asan   # ASan + UBSan
 clang-format --dry-run --Werror $(git ls-files '*.hpp' '*.cpp' '*.cppm' '*.h' '*.c')   # formatting check
 codespell                                         # US English spelling, settings in .codespellrc
+reuse lint                                        # copyright and license of every file
 cmake --preset dev    && cmake --build --preset dev    && ctest --preset dev
 cmake --preset shared && cmake --build --preset shared && ctest --preset shared
 cmake --workflow --preset docs                    # coverage build, JUnit report, API reference (Doxygen)

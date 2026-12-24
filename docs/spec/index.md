@@ -73,6 +73,7 @@ A withdrawn rule keeps its heading and gets one line instead of the rest:
 | Release | `REL` | `release.md` | version consistency, source archive, SBOM, provenance, release assets |
 | Toolset | `TOOL` | `toolset.md` | supported and tested tool versions and platforms |
 | Repository | `REPO` | `repository.md` | workflows, the settings of `main`, automated updates, the assessment of the security practices, the specification itself |
+| Licensing | `LIC` | `licensing.md` | copyright and license of every file, the license texts, their installation, foreign code, contributions |
 
 ## Former IDs
 
