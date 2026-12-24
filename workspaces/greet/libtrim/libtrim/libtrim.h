@@ -28,7 +28,8 @@ struct trim_text {
 /// \param size The number of characters of the text.
 /// \return The text without the blanks at its ends; its size is 0 if the
 /// text holds nothing else.
-LIBTRIM_EXPORT struct trim_text trim_blanks(const char *data, size_t size);
+[[nodiscard]] LIBTRIM_EXPORT struct trim_text trim_blanks(const char *data,
+                                                          size_t size);
 
 #ifdef __cplusplus
 }

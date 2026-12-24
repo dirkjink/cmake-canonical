@@ -14,11 +14,12 @@ rule that a rule here follows.
 
 ## Language standards
 
-### CODE-1: C++20 and C17 {#code-1}
+### CODE-1: C++20 and C23 {#code-1}
 
-A C++ target MUST require C++20, a C target C17, as a target requirement
-([CMK-6](cmake.md#cmk-6)). A feature of a newer standard MAY be used only
-once every supported compiler implements it.
+A C++ target MUST require C++20, a C target C23, as a target requirement
+([CMK-6](cmake.md#cmk-6)). A feature of C23, or of a standard newer than
+the required one, MAY be used only once every supported compiler
+([TOOL-5](toolset.md#tool-5)) implements it.
 
 - *Enforced by:* [review](enforcement.md#review)
 - *Rationale:* [Language standards](../guide/code.md#standards)
@@ -225,7 +226,7 @@ C names MUST follow this table:
 | File-local function | `static`, no prefix | `static int parse_line(...)` |
 
 A C package's `.clang-tidy` MUST inherit the workspace's and set the
-naming options for C.
+naming options for C. It MAY switch off a check that is wrong for C.
 
 - *Enforced by:* [clang-tidy](enforcement.md#clang-tidy);
   [review](enforcement.md#review)
@@ -365,8 +366,9 @@ C code MUST NOT use variable-length arrays.
 ### CODE-33: C interfaces {#code-33}
 
 A pointer parameter MUST be `const` unless the function writes through
-it. Interfaces MUST use the fixed-width types of `<stdint.h>` and `bool`
-from `<stdbool.h>`.
+it. Interfaces MUST use the fixed-width types of `<stdint.h>` and `bool`,
+a keyword since C23, without `<stdbool.h>`. The null pointer MUST be
+`nullptr`.
 
 - *Enforced by:* [review](enforcement.md#review)
 - *Rationale:* [C language rules](../guide/code.md#c-rules)

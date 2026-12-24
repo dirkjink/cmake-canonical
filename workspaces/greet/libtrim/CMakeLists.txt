@@ -74,7 +74,7 @@ target_sources(libtrim
       ${PROJECT_BINARY_DIR}/libtrim/export.h
       ${PROJECT_BINARY_DIR}/libtrim/version.h)
 
-target_compile_features(libtrim PUBLIC c_std_17)
+target_compile_features(libtrim PUBLIC c_std_23)
 if(NOT BUILD_SHARED_LIBS)
   target_compile_definitions(libtrim PUBLIC LIBTRIM_STATIC_DEFINE)
 endif()

@@ -91,7 +91,8 @@ each spec file.
 
 ## Code
 
-- C++20 and C17, without compiler extensions
+- C++20 and C23, without compiler extensions; of C23 only what every
+  supported compiler implements
   ([CODE-1](docs/spec/code.md#code-1), [CODE-2](docs/spec/code.md#code-2)).
 - Files: `.cpp`, `.hpp`, `.test.cpp`, `.cppm`, `.c`, `.h`, `.test.c`, named
   `lower_case`; headers use `#pragma once` and compile on their own

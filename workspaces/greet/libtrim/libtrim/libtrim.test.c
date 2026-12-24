@@ -1,6 +1,5 @@
 #include <libtrim/libtrim.h>
 
-#include <stdbool.h>
 #include <stddef.h>
 #include <string.h>
 
@@ -27,8 +26,8 @@ int main(void) {
   if (!trims_to(" \v\f ", "") || !trims_to("", "")) {
     return 3;
   }
-  const struct trim_text empty = trim_blanks(NULL, 0);
-  if (empty.data != NULL || empty.size != 0) {
+  const struct trim_text empty = trim_blanks(nullptr, 0);
+  if (empty.data != nullptr || empty.size != 0) {
     return 4;
   }
   return 0;

@@ -1,6 +1,5 @@
 #include <libtrim/libtrim.h>
 
-#include <stdbool.h>
 #include <stddef.h>
 
 // Not isspace(): its answer depends on the locale, and a negative char is
