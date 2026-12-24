@@ -154,7 +154,9 @@ class CatalogTests(unittest.TestCase):
 class SbomTests(unittest.TestCase):
     def test_spdx_id_holds_only_allowed_characters(self):
         self.assertEqual(sbom.spdx_id("libmy_tool"), "SPDXRef-package-libmy-tool")
-        self.assertEqual(sbom.spdx_id("libhello"), "SPDXRef-package-libhello")
+        # No name of the example packages: adopt-template.py would replace it,
+        # perhaps by one with "_".
+        self.assertEqual(sbom.spdx_id("libplain"), "SPDXRef-package-libplain")
 
     MANIFEST = {
         "name": "app",
