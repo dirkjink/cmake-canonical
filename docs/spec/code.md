@@ -232,6 +232,42 @@ naming options for C. It MAY switch off a check that is wrong for C.
   [review](enforcement.md#review)
 - *Rationale:* [C names](../guide/code.md#c-names)
 
+### CODE-39: Public names in C {#code-39}
+
+Every name that a public C header introduces at file scope, typedefs and
+enumerators included, MUST have the form `<prefix>_<module>_<name>`, in
+the case of [CODE-20](#code-20). For a library package `lib<name>`:
+
+- The prefix is `<name>`, the same in every module of the package. Macros
+  take `LIB<NAME>` instead ([CMK-7](cmake.md#cmk-7)).
+- The module is the name of the header without `.h`. Names of the main
+  header `lib<name>.h` have no module part.
+- The main type of a module MAY be named `<prefix>_<module>`.
+- A typedef of a struct, union or enum MUST have the name of its tag.
+
+| Entity in `<libcfoo/semver.h>` | Example |
+| --- | --- |
+| Function | `cfoo_semver_compare()` |
+| Struct, union, enum tag | `struct cfoo_semver` |
+| Typedef | `cfoo_semver` |
+| Enumerator | `CFOO_SEMVER_EQUAL` |
+| Macro | `LIBCFOO_SEMVER_MAX_LENGTH` |
+
+Members of a struct or union take no prefix.
+
+- *Enforced by:* [review](enforcement.md#review)
+- *Rationale:* [C names](../guide/code.md#c-names)
+
+### CODE-40: Internal names in C {#code-40}
+
+A function or an object that only one C source file uses MUST be `static`
+at file scope. One that several source files of a package use, but that is
+no API, MUST carry the package prefix and MUST be declared in a header in
+`private/` ([LAY-4](layout.md#lay-4)).
+
+- *Enforced by:* [review](enforcement.md#review)
+- *Rationale:* [C names](../guide/code.md#c-names)
+
 ### CODE-21: Names in both languages {#code-21}
 
 An identifier MUST NOT begin with `_` and a capital letter, contain `__`,

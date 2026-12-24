@@ -107,6 +107,11 @@ each spec file.
 - Names: types `PascalCase`, everything else `lower_case`, private members
   `lower_case_`, macros `UPPER_CASE` with the package prefix
   ([CODE-13](docs/spec/code.md#code-13)).
+- Names in C: `lower_case`, enumerators and macros `UPPER_CASE`; public
+  names read `<prefix>_<module>_<name>`, everything that one source file
+  uses alone is `static` ([CODE-20](docs/spec/code.md#code-20),
+  [CODE-39](docs/spec/code.md#code-39),
+  [CODE-40](docs/spec/code.md#code-40)).
 - Namespaces: `hello` for `libhello`, one nested level per public
   subdirectory (`hello::core`), internals in `details`, programs in
   `<name>_app` ([CODE-14](docs/spec/code.md#code-14) to
