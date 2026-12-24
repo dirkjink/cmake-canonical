@@ -72,7 +72,9 @@ platform, ships both. Rules and recipes for submodules: the
   (`.github/requirements.txt`), Zensical and MkDocs Material
   (`.github/docs-requirements.txt`, `.github/mkdocs-requirements.txt`).
   Pinning keeps a compromised release out; Dependabot keeps the pins from
-  going stale. The files are generated with
+  going stale. `zensical` and `zensical-ui` come grouped in one pull
+  request: `zensical` requires one exact version of `zensical-ui`, and
+  alone, neither update could be installed *(observed)*. The files are generated with
   `pip-compile --generate-hashes`; the command is at the top of each
   file.
 
