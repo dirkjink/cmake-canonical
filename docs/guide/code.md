@@ -42,9 +42,42 @@ modules. C++23 features (for example `std::expected`) can be used once
 every supported compiler ([toolset](../spec/toolset.md#compilers))
 implements them.
 
-**Why C17:** C99 (42 %) and C11 (36 %) dominate C practice; C17 is C11
-plus defect fixes and is supported by every compiler we use. It gives
-`_Static_assert`, `_Alignas` and `<stdatomic.h>` over C99.
+**Why C23:** C99 (42 %) and C11 (36 %) dominate C practice, but C23 brings
+C closer to the C++ of the same workspace: `nullptr`, `bool`, `static_assert`
+and attributes such as `[[nodiscard]]` read the same in both languages.
+The oldest supported compilers implement only a part of it, so
+[CODE-1](../spec/code.md#code-1) allows what all supported ones accept. The
+last four columns show the two newest major versions of each compiler in
+December 2026, for comparison: they are not supported compilers ([TOOL-5](../spec/toolset.md#tool-5)) and
+do not count for the rule. *(Tested with GCC 13.3, 14.2, 15.3 and
+16.2, Clang 18.1.3, 20.1.2, 22.1.8 and 23.1.8, with `-Wall -Wextra -Wpedantic -Wconversion
+-Werror`.)*
+
+| C23 feature | Allowed | GCC 13 | GCC 14 | Clang 18 | Clang 20 | GCC 15 | GCC 16 | Clang 22 | Clang 23 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `nullptr`, `bool`, `true`, `false`, `static_assert` as keywords | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| `[[nodiscard]]`, `[[maybe_unused]]`, `[[fallthrough]]` | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| `typeof`, `auto` for a type taken from the initializer | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| enumerations with a fixed underlying type, `= {}` | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| unnamed parameters in a definition, `#elifdef` | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| digit separators (`1'000`) | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| `<stdbit.h>`, `unreachable()` | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| `constexpr` | no | yes | yes | no | yes | yes | yes | yes | yes |
+| binary literals (`0b11`) | no | yes | yes | no (a warning of `-Wpedantic`) | yes | yes | yes | yes | yes |
+| `_BitInt`, `<stdckdint.h>` | no | no | yes | yes | yes | yes | yes | yes | yes |
+| `#embed` | no | no | no | no | yes | yes | yes | yes | yes |
+| `free_sized()` | no | no | no | no | no | no | no | no | no |
+| final `__STDC_VERSION__` (`202311L`) | – | no | no | yes | yes | yes | yes | yes | yes |
+
+`free_sized()` is missing in the C library, not in the compilers: glibc 2.39
+(Ubuntu 24.04) and 2.41, used for the tests of GCC 15 and 16, do not declare it.
+`<stdbit.h>` comes from the C library, glibc 2.39 or newer. GCC 13 and 14
+report a preliminary `__STDC_VERSION__`, so a header that has to know tests
+`__STDC_VERSION__ > 201710L`, not `>= 202311L`. A feature that is not in
+the table is tested with all supported compilers before its first use. The
+requirement `c_std_23` is `PUBLIC`: whoever includes the headers from C
+compiles as C23 as well. A public header that C++ includes stays within
+what both languages know.
 
 **Why no GNU extensions** ([CODE-2](../spec/code.md#code-2),
 [PRE-5](../spec/presets.md#pre-5)): code that compiles with `-std=c++20`
@@ -258,7 +291,10 @@ every library linked in, hence the package prefix
 is how C libraries and POSIX spell constants. A C package's `.clang-tidy`
 inherits the workspace's (`InheritParentConfig: true`) and switches the
 naming options for structs, unions, enums and typedefs to `lower_case`
-and for enumerators to `UPPER_CASE` *(tested)*. The example of a C package
+and for enumerators to `UPPER_CASE` *(tested)*. It also switches off
+`readability-implicit-bool-conversion`: in C, a comparison and `!` give an
+`int`, so with the `bool` of C23 the check reports every condition that is
+returned or stored as `bool` *(tested with clang-tidy 20)*. The example of a C package
 is `workspaces/greet/libtrim/` ([adding one](adding-a-package.md#c-package)).
 
 ## C++ language rules {#cpp-rules}
@@ -308,8 +344,9 @@ links the functional tests against the shared library *(tested;
   warn about them with `-Wvla`, which is among the warning flags of every
   preset ([QA-1](../spec/quality.md#qa-1)), so `ci` stops at a VLA
   *(tested)*.
-- **`bool`** from `<stdbool.h>` ([CODE-33](../spec/code.md#code-33)) is a
-  keyword since C23.
+- **`bool` and `nullptr`** ([CODE-33](../spec/code.md#code-33)) are
+  keywords since C23. `NULL` may be a plain `0`, which a function with
+  variable arguments reads as an `int`.
 
 ## Comments and documentation {#comments}
 

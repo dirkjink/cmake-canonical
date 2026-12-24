@@ -109,7 +109,7 @@ program `greet` links like any other library. The steps [above](#package)
 apply; these points differ:
 
 - **Languages:** `project(… LANGUAGES C)` and
-  `target_compile_features(<pkg> PUBLIC c_std_17)`
+  `target_compile_features(<pkg> PUBLIC c_std_23)`
   ([CODE-1](../spec/code.md#code-1)), `C_VISIBILITY_PRESET` instead of the
   C++ properties. The workspace enables both languages
   ([PRE-10](../spec/presets.md#pre-10)); the presets then apply the same

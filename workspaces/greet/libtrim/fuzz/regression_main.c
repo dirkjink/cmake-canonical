@@ -4,7 +4,6 @@
 // not built for fuzzing (docs/spec/testing.md, TEST-8). A broken invariant
 // aborts, which fails the test. Reads directories with POSIX.
 #include <dirent.h>
-#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -22,21 +21,21 @@ static uint8_t *read_all(FILE *file, size_t *size) {
   size_t capacity = 4096;
   uint8_t *bytes = malloc(capacity);
   *size = 0;
-  while (bytes != NULL) {
+  while (bytes != nullptr) {
     *size += fread(bytes + *size, 1, capacity - *size, file);
     if (*size < capacity) {
       break;
     }
     capacity *= 2;
     uint8_t *larger = realloc(bytes, capacity);
-    if (larger == NULL) {
+    if (larger == nullptr) {
       free(bytes);
     }
     bytes = larger;
   }
-  if (bytes != NULL && ferror(file)) {
+  if (bytes != nullptr && ferror(file)) {
     free(bytes);
-    return NULL;
+    return nullptr;
   }
   return bytes;
 }
@@ -45,25 +44,25 @@ static uint8_t *read_all(FILE *file, size_t *size) {
 static bool replay(const char *directory, const char *name) {
   const size_t length = strlen(directory) + strlen(name) + 2;
   char *path = malloc(length);
-  if (path == NULL) {
+  if (path == nullptr) {
     return false;
   }
   (void)snprintf(path, length, "%s/%s", directory, name);
   FILE *file = fopen(path, "rb");
   free(path);
-  if (file == NULL) {
+  if (file == nullptr) {
     return false;
   }
   size_t size = 0;
   uint8_t *bytes = read_all(file, &size);
   (void)fclose(file);
-  if (bytes == NULL) {
+  if (bytes == nullptr) {
     return false;
   }
   // A copy of the exact size: AddressSanitizer then sees a read beyond the
   // input, which the larger buffer would hide.
   uint8_t *input = malloc(size > 0 ? size : 1);
-  if (input == NULL) {
+  if (input == nullptr) {
     free(bytes);
     return false;
   }
@@ -81,7 +80,7 @@ static int is_input(const struct dirent *entry) {
 // Replays every file of a directory; false, with a message, if it is
 // missing or empty or a file cannot be read.
 static bool replay_directory(const char *directory) {
-  struct dirent **entries = NULL;
+  struct dirent **entries = nullptr;
   // Directory order differs between file systems; tests are deterministic.
   const int count = scandir(directory, &entries, is_input, alphasort);
   if (count < 0) {
@@ -114,7 +113,7 @@ int main(int argc, char **argv) {
     (void)fputs("usage: <fuzz target> <corpus directory>...\n", stderr);
     return 2;
   }
-  (void)LLVMFuzzerTestOneInput(NULL, 0);
+  (void)LLVMFuzzerTestOneInput(nullptr, 0);
   for (int i = 1; i < argc; ++i) {
     if (!replay_directory(argv[i])) {
       return 1;
