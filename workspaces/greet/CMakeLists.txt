@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 dirkjink
+#
+# SPDX-License-Identifier: MIT
+
 # Nested workspace (superbuild) "greet": composes its packages like the
 # repository root does, and builds on its own with its own presets and
 # manifest. workspaces/greet/ is the unit that can move into a repository

@@ -27,6 +27,7 @@ applies. Why a choice was made at the time is in the
 | Run the checks locally | [Quality checks explained](quality.md#locally) |
 | Change a tool version, keep the pins current | [Maintenance](maintenance.md) |
 | Understand the workflows, the settings of `main` and the Scorecard findings | [The repository explained](repository.md) |
+| Put copyright and license into a file, change the license, take over foreign code | [Licensing explained](licensing.md) |
 | Make or verify a release | [Releasing](releasing.md) |
 | Work with an IDE | [IDEs](ides.md) |
 | Know what is not solved or not tested | [Known limits](known-limits.md) |

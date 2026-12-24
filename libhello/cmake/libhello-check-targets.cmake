@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 dirkjink
+#
+# SPDX-License-Identifier: MIT
+
 # Compiles libhello/private/platform_config.test.cpp for every target the
 # platform configuration header knows, and for two it rejects, with Clang's
 # --target, syntax only (rule PLAT-6). The macros a compiler predefines for a

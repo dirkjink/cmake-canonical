@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 dirkjink
+//
+// SPDX-License-Identifier: MIT
+
 // Black-box test: uses only the public API, exactly as a consumer would.
 #include <libtrim/libtrim.h>
 #include <libtrim/version.h>

@@ -33,6 +33,8 @@ workspace/
 ├── vcpkg-configuration.json  # vcpkg registry, pinned to a commit
 ├── CONVENTION.md             # the most important conventions on one page, with their rule IDs
 ├── CONTRIBUTING.md           # how to contribute; points to the specification and the guide
+├── LICENSE  LICENSES/        # the project's license; the text of every license a file names
+├── REUSE.toml                # copyright and license of the files without a header
 ├── SECURITY.md               # how to report a vulnerability; security measures in place
 ├── docs/                     # the documentation: specification, guide, decision records
 ├── libhello/                 # library package
@@ -64,6 +66,7 @@ each rule has an ID and names what enforces it, from the
 **guide** ([docs/guide/](docs/guide/index.md)) explains them and leads by
 task to what to read: [adding code](docs/guide/adding-a-package.md),
 [dependencies](docs/guide/dependencies.md), [releasing](docs/guide/releasing.md)
-and more. How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md). The docs
+and more. How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md). License:
+[MIT](LICENSE), stated in every file ([licensing](docs/guide/licensing.md)). The docs
 site, with the test evidence, the coverage report and the API reference,
 is published at <https://dirkjink.github.io/cmake-canonical/>.

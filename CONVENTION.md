@@ -198,6 +198,11 @@ each spec file.
   top-level `project()` and `vcpkg.json`; packages keep versions of their
   own ([REL-1](docs/spec/release.md#rel-1) to
   [REL-3](docs/spec/release.md#rel-3)).
+- Every file states copyright holder and license, one line per holder
+  ([LIC-1](docs/spec/licensing.md#lic-1),
+  [LIC-2](docs/spec/licensing.md#lic-2)); every package installs its
+  `LICENSE` ([LIC-4](docs/spec/licensing.md#lic-4)); contributions come
+  under the project's license ([LIC-6](docs/spec/licensing.md#lic-6)).
 - Rules are cited by their ID (`CODE-9`), never by a section title
   ([specification](docs/spec/index.md#rule-ids)).
 

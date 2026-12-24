@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 dirkjink
-# Distributed under the terms of the MIT License.
+# SPDX-FileCopyrightText: 2026 dirkjink
+#
 # SPDX-License-Identifier: MIT
 """Turn a copy of the cmake-canonical template into a project of its own.
 
@@ -9,7 +9,12 @@ Run once, in the root of a repository created from the template
 
 - the repository: dirkjink/cmake-canonical -> <owner>/<repo>, the Pages
   site dirkjink.github.io/cmake-canonical -> <owner>.github.io/<repo>, and
-  the copyright line -> "Copyright (c) <year> <holder>";
+  the copyright holder "2026 dirkjink" in LICENSE, REUSE.toml and the file
+  headers -> "<year> <holder>";
+- the license, with --license: the file headers, REUSE.toml, "license" in
+  the manifests and the README badge name it, and the text given with
+  --license-file replaces LICENSE, the packages' LICENSE files and
+  LICENSES/MIT.txt. Without it, the project stays under the MIT License;
 - the example packages, by the template's one naming pattern: library
   libhello -> lib<name>, namespace, exported target and program hello ->
   <name>, macros LIBHELLO_* / HELLO_* -> LIB<NAME>_* / <NAME>_*. The greeting
@@ -41,6 +46,7 @@ before the first commit. Nothing is committed: review with `git status` and `git
 
 Usage: python3 .github/scripts/adopt-template.py --owner <owner> --repo <repo>
            --name <name> [--holder <copyright holder>] [--year <year>]
+           [--license <SPDX id> --license-file <text>]
            [--description <text>] [--keep-nested-example]
 """
 
@@ -55,7 +61,10 @@ from pathlib import Path
 
 OLD_OWNER = "dirkjink"
 OLD_REPO = "cmake-canonical"
-OLD_COPYRIGHT = "Copyright (c) 2026 dirkjink"
+OLD_COPYRIGHT = "2026 dirkjink"
+OLD_LICENSE = "MIT"
+# One SPDX identifier, or LicenseRef-<name> for a license SPDX does not list.
+LICENSE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.-]*$")
 SELF = Path(".github/scripts/adopt-template.py")
 TEMPLATE_ONLY = [Path("docs/guide/template.md"), Path("docs/guide/migration.md"),
                  Path(".github/scripts/test-adopt-template.py"), SELF]
@@ -93,6 +102,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--name", required=True, help="package name: library lib<name>, program <name>")
     parser.add_argument("--holder", help="copyright holder (default: the owner)")
     parser.add_argument("--year", type=int, default=datetime.date.today().year)
+    parser.add_argument("--license", default=OLD_LICENSE, help="SPDX identifier (default: MIT)")
+    parser.add_argument("--license-file", type=Path, help="the text of a license other than MIT")
     parser.add_argument("--description", help="one sentence for vcpkg.json and the docs site")
     parser.add_argument("--keep-nested-example", action="store_true",
                         help="keep the example nested workspace workspaces/greet/")
@@ -105,6 +116,10 @@ def parse_args() -> argparse.Namespace:
         parser.error(f"--name {args.name!r}: lowercase letters, digits and '_', not starting with 'lib'")
     if args.name in RESERVED_NAMES or "__" in args.name:
         parser.error(f"--name {args.name!r} is reserved by C++, CMake or CTest")
+    if not LICENSE_RE.fullmatch(args.license):
+        parser.error(f"--license {args.license!r} is not a single SPDX identifier")
+    if (args.license != OLD_LICENSE) != (args.license_file is not None):
+        parser.error("--license other than MIT and --license-file go together")
     if args.keep_nested_example and args.name in NESTED_NAMES:
         parser.error(f"--name {args.name!r} conflicts with --keep-nested-example")
     return args
@@ -116,7 +131,13 @@ def replacements(args: argparse.Namespace) -> list[tuple[str, str]]:
     holder = args.holder or args.owner
     name = args.name
     pairs = [
-        (OLD_COPYRIGHT, f"Copyright (c) {args.year} {holder}"),
+        (OLD_COPYRIGHT, f"{args.year} {holder}"),
+        # In two parts, so that "reuse lint" does not read them as the
+        # license of this script.
+        ("SPDX-License-" + f"Identifier: {OLD_LICENSE}", "SPDX-License-" + f"Identifier: {args.license}"),
+        ("SPDX-License-" + f'Identifier = "{OLD_LICENSE}"', "SPDX-License-" + f'Identifier = "{args.license}"'),
+        (f"[{OLD_LICENSE}](LICENSE)", f"[{args.license}](LICENSE)"),
+        (f"badge/License-{OLD_LICENSE}-", f"badge/License-{args.license.replace('-', '--')}-"),
         (f"{OLD_OWNER}.github.io/{OLD_REPO}", f"{args.owner.lower()}.github.io/{args.repo}"),
         (f"{OLD_OWNER}/{OLD_REPO}", f"{args.owner}/{args.repo}"),
         (OLD_REPO, args.repo),
@@ -134,7 +155,7 @@ def replace_all(text: str, pairs: list[tuple[str, str]]) -> str:
     replacement is never replaced again, so an owner "hello-org" stays
     "hello-org" and does not become "<name>-org". Where several old strings
     match at the same place, the first pair wins; the leftmost match
-    always does, so "Copyright (c) 2026 dirkjink" goes before "dirkjink"."""
+    always does, so "2026 dirkjink" goes before "dirkjink"."""
     table = dict(pairs)
     pattern = re.compile("|".join(re.escape(old) for old, _ in pairs))
     return pattern.sub(lambda match: table[match.group(0)], text)
@@ -208,14 +229,27 @@ def main() -> None:
     if not Path("CMakePresets.json").is_file() or not SELF.is_file():
         sys.exit("error: run this in the root of a repository created from the template")
     pairs = replacements(args)
+    license_text = None
+    if args.license_file is not None:
+        try:
+            license_text = args.license_file.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as error:
+            sys.exit(f"error: --license-file: {error}")
+        if not license_text.strip():
+            sys.exit(f"error: --license-file {args.license_file} is empty")
 
     files = [f for f in repository_files() if f not in TEMPLATE_ONLY]
     if not args.keep_nested_example:
         files = [f for f in files if NESTED_EXAMPLE not in f.parents]
 
     # Prepare and validate every text before changing any file or directory.
+    old_text = Path(f"LICENSES/{OLD_LICENSE}.txt")
     updates = {}
     for path in files:
+        # The packages' copies of LICENSE and the text in LICENSES/ too.
+        if license_text is not None and (path.name == "LICENSE" or path == old_text):
+            updates[path] = license_text
+            continue
         data = path.read_bytes()
         if b"\0" in data:
             continue
@@ -231,6 +265,8 @@ def main() -> None:
         new = replace_all(new, pairs)
         if path.suffix == ".json":
             document = json.loads(new)
+            if path.name == "vcpkg.json" and "license" in document:
+                document["license"] = args.license
             if path == Path("vcpkg.json") and args.description is not None:
                 document["description"] = args.description
             new = json.dumps(document, indent=2) + "\n"
@@ -266,6 +302,8 @@ def main() -> None:
             path.rename(path.with_name(new_name(path)))
             renamed += 1
 
+    if license_text is not None:
+        old_text.rename(old_text.with_name(f"{args.license}.txt"))
     for path in TEMPLATE_ONLY:
         path.unlink(missing_ok=True)
     if not args.keep_nested_example:

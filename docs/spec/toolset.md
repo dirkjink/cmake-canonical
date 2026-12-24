@@ -90,13 +90,16 @@ The workspace MUST pass its checks with these versions:
 | clang-format | 19 or newer | 19.1.7, 20.1.2, 21.1.8, 22.1.0; identical output | 18 does not know `MainIncludeChar`, which finds the own header of a file among `<…>` includes ([CODE-10](code.md#code-10)) |
 | clang-tidy | 17 or newer | 17.0.1, 18.1.3, 19.1.1, 20.1.2, 21.1.6, 22.1.8, 23.1.6; no findings | 15 and 16 report a naming error for the compiler-generated template parameter `expr-type` |
 | codespell | 2.3 or newer | 2.3.0, 2.4.3 | 2.2.6 does not know the inline `codespell:ignore` comment |
+| reuse | 6.3 | 6.3.0 | – |
 | clangd | 18 | 18.1.3 | – |
 | ccache (optional) | – | 4.9.1 | Only used through a user preset |
 | libFuzzer (preset `fuzz`) | Clang 20 | 20.1.2 (Ubuntu: `libclang-rt-20-dev`) | The version the Fuzz workflow uses; GCC has no libFuzzer, its test runs replay the corpus instead |
 
 - *Enforced by:* [formatting](enforcement.md#clang-format);
   [clang-tidy](enforcement.md#clang-tidy);
-  [spelling](enforcement.md#codespell); [fuzzing](enforcement.md#fuzzing);
+  [spelling](enforcement.md#codespell);
+  [license check](enforcement.md#license-check);
+  [fuzzing](enforcement.md#fuzzing);
   [review](enforcement.md#review)
 - *Rationale:* [Tool versions](../guide/maintenance.md#tool-versions)
 

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 dirkjink
+//
+// SPDX-License-Identifier: MIT
+
 #include <libhello/private/platform_config.hpp>
 
 // The flags expected, LIBHELLO_TEST_EXPECTED_OS and

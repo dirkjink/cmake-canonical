@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 dirkjink
+#
+# SPDX-License-Identifier: MIT
+
 cmake_minimum_required(VERSION 3.28...4.4)
 
 # In-source builds would drop the generated export.h right next to the
@@ -155,6 +159,8 @@ install(FILES
     ${PROJECT_BINARY_DIR}/libtrim-config.cmake
     ${PROJECT_BINARY_DIR}/libtrim-config-version.cmake
   DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libtrim)
+install(FILES LICENSE
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/libtrim)
 
 # --- Functional tests -------------------------------------------------------------
 if(BUILD_TESTING AND LIBTRIM_BUILD_TESTS)

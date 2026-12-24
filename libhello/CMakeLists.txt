@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 dirkjink
+#
+# SPDX-License-Identifier: MIT
+
 cmake_minimum_required(VERSION 3.28...4.4)
 
 # In-source builds would drop generated headers (export.hpp, version.hpp)
@@ -305,6 +309,8 @@ install(FILES
     ${PROJECT_BINARY_DIR}/libhello-config.cmake
     ${PROJECT_BINARY_DIR}/libhello-config-version.cmake
   DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libhello)
+install(FILES LICENSE
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/libhello)
 
 # --- Functional tests -------------------------------------------------------------
 if(BUILD_TESTING AND LIBHELLO_BUILD_TESTS)

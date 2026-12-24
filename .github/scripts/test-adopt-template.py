@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 dirkjink
-# Distributed under the terms of the MIT License.
+# SPDX-FileCopyrightText: 2026 dirkjink
+#
 # SPDX-License-Identifier: MIT
 """Regression tests for template adoption; run with Python's standard library."""
 
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -78,9 +79,47 @@ class AdoptionTests(unittest.TestCase):
         self.assertEqual(manifest["name"], "hello-world")
         self.assertIn("site_url: https://hello-org.github.io/hello-world/",
                       (self.root / "mkdocs.yml").read_text())
-        self.assertIn("Copyright (c) ", (self.root / "LICENSE").read_text())
-        self.assertIn(" Hello and hello labs", (self.root / "LICENSE").read_text())
+        for name in ("LICENSE", "libwidget/LICENSE"):
+            self.assertRegex((self.root / name).read_text(),
+                             r"Copyright \(c\) \d{4} Hello and hello labs\n")
+        self.assertRegex((self.root / "libwidget/libwidget/libwidget.hpp").read_text(),
+                         r"\A// SPDX-FileCopyrightText: \d{4} Hello and hello labs\n")
+        self.assertRegex((self.root / "REUSE.toml").read_text(),
+                         r'SPDX-FileCopyrightText = "\d{4} Hello and hello labs"')
         self.assertTrue((self.root / "libwidget/CMakeLists.txt").is_file())
+
+    def test_another_license_is_named_everywhere(self):
+        text = "The text of another license.\n"
+        with tempfile.NamedTemporaryFile("w", suffix=".txt") as file:
+            file.write(text)
+            file.flush()
+            result = self.adopt("--license", "Apache-2.0", "--license-file", file.name,
+                                "--keep-nested-example")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for name in ("LICENSE", "libwidget/LICENSE", "workspaces/greet/greet/LICENSE",
+                     "LICENSES/Apache-2.0.txt"):
+            self.assertEqual((self.root / name).read_text(), text)
+        for name in ("vcpkg.json", "workspaces/greet/vcpkg.json"):
+            self.assertEqual(json.loads((self.root / name).read_text())["license"], "Apache-2.0")
+        readme = (self.root / "README.md").read_text()
+        self.assertIn("badge/License-Apache--2.0-blue", readme)
+        self.assertIn("[Apache-2.0](LICENSE)", readme)
+        self.assertFalse((self.root / "LICENSES/MIT.txt").exists())
+        # Built from parts, so that "reuse lint" does not read it as a license.
+        old = re.compile("SPDX-License-" + r"Identifier\W+MIT\b")
+        left = [str(p) for p, data in self.snapshot().items()
+                if old.search(data.decode("utf-8", "replace"))]
+        self.assertEqual(left, [])
+
+    def test_a_license_without_its_text_leaves_tree_unchanged(self):
+        before = self.snapshot()
+        for args in (("--license", "Apache-2.0"), ("--license-file", "LICENSE"),
+                     ("--license", "MIT OR Apache-2.0", "--license-file", "LICENSE"),
+                     ("--license", "Apache-2.0", "--license-file", "no-such-file")):
+            with self.subTest(args=args):
+                result = self.adopt(*args)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(self.snapshot(), before)
 
     def test_reserved_names_leave_tree_unchanged(self):
         before = self.snapshot()

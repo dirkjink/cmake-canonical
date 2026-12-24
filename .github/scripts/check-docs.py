@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 dirkjink
-# Distributed under the terms of the MIT License.
+# SPDX-FileCopyrightText: 2026 dirkjink
+#
 # SPDX-License-Identifier: MIT
 """Check the specification's structure and the rule IDs cited in the repository.
 

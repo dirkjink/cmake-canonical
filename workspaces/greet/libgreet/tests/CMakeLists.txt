@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 dirkjink
+#
+# SPDX-License-Identifier: MIT
+
 # Functional tests: build in-tree (via add_subdirectory) or standalone against
 # an installed libgreet:
 #   cmake -S workspaces/greet/libgreet/tests -B build/libgreet-tests -DCMAKE_PREFIX_PATH=<install-prefix>

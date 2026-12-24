@@ -84,6 +84,7 @@ workspace/
 │   └── greet/                # a workspace of its own: phrasec/, libgreet/, libtrim/, greet/, its presets and manifest
 ├── third_party/              # only with submodules: one directory per foreign dependency
 ├── external/                 # only with submodules: one directory per own repository used at a release
+├── LICENSES/                 # the text of every license a file names (LIC-3)
 ├── docs/                     # this documentation
 └── build/                    # transient, ignored
 ```
@@ -111,6 +112,7 @@ in `tests/`.
 libhello/                       # package root: only build and project metadata
 ├── .clang-format               # the package's include category (CODE-38)
 ├── CMakeLists.txt
+├── LICENSE                    # copy of the repository's, installed with the package (LIC-4)
 ├── cmake/
 │   ├── libhello-config.cmake.in
 │   └── libhello-api-docs.cmake # API reference with Doxygen
@@ -610,6 +612,8 @@ file(RELATIVE_PATH hello_bin_to_lib
 set_target_properties(hello PROPERTIES
   INSTALL_RPATH $ORIGIN/${hello_bin_to_lib})
 install(TARGETS hello)
+install(FILES LICENSE
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/hello)
 ```
 
 **Why an `OBJECT` library:** a test executable cannot link against
@@ -664,6 +668,8 @@ install(FILES
     ${PROJECT_BINARY_DIR}/libhello-config.cmake
     ${PROJECT_BINARY_DIR}/libhello-config-version.cmake
   DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libhello)
+install(FILES LICENSE
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/libhello)
 ```
 
 The template of the package configuration:

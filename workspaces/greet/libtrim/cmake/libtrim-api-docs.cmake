@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 dirkjink
+#
+# SPDX-License-Identifier: MIT
+
 # API reference of libtrim with Doxygen: the target libtrim_api_docs writes
 # HTML to <build>/api/html. Input are the public headers and the main page
 # in docs/libtrim.dox. Every Doxygen warning fails the target, an undocumented

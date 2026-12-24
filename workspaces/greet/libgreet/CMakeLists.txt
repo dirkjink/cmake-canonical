@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 dirkjink
+#
+# SPDX-License-Identifier: MIT
+
 cmake_minimum_required(VERSION 3.28...4.4)
 
 # In-source builds would drop the generated export.hpp right next to the
@@ -152,6 +156,8 @@ install(FILES
     ${PROJECT_BINARY_DIR}/libgreet-config.cmake
     ${PROJECT_BINARY_DIR}/libgreet-config-version.cmake
   DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libgreet)
+install(FILES LICENSE
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/libgreet)
 
 # --- Functional tests -------------------------------------------------------------
 if(BUILD_TESTING AND LIBGREET_BUILD_TESTS)

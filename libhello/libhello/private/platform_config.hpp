@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 dirkjink
+//
+// SPDX-License-Identifier: MIT
+
 #pragma once
 
 // Internal: the one file of libhello that tests the macros the compiler and

@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 dirkjink
+#
+# SPDX-License-Identifier: MIT
+
 # Compiles one source and passes only if the compiler rejects it with the
 # expected diagnostic, for the tests of libhello/private/platform_config.hpp in
 # the package's CMakeLists.txt (rule PLAT-6). CTest's WILL_FAIL

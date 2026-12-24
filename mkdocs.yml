@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 dirkjink
+#
+# SPDX-License-Identifier: MIT
+
 # Built by Zensical (.github/workflows/docs.yml), which reads this file as is.
 # MkDocs Material builds it as well, as a check until its end of life
 # (2027-05-05): use only settings both understand. Zensical ignores MkDocs
@@ -79,6 +83,7 @@ nav:
       - Release: spec/release.md
       - Toolset: spec/toolset.md
       - Repository: spec/repository.md
+      - Licensing: spec/licensing.md
       - Enforcement: spec/enforcement.md
   - Guide:
       - Overview: guide/index.md
@@ -98,6 +103,7 @@ nav:
       - Releasing: guide/releasing.md
       - Maintenance: guide/maintenance.md
       - The repository explained: guide/repository.md
+      - Licensing: guide/licensing.md
       - Known limits: guide/known-limits.md
       # template:begin
       - Using this template: guide/template.md

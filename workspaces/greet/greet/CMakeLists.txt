@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 dirkjink
+#
+# SPDX-License-Identifier: MIT
+
 cmake_minimum_required(VERSION 3.28...4.4)
 if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
   message(FATAL_ERROR "In-source builds are not supported. Remove CMakeCache.txt "
@@ -47,6 +51,8 @@ set_target_properties(greet PROPERTIES
   INSTALL_RPATH $ORIGIN/${greet_bin_to_lib})
 
 install(TARGETS greet)
+install(FILES LICENSE
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/greet)
 
 if(BUILD_TESTING AND GREET_BUILD_TESTS)
   add_executable(greet.arguments.test greet/arguments.test.cpp)

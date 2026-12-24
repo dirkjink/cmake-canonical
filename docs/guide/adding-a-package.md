@@ -85,7 +85,10 @@ it has been built on its own and tested against its installation.
     managers: [External dependencies](dependencies.md).
 11. **Installation:** export, package configuration and version file
     ([CMK-14](../spec/cmake.md#cmk-14)), `find_dependency` for public
-    dependencies ([CMK-15](../spec/cmake.md#cmk-15)).
+    dependencies ([CMK-15](../spec/cmake.md#cmk-15)); a copy of the
+    repository's `LICENSE` in the package root, installed with the package
+    ([LIC-4](../spec/licensing.md#lic-4)). Every new file starts with the
+    [license header](licensing.md) ([LIC-1](../spec/licensing.md#lic-1)).
 12. **Tests:** unit tests next to the code ([TEST-1](../spec/testing.md#test-1),
     [TEST-2](../spec/testing.md#test-2)), functional tests in `tests/`
     ([TEST-3](../spec/testing.md#test-3)), every test with its rationale
