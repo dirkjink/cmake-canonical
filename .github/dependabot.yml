@@ -49,8 +49,13 @@ updates:
   # (.github/requirements.txt), Zensical and MkDocs Material for the docs
   # workflow (.github/docs-requirements.txt, .github/mkdocs-requirements.txt).
   # Pinning keeps a compromised release out, Dependabot keeps the pins from
-  # going stale.
+  # going stale. zensical requires one exact version of zensical-ui, so the
+  # two come in one pull request: alone, neither can be installed.
   - package-ecosystem: pip
     directory: /.github
     schedule:
       interval: weekly
+    groups:
+      zensical:
+        patterns:
+          - "zensical*"
