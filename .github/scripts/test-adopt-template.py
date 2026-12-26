@@ -64,6 +64,10 @@ class AdoptionTests(unittest.TestCase):
         self.assertEqual(json.loads(line.split(":", 1)[1]), description)
         self.assertFalse((self.root / SCRIPT).exists())
         self.assertFalse((self.root / "workspaces").exists())
+        # The layout checker stays, its own tests do not.
+        self.assertTrue((self.root / ".github/scripts/check-layout.cmake").is_file())
+        self.assertFalse((self.root / ".github/scripts/check-layout-fixtures.cmake").exists())
+        self.assertFalse((self.root / ".github/layout-fixtures").exists())
         for command in (["cmake", "-S", ".", "-B", "build/check", "-G", "Ninja"],
                         ["cmake", "--build", "build/check", "-j", "2"],
                         ["ctest", "--test-dir", "build/check", "--output-on-failure",

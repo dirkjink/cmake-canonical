@@ -1,6 +1,9 @@
 # 0001: Nested workspaces
 
-**Status:** implemented (decided and implemented on 2026-12-18). The rules
+**Status:** implemented (decided and implemented on 2026-12-18). D4 amended
+on 2026-12-26: the adoption also removes the fixtures of the layout checker
+and their runner, because they test the checker, which changes only in the
+template; the checker stays. The rules
 in force are in the specification: [layout](../spec/layout.md#workspaces)
 (LAY-6 to LAY-14), [presets](../spec/presets.md#pre-3) (PRE-2, PRE-3) and
 [dependencies](../spec/dependencies.md#manifests) (DEP-1 to DEP-4); the

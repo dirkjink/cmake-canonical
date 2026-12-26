@@ -24,8 +24,10 @@ Run once, in the root of a repository created from the template
 Then it removes what only the template needs: every block between a line
 containing "template:begin" and one containing "template:end" (the template
 check in build.yml, the template page in the site's navigation and start
-page, the README section), docs/guide/template.md, docs/guide/migration.md
-and this script.
+page, the README section), docs/guide/template.md, docs/guide/migration.md,
+the tests of the layout checker (check-layout-fixtures.cmake with its trees in
+.github/layout-fixtures/) and this script. The checker itself stays: the
+project checks its own layout with it.
 
 The example of a nested workspace, workspaces/greet/, goes too, unless
 --keep-nested-example is given: its directory, every block between
@@ -33,8 +35,7 @@ The example of a nested workspace, workspaces/greet/, goes too, unless
 the top-level CMakeLists.txt, its API reference link), and its options and
 targets in CMakePresets.json (LIBGREET_*, LIBTRIM_* and the like). The policy file
 CMakePresets.policy.json and its include stay: a project without
-workspaces/ is valid with them (docs/spec/presets.md, PRE-3). With --keep-nested-example only the marker lines go. The
-fixtures of the layout checker (.github/layout-fixtures/) stay either way.
+workspaces/ is valid with them (docs/spec/presets.md, PRE-3). With --keep-nested-example only the marker lines go.
 
 Binary files (fuzz corpus inputs with zero bytes) are left as they are.
 A name of another length moves the continuation lines of a wrapped
@@ -67,7 +68,11 @@ OLD_LICENSE = "MIT"
 LICENSE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.-]*$")
 SELF = Path(".github/scripts/adopt-template.py")
 TEMPLATE_ONLY = [Path("docs/guide/template.md"), Path("docs/guide/migration.md"),
-                 Path(".github/scripts/test-adopt-template.py"), SELF]
+                 Path(".github/scripts/test-adopt-template.py"),
+                 Path(".github/scripts/check-layout-fixtures.cmake"), SELF]
+# The trees that the layout checker is tested on; it changes only in the
+# template, so only the template tests it.
+LAYOUT_FIXTURES = Path(".github/layout-fixtures")
 BEGIN, END = "template:begin", "template:end"
 # The example of a nested workspace and what names it outside its directory.
 NESTED_EXAMPLE = Path("workspaces/greet")
@@ -238,7 +243,8 @@ def main() -> None:
         if not license_text.strip():
             sys.exit(f"error: --license-file {args.license_file} is empty")
 
-    files = [f for f in repository_files() if f not in TEMPLATE_ONLY]
+    files = [f for f in repository_files()
+             if f not in TEMPLATE_ONLY and LAYOUT_FIXTURES not in f.parents]
     if not args.keep_nested_example:
         files = [f for f in files if NESTED_EXAMPLE not in f.parents]
 
@@ -306,6 +312,7 @@ def main() -> None:
         old_text.rename(old_text.with_name(f"{args.license}.txt"))
     for path in TEMPLATE_ONLY:
         path.unlink(missing_ok=True)
+    shutil.rmtree(LAYOUT_FIXTURES, ignore_errors=True)
     if not args.keep_nested_example:
         shutil.rmtree(NESTED_EXAMPLE, ignore_errors=True)
         if NESTED_EXAMPLE.parent.is_dir() and not any(NESTED_EXAMPLE.parent.iterdir()):
