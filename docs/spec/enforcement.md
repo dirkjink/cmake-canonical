@@ -59,11 +59,15 @@ run.
 
 ### Layout checker {#layout}
 
-- *What:* `.github/scripts/check-layout.cmake` on the repository, then on
-  its fixture trees (`check-layout-fixtures.cmake`).
+- *What:* `.github/scripts/check-layout.cmake` on the repository.
 - *Runs:* job "Layout", also for documentation-only changes.
 - *Enforces:* LAY-1, LAY-3, LAY-6, LAY-7, LAY-8, LAY-9, LAY-10, LAY-11, LAY-12, LAY-13, PRE-2, PRE-3, DEP-1, DEP-2, DEP-3, DEP-4, DEP-13, TEST-8, CODE-38, PLAT-4, PLAT-5.
 
+<!-- template:begin -->
+In the template, the job then runs the checker on its fixture trees
+(`check-layout-fixtures.cmake`), which the adoption removes.
+
+<!-- template:end -->
 ### Standalone build {#standalone}
 
 - *What:* every package built, tested and installed on its own with the
@@ -148,8 +152,8 @@ run.
 ### Template adoption {#template-adoption}
 
 - *What:* the adoption script, run with sample names, leaves no name of
-  the template behind, removes the example nested workspace, and the
-  adopted project passes the layout check, the format check and the
+  the template behind, removes the example nested workspace and the
+  layout checker's own tests, and the adopted project passes the layout check, the format check and the
   preset `ci`.
 - *Runs:* job "Template adoption"; only in the template.
 - *Enforces:* REPO-8.

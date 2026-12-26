@@ -257,9 +257,8 @@ jobs:
           echo "nested=$nested" >> "$GITHUB_OUTPUT"
 
   # The layout rules (docs/spec/enforcement.md, "Layout checker") on the
-  # repository, then on the fixture trees: each valid tree must pass, each
-  # violation must fail with exactly the rule it is named after. Reads the sources
-  # only, so it runs for every change, like the formatting check.
+  # repository. Reads the sources only, so it runs for every change, like the
+  # formatting check.
   layout:
     name: Layout
     runs-on: ubuntu-24.04
@@ -275,9 +274,13 @@ jobs:
           cmake --version
           cmake -P .github/scripts/check-layout.cmake
 
+      # template:begin
+      # Each valid tree must pass, each violation must fail with exactly the
+      # rule it is named after.
       - name: Check the checker on its fixtures
         run: cmake -P .github/scripts/check-layout-fixtures.cmake
 
+      # template:end
   # Every platform directory, not only the one "auto" picks: every value of
   # every package's switch <PKG>_PLATFORM, read from the cache of the preset
   # "ci", built and tested with that preset, and a value outside them must
@@ -640,6 +643,13 @@ jobs:
             exit 1
           fi
           test ! -e workspaces
+          # The tests of the layout checker stay in the template; the decision
+          # records are history and may name them.
+          if grep -rnI 'check-layout-fixtures' --exclude-dir=.git --exclude-dir=decisions .; then
+            echo "::error::the tests of the layout checker are left after adoption"
+            exit 1
+          fi
+          test ! -e .github/layout-fixtures
           cmake -P .github/scripts/check-layout.cmake
           python3 .github/scripts/check-docs.py
           # the index still has the old names: the files as they are now

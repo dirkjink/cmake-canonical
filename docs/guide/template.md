@@ -47,8 +47,9 @@ start, the [maintenance guide](maintenance.md) applies.
    its options in `CMakePresets.json` and its API reference link; pass
    `--keep-nested-example` to keep it as a starting point for a nested
    workspace of your own ([nested workspaces](nested-workspaces.md)). The
-   policy file `CMakePresets.policy.json` and the layout checker with its
-   fixtures stay either way. At the end it formats the C and C++ sources
+   policy file `CMakePresets.policy.json` and the layout checker stay
+   either way; the checker's own tests (`check-layout-fixtures.cmake`,
+   `.github/layout-fixtures/`) stay in the template. At the end it formats the C and C++ sources
    with the first clang-format 19 or newer on the `PATH`: a name of
    another length moves the continuation lines of wrapped declarations
    *(tested: with `widget`, `core/text.hpp` and `widget.cpp` were no

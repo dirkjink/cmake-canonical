@@ -7,15 +7,18 @@
 version = 1
 
 # Documentation (its code examples may show license lines of their own),
-# JSON (no comments), and data whose bytes matter: the fuzz corpora, the
-# input files of tests and the fixtures of the layout checker.
+# JSON (no comments), and data whose bytes matter: the fuzz corpora and
+# the input files of tests.
 [[annotations]]
 path = [
     "**.md",
     "**.json",
     "**/fuzz/corpus/**",
     "**/tests/*.phrases",
+    # template:begin
+    # The trees that the layout checker is tested on.
     ".github/layout-fixtures/**",
+    # template:end
 ]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 dirkjink"

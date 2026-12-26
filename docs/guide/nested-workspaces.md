@@ -176,6 +176,7 @@ own manifest is shown by its own standalone build instead. Both builds in
 CI are the real check of LAY-13 and DEP-1; the heuristics only report
 early, with a file name.
 
+<!-- template:begin -->
 **Tests of the checker.** `.github/scripts/check-layout-fixtures.cmake`
 runs it on the trees in `.github/layout-fixtures/`. `valid-nested`,
 `valid-flat` (a project without `workspaces/`), `valid-no-vcpkg` and
@@ -218,8 +219,20 @@ purpose, so they never count as part of the repository's layout:
   checks the rule IDs in their `fixture.txt`. Fixtures are written in the
   repository's style like any other file.
 
+```sh
+cmake -P .github/scripts/check-layout-fixtures.cmake   # the checker's own tests
+```
+
+**Only the template has the fixtures.** The checker is developed and tested
+there, so the adoption script removes the fixtures and their runner from a
+project, while the checker stays. The scripts keep the exclusions, which have
+no effect then: that way they are the same files in the template and in a
+project. Who changes the checker in a project should change it in the template
+instead, or take over the fixtures too.
+
+<!-- template:end -->
 **In CI** (`.github/workflows/build.yml`): the job "Layout" runs the
-checker and its fixture tests on every pull request. The job "Standalone
+checker on every pull request. The job "Standalone
 against an installation" builds every package on its own, with its
 workspace's manifest and a prefix per workspace. The job "Workspace
 &lt;name&gt; standalone" builds every nested workspace with its own presets
@@ -228,7 +241,6 @@ manifest lists what it needs.
 
 ```sh
 cmake -P .github/scripts/check-layout.cmake            # the rules, on this checkout
-cmake -P .github/scripts/check-layout-fixtures.cmake   # the checker's own tests
 (cd workspaces/greet && cmake --workflow --preset ci)  # a nested workspace on its own
 ```
 
@@ -236,8 +248,8 @@ cmake -P .github/scripts/check-layout-fixtures.cmake   # the checker's own tests
 
 A project without `workspaces/` stays valid without any change: the layout
 of this template before nested workspaces existed passes the checker
-(tested on a checkout of that state, and kept so by the fixture
-`valid-flat`). `CMakePresets.policy.json` is required only once
+(tested on a checkout of that state, and kept so by a test in the CI of the
+template). `CMakePresets.policy.json` is required only once
 `workspaces/` exists ([PRE-3](../spec/presets.md#pre-3)); without it, a
 single `CMakePresets.json` is valid, and so is the split. The vcpkg
 markers of a nested workspace are required only when the root has a

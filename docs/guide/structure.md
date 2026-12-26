@@ -997,12 +997,16 @@ build/
 ├── multi-install/    # both configurations; libraries carry DEBUG_POSTFIX "d"
 ├── tidy/  asan/  docs/  fuzz/   # and their *-install/ directories
 ├── libhello/ …       # builds of single packages: cmake -S libhello -B build/libhello
-├── standalone/       # .github/scripts/standalone-build.sh: every package on its own
-└── layout-fixtures/  # the layout checker's fixture trees, put together for its tests
+└── standalone/       # .github/scripts/standalone-build.sh: every package on its own
 
 workspaces/greet/build/<preset>/   # a nested workspace built on its own with its presets
 ```
 
+<!-- template:begin -->
+In the template there is also `build/layout-fixtures/`: the layout checker's
+fixture trees, put together for its tests.
+
+<!-- template:end -->
 - **One `build/` in the workspace instead of next to the source tree:**
   presets, IDEs and clangd find everything without additional
   configuration, and `.gitignore` needs one line. A dev container or Docker

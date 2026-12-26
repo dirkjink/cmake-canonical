@@ -64,9 +64,8 @@ cmake --install build/multi --config Release
 # Every value of every platform switch <PKG>_PLATFORM, with the preset ci
 .github/scripts/check-platforms.sh
 
-# Layout rules (docs/spec/enforcement.md, "Layout checker") and the checker's own tests
+# Layout rules (docs/spec/enforcement.md, "Layout checker")
 cmake -P .github/scripts/check-layout.cmake
-cmake -P .github/scripts/check-layout-fixtures.cmake
 
 # A nested workspace on its own, with its own presets and manifest
 # (workspaces/greet/ is the template's example, removed by the adoption)
@@ -226,9 +225,7 @@ or `*-config.cmake.in`) counts by where it is:
   included: every compiled file of the package.
 
 A change to a `CMakeLists.txt` or `*.cmake` that touches only comments
-and blank lines is ignored, and so is every change in
-`.github/layout-fixtures/`, the layout checker's fixtures, which no build
-compiles. A line that opens a bracket comment (`#[[`) counts as code,
+and blank lines is ignored. A line that opens a bracket comment (`#[[`) counts as code,
 because changing it can turn the lines below it into code. A push to
 `main`, the weekly and a manual run always build the whole preset, so a
 finding the selection misses, such as one that a header change causes in
