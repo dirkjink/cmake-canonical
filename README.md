@@ -1,6 +1,10 @@
 # CMake layout based on P1204R0 (Canonical Project Structure)
 
-[![Build](https://github.com/dirkjink/cmake-canonical/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/dirkjink/cmake-canonical/actions/workflows/build.yml)
+<!-- The build badge shows the required check "Build" on main, not the
+     workflow: that also fails for a job on which "Build" does not depend,
+     such as the dependency scan, or a macOS job that gets no runner in a
+     project that has one and lets "Build" only warn about it (build.yml). -->
+[![Build](https://img.shields.io/github/check-runs/dirkjink/cmake-canonical/main?nameFilter=Build&label=Build)](https://github.com/dirkjink/cmake-canonical/actions/workflows/build.yml?query=branch%3Amain)
 [![CodeQL](https://github.com/dirkjink/cmake-canonical/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/dirkjink/cmake-canonical/actions/workflows/codeql.yml)
 [![Docs](https://github.com/dirkjink/cmake-canonical/actions/workflows/docs.yml/badge.svg?branch=main)](https://dirkjink.github.io/cmake-canonical/)
 [![Coverage](https://dirkjink.github.io/cmake-canonical/coverage/badge.svg)](https://dirkjink.github.io/cmake-canonical/coverage/)
