@@ -27,10 +27,13 @@ reuse lint                                        # copyright and license of eve
 ```
 
 The pull request template lists what a reviewer checks. Every new test
-carries a rationale block ([TEST-7](docs/spec/testing.md#test-7)); a rule
-that a change sets up or moves goes into the specification, and
+carries a rationale block ([TEST-7](docs/spec/testing.md#test-7)).
+
+<!-- template:begin -->
+A rule that a change sets up or moves goes into the specification, and
 everywhere else cites its ID.
 
+<!-- template:end -->
 **License:** by contributing, you agree that your contribution is under the
 license of this project ([LICENSE](LICENSE)). You keep your copyright and
 may add a line of your own to the header of the files you change; every new

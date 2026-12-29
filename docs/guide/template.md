@@ -2,8 +2,8 @@
 
 cmake-canonical is a GitHub template repository: a new project starts from
 a copy of it, with CI, documentation, security checks and conventions in
-place, and one script gives the copy its own names. This page is removed
-from the copy by that script. An existing project takes over the layout and
+place, and one script gives the copy its own names. This page, like the
+rest of the guide, is removed from the copy by that script. An existing project takes over the layout and
 the infrastructure instead: the [migration guide](migration.md). After the
 start, the [maintenance guide](maintenance.md) applies.
 
@@ -40,7 +40,9 @@ start, the [maintenance guide](maintenance.md) applies.
 
    The script rewrites every text file and renames every path (the
    repository and Pages URLs, the copyright holder and the license, the package names, the
-   description), removes the template-only parts (this page, the check
+   description), removes the specification, the guide and the decision
+   records, which the project [links to instead](#documents), the other
+   template-only parts (the check
    "Template adoption" in the Build workflow, the template sections of the
    README and the docs site) and itself. It also removes the example of a
    nested workspace, `workspaces/greet/`, with its `add_subdirectory()`,
@@ -86,6 +88,37 @@ start, the [maintenance guide](maintenance.md) applies.
    workflows on `main`, and the docs site at
    `https://<owner>.github.io/<repo>/`. The README badges point to them.
 
+## The documents stay in the template {#documents}
+
+A project keeps `CONVENTION.md`, the one-page summary, and no copy of
+`docs/spec/`, `docs/guide/` and `docs/decisions/`. The adoption script
+points the links in `CONVENTION.md` and the other documents, and the
+entries *Specification* and *Guide* of the docs site, to the template's
+published pages, <https://dirkjink.github.io/cmake-canonical/>. The rules
+apply all the same, and there is no copy to keep up to date; why:
+[decision record 0006](../decisions/0006-documents-stay-in-the-template.md).
+
+- **The pages show the current state of the template**, which can be newer
+  than the project's files, and use its example names (`libhello`, `hello`).
+- **Links to a rule stay valid.** A rule ID (`CODE-9`) is never reused or
+  renumbered, its anchor (`#code-9`) does not depend on the title, and a
+  withdrawn rule keeps its heading ([rule IDs](../spec/index.md#rule-ids)).
+  So refer to rules by ID. Pages and sections of the guide carry no such
+  promise.
+- **Paths such as `docs/spec/layout.md`** in comments and messages of the
+  project's files mean the template's files.
+- **What concerns the project alone goes on a page of its own** in `docs/`,
+  with an entry in `mkdocs.yml`: rules it changes or does not follow, by
+  ID and with the reason; the tool versions it uses; the register of its
+  submodules ([DEP-23](../spec/dependencies.md#dep-23)); accepted Scorecard
+  findings ([REPO-6](../spec/repository.md#repo-6)). Correct the lines of
+  `CONVENTION.md` that such a difference concerns.
+- **Decision records of the project** go into a `docs/decisions/` of its
+  own, numbered from 0001.
+- **Nothing checks the cited rule IDs** in the project: `check-docs.py`
+  needs the specification. The script stays, since the Docs workflow reads
+  the navigation with it.
+
 ## Replacing the example code {#replacing}
 
 `lib<name>` and `<name>` are examples: keep the structure, replace the code.
@@ -128,9 +161,10 @@ For changes to cmake-canonical itself, not to a project made from it:
   `template:begin` and one containing `template:end` are removed by the
   adoption, markers included; use the comment syntax of the file
   (`# template:begin`, `<!-- template:begin -->`). Blocks do not nest.
-- **The Build workflow checks both** ([REPO-8](../spec/repository.md#repo-8)).
+- **The Build workflow checks both** ([REPO-9](../spec/repository.md#repo-9)).
   Its job "Template adoption" runs the
-  script with sample names, fails on any name left over, then builds and
+  script with sample names, fails on any name left over and on a link to
+  a page or an anchor that does not exist, then builds and
   tests the result with preset `ci`. It is part of the required check
   "Build", so a change that breaks the adoption cannot be merged.
 - **Repository settings** live in `.github/scripts/configure-repository.sh`:

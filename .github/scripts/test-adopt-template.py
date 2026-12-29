@@ -48,6 +48,17 @@ class AdoptionTests(unittest.TestCase):
              "--name", "widget", *args], cwd=self.root, capture_output=True, text=True, env=env,
         )
 
+    @staticmethod
+    def anchors(text):
+        """The anchors of a page's headings: the explicit one, {#anchor}, or
+        the one the site generator derives from the title."""
+        found = set()
+        for title in re.findall(r"^#+ (.+)$", text, flags=re.MULTILINE):
+            explicit = re.search(r"\{#([^}]+)\}$", title)
+            words = re.sub(r"[^\w\s-]", "", title).strip().lower()
+            found.add(explicit[1] if explicit else re.sub(r"[-\s]+", "-", words))
+        return found
+
     def sources(self):
         return [str(p) for p in self.root.rglob("*")
                 if p.suffix in (".hpp", ".cpp", ".cppm", ".h", ".c")
@@ -74,6 +85,42 @@ class AdoptionTests(unittest.TestCase):
                          "--no-tests=error"]):
             result = subprocess.run(command, cwd=self.root, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_the_documents_stay_in_the_template(self):
+        # The project links to the published pages of the template: every
+        # link must lead to a page and an anchor that exist there.
+        result = self.adopt("--owner", "hello-org")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for name in ("spec", "guide", "decisions"):
+            self.assertFalse((self.root / "docs" / name).exists())
+        convention = (self.root / "CONVENTION.md").read_text()
+        site = "https://dirkjink.github.io/cmake-canonical/"
+        self.assertIn(f"]({site}spec/code/#code-9)", convention)
+        navigation = (self.root / "mkdocs.yml").read_text()
+        self.assertIn(f"  - Specification: {site}spec/\n", navigation)
+        self.assertIn(f"  - Guide: {site}guide/\n", navigation)
+        local = re.compile(r"\]\((?:\.\./|docs/)?(?:spec|guide|decisions)/[^)\s]*\.md")
+        link = re.compile(re.escape(site) + r"((?:spec|guide|decisions)/[^)\s#]*)(?:#([^)\s]*))?")
+        links = 0
+        for path, data in self.snapshot().items():
+            if path.name == "check-docs.py":  # links as test data
+                continue
+            text = data.decode("utf-8", "replace")
+            self.assertEqual(local.findall(text), [], path)
+            for page, anchor in link.findall(text):
+                links += 1
+                source = ROOT / "docs" / (page.rstrip("/") + ".md")
+                if not source.is_file():
+                    source = ROOT / "docs" / page / "index.md"
+                self.assertTrue(source.is_file(), f"{path}: {page}")
+                if anchor:
+                    self.assertIn(anchor, self.anchors(source.read_text()), f"{path}: {page}")
+        self.assertGreater(links, 50)
+        nav = subprocess.run([sys.executable, ".github/scripts/check-docs.py", "--nav-pages"],
+                             cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(nav.stdout.split(), [
+            "index.html", "project/CONVENTION/index.html", "project/SECURITY/index.html",
+            "tests/test-evidence/index.html"])
 
     def test_names_with_hello_are_kept(self):
         result = self.adopt("--owner", "hello-org", "--repo", "hello-world",

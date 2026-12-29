@@ -97,7 +97,8 @@ soon as an advisory affects a pinned action or Python tool
 
 ## Keeping up with the template {#template}
 
-A project made from the template has no link back to it. Improvements to
-the template reach a project by hand: compare the template's history
+A project made from the template reads the specification and the guide on
+the template's site, always in their current state. Its files have no link
+back: improvements to them reach a project by hand: compare the template's history
 (`git log` on GitHub) with the project and take over what fits, as the
 template itself was set up from an existing project.

@@ -18,15 +18,22 @@ The documentation has two kinds of page
 | --- | --- |
 | [Conventions](project/CONVENTION.md) | the most important conventions on one page, each with its rule IDs |
 | [Security policy](project/SECURITY.md) | how to report a vulnerability; security measures in place |
+| [Test evidence](tests/test-evidence.md) | every test of the latest run on `main`, with its rationale |
+| [Coverage report](https://dirkjink.github.io/cmake-canonical/coverage/) | line and branch coverage of the packages' code |
+| [API reference: libhello](https://dirkjink.github.io/cmake-canonical/api/libhello/) | generated with Doxygen from the public headers |
+
+<!-- template:begin -->
+
+| Decision record | Contents |
+| --- | --- |
 | [Decision 0001: nested workspaces](decisions/0001-nested-workspaces.md) | why groups of packages live in `workspaces/<name>/`, the options and the decisions |
 | [Decision 0002: spec and guide](decisions/0002-docs-structure.md) | the documentation splits into a spec of rules with IDs and a guide that explains them; the plan to get there |
 | [Decision 0003: summary of the conventions](decisions/0003-convention-summary.md) | `CONVENTION.md` sums up the most important rules on one page, citing their IDs |
 | [Decision 0004: platform code](decisions/0004-platform-code.md) | why code for one platform has an area of its own |
 | [Decision 0005: generated sources](decisions/0005-generated-sources.md) | where schemas and the code generated from them live, and why |
-| [Test evidence](tests/test-evidence.md) | every test of the latest run on `main`, with its rationale |
-| [Coverage report](https://dirkjink.github.io/cmake-canonical/coverage/) | line and branch coverage of the packages' code |
-| [API reference: libhello](https://dirkjink.github.io/cmake-canonical/api/libhello/) | generated with Doxygen from the public headers |
+| [Decision 0006: documents stay in the template](decisions/0006-documents-stay-in-the-template.md) | why an adopted project links to the specification, the guide and the decision records |
 
+<!-- template:end -->
 <!-- nested-example:begin -->
 The nested workspace `workspaces/greet/` holds a library in C++
 (`libgreet`), one in C (`libtrim`), a program (`greet`) and a code
