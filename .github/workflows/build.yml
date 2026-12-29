@@ -509,11 +509,15 @@ jobs:
 
       # The specification's structure and every rule ID cited in the
       # repository (docs/spec/index.md, "Keeping the structure"); the
-      # self-test first, so a broken checker cannot pass a broken tree.
+      # self-test first, so a broken checker cannot pass a broken tree. A
+      # project made from the template has no specification of its own and
+      # runs the self-test only: the Docs workflow uses the script.
       - name: Check the documentation
         run: |
           python3 .github/scripts/check-docs.py --self-test
+          # template:begin
           python3 .github/scripts/check-docs.py
+          # template:end
 
       # The scripts' own regression tests: the incremental clang-tidy
       # selection, the test-evidence check, the SBOM and the dependency
@@ -629,12 +633,16 @@ jobs:
 
       # Case-sensitive: the greeting "Hello, <World>!" is example output and
       # stays. Corpus inputs are data, not names. The example nested
-      # workspace goes by default, from the build files that name it; the
-      # guide keeps it as its example. The layout must stay valid without it.
+      # workspace goes by default, from the build files that name it. The
+      # layout must stay valid without it. The links to the specification,
+      # the guide and the decision records keep the template's address
+      # (test-adopt-template.py checks their targets); sed takes them out.
       - name: Check that no template name is left
         run: |
-          if grep -rnI -E 'hello|HELLO|dirkjink|cmake-canonical|template:(begin|end)|nested-example:(begin|end)' \
-               --exclude-dir=.git --exclude-dir=corpus .; then
+          names='hello|HELLO|dirkjink|cmake-canonical|template:(begin|end)|nested-example:(begin|end)'
+          if grep -rnI -E "$names" --exclude-dir=.git --exclude-dir=corpus . \
+               | sed -E 's~https://dirkjink\.github\.io/cmake-canonical/(spec|guide|decisions)/~~g' \
+               | grep -E "$names"; then
             echo "::error::template names left after adoption"
             exit 1
           fi
@@ -643,15 +651,17 @@ jobs:
             exit 1
           fi
           test ! -e workspaces
-          # The tests of the layout checker stay in the template; the decision
-          # records are history and may name them.
-          if grep -rnI 'check-layout-fixtures' --exclude-dir=.git --exclude-dir=decisions .; then
+          for directory in docs/spec docs/guide docs/decisions; do
+            test ! -e "$directory"
+          done
+          # The tests of the layout checker stay in the template.
+          if grep -rnI 'check-layout-fixtures' --exclude-dir=.git .; then
             echo "::error::the tests of the layout checker are left after adoption"
             exit 1
           fi
           test ! -e .github/layout-fixtures
           cmake -P .github/scripts/check-layout.cmake
-          python3 .github/scripts/check-docs.py
+          python3 .github/scripts/check-docs.py --self-test
           # the index still has the old names: the files as they are now
           git ls-files -z --cached --others --exclude-standard '*.hpp' '*.cpp' '*.cppm' '*.h' '*.c' \
             | xargs -0 sh -c 'for f; do if [ -f "$f" ]; then printf "%s\0" "$f"; fi; done' sh \

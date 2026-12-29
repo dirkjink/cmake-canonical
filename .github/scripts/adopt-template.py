@@ -19,13 +19,16 @@ Run once, in the root of a repository created from the template
   libhello -> lib<name>, namespace, exported target and program hello ->
   <name>, macros LIBHELLO_* / HELLO_* -> LIB<NAME>_* / <NAME>_*. The greeting
   "Hello, <World>!" starts with a capital letter and stays;
-- the description in vcpkg.json and mkdocs.yml, if given.
+- the description in vcpkg.json and mkdocs.yml, if given;
+- the links to the specification, the guide and the decision records, which
+  stay in the template (docs/decisions/0006-documents-stay-in-the-template.md):
+  they lead to the template's published pages, in the navigation of the
+  site too.
 
 Then it removes what only the template needs: every block between a line
 containing "template:begin" and one containing "template:end" (the template
-check in build.yml, the template page in the site's navigation and start
-page, the README section), docs/guide/template.md, docs/guide/migration.md,
-the tests of the layout checker (check-layout-fixtures.cmake with its trees in
+check in build.yml, the documents in the site's navigation and start page,
+the README section), docs/spec/, docs/guide/, docs/decisions/, the tests of the layout checker (check-layout-fixtures.cmake with its trees in
 .github/layout-fixtures/) and this script. The checker itself stays: the
 project checks its own layout with it.
 
@@ -67,12 +70,19 @@ OLD_LICENSE = "MIT"
 # One SPDX identifier, or LicenseRef-<name> for a license SPDX does not list.
 LICENSE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.-]*$")
 SELF = Path(".github/scripts/adopt-template.py")
-TEMPLATE_ONLY = [Path("docs/guide/template.md"), Path("docs/guide/migration.md"),
-                 Path(".github/scripts/test-adopt-template.py"),
+TEMPLATE_ONLY = [Path(".github/scripts/test-adopt-template.py"),
                  Path(".github/scripts/check-layout-fixtures.cmake"), SELF]
 # The trees that the layout checker is tested on; it changes only in the
 # template, so only the template tests it.
 LAYOUT_FIXTURES = Path(".github/layout-fixtures")
+# The documents that a project links to instead of keeping a copy, and the
+# address of the site that publishes them. CONVENTION.md goes with the project.
+DOCUMENTS = ("spec", "guide", "decisions")
+TEMPLATE_SITE = f"{OLD_OWNER}.github.io/{OLD_REPO}"
+DOCUMENT_LINK_RE = re.compile(
+    r"\]\((?:\.\./|docs/)?(" + "|".join(DOCUMENTS) + r")/([a-z0-9-]+)\.md(#[^)\s]*)?\)")
+TEST_CATALOG = Path(".github/scripts/generate-test-catalog.py")
+TEMPLATE_DIRS = [LAYOUT_FIXTURES, *(Path("docs", name) for name in DOCUMENTS)]
 BEGIN, END = "template:begin", "template:end"
 # The example of a nested workspace and what names it outside its directory.
 NESTED_EXAMPLE = Path("workspaces/greet")
@@ -136,6 +146,8 @@ def replacements(args: argparse.Namespace) -> list[tuple[str, str]]:
     holder = args.holder or args.owner
     name = args.name
     pairs = [
+        # The links that link_documents() has written stay as they are.
+        *((f"{TEMPLATE_SITE}/{document}/",) * 2 for document in DOCUMENTS),
         (OLD_COPYRIGHT, f"{args.year} {holder}"),
         # In two parts, so that "reuse lint" does not read them as the
         # license of this script.
@@ -164,6 +176,28 @@ def replace_all(text: str, pairs: list[tuple[str, str]]) -> str:
     table = dict(pairs)
     pattern = re.compile("|".join(re.escape(old) for old, _ in pairs))
     return pattern.sub(lambda match: table[match.group(0)], text)
+
+
+def link_documents(text: str) -> str:
+    """\a text with every Markdown link to a page of DOCUMENTS leading to the
+    template's site: docs/spec/code.md#code-9 -> <site>/spec/code/#code-9."""
+    def link(match: re.Match) -> str:
+        document, page, anchor = match.groups()
+        path = f"{document}/" if page == "index" else f"{document}/{page}/"
+        return f"](https://{TEMPLATE_SITE}/{path}{anchor or ''})"
+    return DOCUMENT_LINK_RE.sub(link, text)
+
+
+def link_navigation(text: str) -> str:
+    """The navigation in mkdocs.yml, whose pages of the specification and the
+    guide are gone with their template blocks: one link each instead."""
+    new, count = re.subn(r"^(  - (?:Specification|Guide)):$",
+                         lambda match: f"{match[1]}: https://{TEMPLATE_SITE}/"
+                                       + ("spec/" if "Spec" in match[1] else "guide/"),
+                         text, flags=re.MULTILINE)
+    if count != 2:
+        sys.exit("error: mkdocs.yml must have the navigation groups Specification and Guide")
+    return new
 
 
 FORMATTED = (".hpp", ".cpp", ".cppm", ".h", ".c")
@@ -244,7 +278,7 @@ def main() -> None:
             sys.exit(f"error: --license-file {args.license_file} is empty")
 
     files = [f for f in repository_files()
-             if f not in TEMPLATE_ONLY and LAYOUT_FIXTURES not in f.parents]
+             if f not in TEMPLATE_ONLY and not any(d in f.parents for d in TEMPLATE_DIRS)]
     if not args.keep_nested_example:
         files = [f for f in files if NESTED_EXAMPLE not in f.parents]
 
@@ -268,6 +302,12 @@ def main() -> None:
             document = json.loads(new)
             drop_nested_presets(document)
             new = json.dumps(document, indent=2) + "\n"
+        if path == Path("mkdocs.yml"):
+            new = link_navigation(new)
+        # Only documents and the script that writes one: the self-test of
+        # check-docs.py has links of the same form as its test data.
+        if path.suffix == ".md" or path == TEST_CATALOG:
+            new = link_documents(new)
         new = replace_all(new, pairs)
         if path.suffix == ".json":
             document = json.loads(new)
@@ -312,12 +352,14 @@ def main() -> None:
         old_text.rename(old_text.with_name(f"{args.license}.txt"))
     for path in TEMPLATE_ONLY:
         path.unlink(missing_ok=True)
-    shutil.rmtree(LAYOUT_FIXTURES, ignore_errors=True)
+    for path in TEMPLATE_DIRS:
+        shutil.rmtree(path, ignore_errors=True)
     if not args.keep_nested_example:
         shutil.rmtree(NESTED_EXAMPLE, ignore_errors=True)
         if NESTED_EXAMPLE.parent.is_dir() and not any(NESTED_EXAMPLE.parent.iterdir()):
             NESTED_EXAMPLE.parent.rmdir()
-    print(f"rewrote {len(updates)} files, renamed {renamed} paths, removed {len(TEMPLATE_ONLY)} template files")
+    print(f"rewrote {len(updates)} files, renamed {renamed} paths, removed {len(TEMPLATE_ONLY)} template files"
+          f" and {len(TEMPLATE_DIRS)} directories")
 
     sources = [str(f) for f in repository_files() if f.suffix in FORMATTED]
     clang_format = find_clang_format()

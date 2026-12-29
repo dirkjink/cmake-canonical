@@ -40,7 +40,7 @@ workspace/
 ├── LICENSE  LICENSES/        # the project's license; the text of every license a file names
 ├── REUSE.toml                # copyright and license of the files without a header
 ├── SECURITY.md               # how to report a vulnerability; security measures in place
-├── docs/                     # the documentation: specification, guide, decision records
+├── docs/                     # the pages of the documentation site
 ├── libhello/                 # library package
 ├── hello/                    # program package
 ├── workspaces/               # nested workspaces, nothing else (removed by the adoption)

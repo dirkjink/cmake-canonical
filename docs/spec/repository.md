@@ -97,9 +97,16 @@ MUST NOT use the keywords of the specification in capitals outside code.
 
 ### REPO-8: The adoption leaves a working project {#repo-8}
 
-`.github/scripts/adopt-template.py`, run with valid names, MUST leave no
-name of the template behind, MUST remove the example nested workspace,
-and the adopted project MUST pass the layout check and the preset `ci`.
+*Withdrawn:* 2026-12-28, replaced by REPO-9 (decision record 0006).
+
+### REPO-9: The adoption leaves a working project without copies of the documents {#repo-9}
+
+`.github/scripts/adopt-template.py`, run with valid names, MUST remove the
+example nested workspace, `docs/spec/`, `docs/guide/` and
+`docs/decisions/`, and MUST point the links to these documents to the
+template's published pages. Apart from these links it MUST leave no name
+of the template behind. The adopted project MUST pass the layout check and
+the preset `ci`.
 
 - *Enforced by:* [template adoption](enforcement.md#template-adoption)
 - *Rationale:* [Changing the template](../guide/template.md#changing)

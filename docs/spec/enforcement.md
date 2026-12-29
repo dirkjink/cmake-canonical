@@ -152,11 +152,13 @@ In the template, the job then runs the checker on its fixture trees
 ### Template adoption {#template-adoption}
 
 - *What:* the adoption script, run with sample names, leaves no name of
-  the template behind, removes the example nested workspace and the
-  layout checker's own tests, and the adopted project passes the layout check, the format check and the
-  preset `ci`.
+  the template behind except in the links to its published documents,
+  whose pages and anchors exist; it removes the example nested workspace,
+  the specification, the guide, the decision records and the layout
+  checker's own tests; and the adopted project passes the layout check,
+  the format check and the preset `ci`.
 - *Runs:* job "Template adoption"; only in the template.
-- *Enforces:* REPO-8.
+- *Enforces:* REPO-9.
 
 <!-- template:end -->
 ### Dependency scan {#dependency-scan}

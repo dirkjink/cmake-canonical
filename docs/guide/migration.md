@@ -149,69 +149,16 @@ python3 .github/scripts/adopt-template.py --owner <owner> --repo <repo> \
 library `libgreeter` with the namespace `greeter` gets `--name greeter`.
 The copy builds as it is *(tested)*. Its example code (`lib<name>/lib<name>/`,
 `<name>/<name>/`, the packages' `tests/` and the fuzz corpus) is not used;
-everything else is, except the documents that stay in the template (next
-section).
+everything else is.
 
 ### `CONVENTION.md` instead of a copy of the documents {#reference-docs}
 
-`docs/spec/`, `docs/guide/` and `docs/decisions/` stay in the template. The
-project keeps `CONVENTION.md` in its root, and the links in it and in the
-other documents lead to the template's published pages,
-<https://dirkjink.github.io/cmake-canonical/>. The rules apply all the same,
-and there is no copy to keep up to date. The pages show the current state
-of the template, which can be newer than the files the project took over,
-and use the template's example names (`libhello`, `hello`).
-
-**Links to a rule stay valid when the specification changes.** A rule ID
-(`CODE-9`) is never reused or renumbered, and its anchor (`#code-9`) does
-not depend on the title. A withdrawn rule keeps its heading and says why it
-was withdrawn or what replaces it; a rule whose meaning changes gets a new
-ID ([rule IDs](../spec/index.md#rule-ids)). So refer to rules by ID. Pages
-and sections of the guide carry no such promise.
-
-Remove the documents from the adopted copy and point the links to the
-template before step 3, but after the adoption script, which would
-otherwise rewrite the template's address:
-
-```sh
-cd /tmp/template
-site=https://dirkjink.github.io/cmake-canonical
-rm -r docs/spec docs/guide docs/decisions
-# the template's decisions are not listed as the project's
-sed -i '/^| \[Decision [0-9]/d' docs/index.md
-# the links in the remaining documents
-sed -i -E "s~\]\((\.\./|docs/)?(spec|guide|decisions)/([a-z0-9-]+)\.md(#[^)]*)?\)~]($site/\2/\3/\4)~g
-           s~($site/(spec|guide)/)index/~\1~g" \
-  README.md CONTRIBUTING.md CONVENTION.md docs/index.md \
-  .github/scripts/generate-test-catalog.py
-# the navigation: one link each instead of the pages, no decisions
-sed -i -E "/^      - .*: (spec|guide|decisions)\//d
-           /^  # Decision records keep/,/^  - Decisions:\$/d
-           s~^  - Specification:\$~& $site/spec/~
-           s~^  - Guide:\$~& $site/guide/~" mkdocs.yml
-```
-
-Then, by hand:
-
-- **Remove the step "Check the documentation"** from
-  `.github/workflows/build.yml`: `check-docs.py` checks the specification
-  itself and fails without it. The script stays, since the Docs workflow
-  calls it with `--nav-pages`. Nothing checks the cited rule IDs any more.
-- **Remove the item "Rules"** from `.github/PULL_REQUEST_TEMPLATE.md`: it
-  asks for changes to `docs/spec/`.
-- **Keep a page of the project's own** for what differs from the
-  template: rules the project changes or does not follow, by ID and with
-  the reason, the tool versions it uses ([Versions](#versions)) and, if it
-  has submodules, their register
-  ([DEP-23](../spec/dependencies.md#dep-23)). Correct the lines of
-  `CONVENTION.md` that such a difference concerns.
-
-Paths such as `docs/spec/layout.md` in comments and messages of the copied
-files then mean the template's files.
-
-*(Tested on an adopted copy: the site builds with `zensical build --strict`,
-the layout and rationale checks pass, and every rewritten link leads to an
-existing page and anchor.)*
+The adoption script has removed `docs/spec/`, `docs/guide/` and
+`docs/decisions/` from the copy and pointed the links in `CONVENTION.md`
+and the other documents to the template's published pages. What that means
+for the project, and what it records on a page of its own, such as the
+tool versions it uses ([Versions](#versions)), is in the
+[template guide](template.md#documents).
 
 ## Step 2: Move the sources (commit 1)
 

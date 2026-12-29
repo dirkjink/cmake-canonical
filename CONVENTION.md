@@ -5,7 +5,10 @@ none of them itself: each line sums up rules of the
 [specification](docs/spec/index.md) and cites their IDs, and where this
 page and the specification differ, the specification applies. The reasons
 are in the [guide](docs/guide/index.md); what checks each rule is in
-[enforcement](docs/spec/enforcement.md). The section numbers of the former
+[enforcement](docs/spec/enforcement.md). A project made from the template
+keeps this page, not a copy of those documents: its links lead to the
+template's published pages, and a path such as `docs/spec/layout.md` in a
+comment or a message means the template's file. The section numbers of the former
 `CONVENTION.md` are translated by the "Former IDs" section at the end of
 each spec file.
 
