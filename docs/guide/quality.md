@@ -209,13 +209,15 @@ and runs `.github/scripts/tidy-changed.py`
 When clang-tidy's configuration or the dependencies change
 (`.clang-tidy`, the presets and the policy file, the vcpkg manifest and
 configuration, an overlay port, the script itself), every file's findings
-can change; then the script builds the whole preset. A build file
+can change; then the script analyzes every file on which a build of the
+preset runs clang-tidy, which Ninja's build graph names. It leaves the rest
+of the build to the other jobs. A build file
 (`CMakeLists.txt`, `*.cmake`, a configured file such as `version.hpp.in`
 or `*-config.cmake.in`) counts by where it is:
 
 - directly in a workspace (the root or `workspaces/<name>/`), in a
   library package (`lib*`) outside its `tests/`, or outside every package
-  (a `cmake/` directory of a workspace): the whole preset, because a
+  (a `cmake/` directory of a workspace): every file, because a
   workspace's settings and a library's usage requirements reach every
   consumer. Workspaces and packages come from the layout discovery
   (`.github/scripts/layout.py`), so a library of a nested workspace counts
@@ -227,7 +229,7 @@ or `*-config.cmake.in`) counts by where it is:
 A change to a `CMakeLists.txt` or `*.cmake` that touches only comments
 and blank lines is ignored. A line that opens a bracket comment (`#[[`) counts as code,
 because changing it can turn the lines below it into code. A push to
-`main`, the weekly and a manual run always build the whole preset, so a
+`main`, the weekly and a manual run always analyze every file (`--all`), so a
 finding the selection misses, such as one that a header change causes in
 a file that does not include that header, surfaces there at the latest.
 
@@ -241,7 +243,7 @@ On the template *(tested)*: a naming violation in
 `libhello/libhello/details/format.hpp` fails in the three source files that
 include it; a changed `hello/hello/utility.cpp` is analyzed alone; a change
 to `docs/` analyzes nothing; a change to `libhello/CMakeLists.txt` or
-`libhello/libhello/posix/CMakeLists.txt` builds the whole preset; a changed
+`libhello/libhello/posix/CMakeLists.txt` analyzes every file; a changed
 `texts.phrases` analyzes `libgreet.cpp`, which includes the header
 generated from it, and a changed header of its generator that source and
 the generator's own; code added to `hello/CMakeLists.txt` analyzes the
@@ -256,6 +258,29 @@ against `main`; it analyzes the working tree:
 python3 .github/scripts/tidy-changed.py --build-dir build/tidy \
     --base origin/main --head HEAD
 ```
+
+### clang-tidy in several jobs {#tidy-shards}
+
+With `--shard K/N` the script analyzes only every N-th of the selected
+files, from the K-th on. N jobs with K from 1 to N analyze each file once.
+In `build.yml` each of them is an entry of the job `presets`:
+
+```yaml
+run:
+  - { preset: tidy, shard: 1/2 }
+  - { preset: tidy, shard: 2/2 }
+```
+
+The template has a single entry, `shard: 1/1`, which analyzes all of them.
+Split when "Preset tidy" regularly takes more than about half an hour:
+every part sets up the tools and configures anew, and GitHub runs only a
+limited number of jobs at a time. More parts than it takes to be faster than
+the slowest other job gain nothing. The job "Build" waits for all parts, so
+the branch protection stays as it is.
+
+In NewGUI-Looks, with 577 files on which clang-tidy runs, one job took 80 to
+120 minutes and once reached its time limit; six parts, which leave the rest
+of the build to the other jobs, took 10 to 14 minutes each *(measured)*.
 
 ### clang-tidy by hand {#tidy-by-hand}
 
