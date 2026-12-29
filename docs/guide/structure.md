@@ -997,7 +997,8 @@ build/
 ├── multi-install/    # both configurations; libraries carry DEBUG_POSTFIX "d"
 ├── tidy/  asan/  docs/  fuzz/   # and their *-install/ directories
 ├── libhello/ …       # builds of single packages: cmake -S libhello -B build/libhello
-└── standalone/       # .github/scripts/standalone-build.sh: every package on its own
+└── standalone/       # .github/scripts/standalone-build.sh: every package on its own,
+                      #   removed again once its tests have passed
 
 workspaces/greet/build/<preset>/   # a nested workspace built on its own with its presets
 ```

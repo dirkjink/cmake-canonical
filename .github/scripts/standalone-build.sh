@@ -32,7 +32,10 @@
 # the repository, to share/licenses/<package>/ (rule LIC-4).
 #
 # Needs VCPKG_ROOT, CMake, Ninja, git and jq. Build trees go to
-# build/standalone/<static|shared>/<package path>.
+# build/standalone/<static|shared>/<package path>. Each holds a copy of the
+# vcpkg packages of its own, so those of a package are removed once its
+# tests have passed: with many packages or large dependencies they would
+# fill the disk of a CI runner.
 #
 # Usage: .github/scripts/standalone-build.sh <prefix root> [static|shared]
 
@@ -118,6 +121,8 @@ for row in "${packages[@]}"; do
     ctest --test-dir "$trees/$path-tests" --output-on-failure --no-tests=error </dev/null
     endgroup
   fi
+  # Later packages use the installation only. A failure leaves the trees.
+  rm -rf "${trees:?}/$path" "${trees:?}/$path-tests"
   built=$((built + 1))
 done
 echo "built, tested and installed ${built} of ${#packages[@]} package(s) ($libraries)"
