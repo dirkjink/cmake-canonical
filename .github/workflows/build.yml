@@ -166,12 +166,14 @@ jobs:
   # (.github/scripts/tidy-changed.py, which builds the generated files: a build
   # file of a program package adds the package's files, one of a tests/
   # tree that tree's files; one of a workspace or a library, .clang-tidy,
-  # the presets or vcpkg build the whole preset; changed comments in CMake files count for
+  # the presets or vcpkg select every file; changed comments in CMake files count for
   # nothing; rule QA-4). A push to main, the weekly and a
-  # manual run build the whole preset, so what the selection misses
-  # surfaces there.
+  # manual run analyze every file, so what the selection misses
+  # surfaces there. Where every file takes too long for one job, several
+  # entries of "tidy" with "shard: 1/4" to "shard: 4/4" share the files
+  # (docs/guide/quality.md, "clang-tidy in several jobs").
   presets:
-    name: Preset ${{ matrix.preset }} (gcc-13)
+    name: Preset ${{ matrix.run.preset }}${{ (matrix.run.shard || '1/1') != '1/1' && format(' {0}', matrix.run.shard) || '' }} (gcc-13)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
@@ -179,7 +181,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        preset: [multi, shared, asan, tidy]
+        run:
+          - { preset: multi }
+          - { preset: shared }
+          - { preset: asan }
+          - { preset: tidy, shard: 1/1 }
     env:
       CC: gcc-13
       CXX: g++-13
@@ -189,12 +195,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: ${{ (matrix.preset == 'tidy' && github.event_name == 'pull_request') && '0' || '1' }}
+          fetch-depth: ${{ (matrix.run.preset == 'tidy' && github.event_name == 'pull_request') && '0' || '1' }}
 
       # clang-tidy 20 from the Ubuntu archive, as tested in docs/spec/toolset.md; the
       # preset calls the unversioned name, which the image may not provide.
       - name: Install clang-tidy
-        if: matrix.preset == 'tidy'
+        if: matrix.run.preset == 'tidy'
         run: |
           .github/scripts/apt-install.sh clang-tidy-20
           clang-tidy-20 --version
@@ -202,11 +208,12 @@ jobs:
       - name: Set up vcpkg
         uses: ./.github/actions/setup-vcpkg
         with:
-          cache-key: ${{ matrix.preset }}-gcc-13
+          cache-key: ${{ matrix.run.preset }}-gcc-13
 
       - name: Configure, build and test
         env:
-          PRESET: ${{ matrix.preset }}
+          PRESET: ${{ matrix.run.preset }}
+          SHARD: ${{ matrix.run.shard }}
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
@@ -219,11 +226,12 @@ jobs:
             tidy)
               cmake --preset tidy -DCMAKE_C_CLANG_TIDY=clang-tidy-20 -DCMAKE_CXX_CLANG_TIDY=clang-tidy-20
               if [ "$EVENT" = pull_request ]; then
-                python3 .github/scripts/tidy-changed.py --build-dir build/tidy \
-                  --base "$BASE" --head "$HEAD" --clang-tidy clang-tidy-20
+                files=(--base "$BASE" --head "$HEAD")
               else
-                cmake --build --preset tidy
-              fi ;;
+                files=(--all)
+              fi
+              python3 .github/scripts/tidy-changed.py --build-dir build/tidy \
+                "${files[@]}" --shard "$SHARD" --clang-tidy clang-tidy-20 ;;
             *)
               cmake --preset "$PRESET" -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
               cmake --build --preset "$PRESET"
