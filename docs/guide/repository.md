@@ -13,9 +13,7 @@ action's repository; a commit SHA cannot. A compromised action runs with
 the job's token and sees its secrets, so the pin is what keeps a
 takeover of an action out of this repository. The comment after the SHA
 (`# v7.0.1`) is what Dependabot updates along with it
-([maintenance guide](maintenance.md#dependabot)). The SLSA generator is
-the exception: its trusted builder verifies itself only when it is
-referenced by a tag ([releasing guide](releasing.md#provenance)).
+([maintenance guide](maintenance.md#dependabot)).
 
 **Read-only tokens** ([REPO-2](../spec/repository.md#repo-2)). Every
 workflow starts with read access only; a job that writes asks for it
@@ -75,7 +73,6 @@ reason:
 | --- | --- |
 | Code-Review | One maintainer: no second person approves a pull request ([settings](#settings)). |
 | Branch-Protection (partial) | Required approvals, code owner reviews, stale review dismissal and last push approval need a second reviewer, for the same reason. Branches need not be up to date before the merge: every push to `main` runs every check again (`configure-repository.sh`). |
-| Pinned-Dependencies (partial) | The SLSA generator is referenced by its tag ([REPO-1](../spec/repository.md#repo-1)). |
 | SAST (partial) | CodeQL skips pull requests that change only documentation ([QA-11](../spec/quality.md#qa-11)); there is no code to analyze. |
 | CII-Best-Practices | The repository applies for no OpenSSF best practices badge. |
 | Maintained | Reported for the first 90 days of a repository; it resolves itself. |

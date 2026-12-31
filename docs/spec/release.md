@@ -83,9 +83,9 @@ bytes.
 ### REL-7: Signed provenance {#rel-7}
 
 The provenance MUST be an SLSA provenance of exactly the uploaded assets,
-signed via Sigstore by the SLSA generator. The generator MAY be referenced
-by its tag instead of a commit SHA: its trusted builder supports only tag
-references.
+signed via Sigstore by `actions/attest`. The job that signs MUST NOT build
+the assets, and the job that builds them MUST NOT have a token that can
+sign.
 
 - *Enforced by:* [release](enforcement.md#release)
 - *Rationale:* [Verifying the provenance](../guide/releasing.md#provenance)

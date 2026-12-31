@@ -34,7 +34,7 @@ downloads it.
    - `cmake-canonical-X.Y.Z.spdx.json`, the SBOM
      ([vcpkg guide](vcpkg.md#sbom));
    - `cmake-canonical-X.Y.Z.intoto.jsonl`, the SLSA provenance of both,
-     signed via Sigstore by the SLSA generator.
+     signed via Sigstore by `actions/attest`.
 
    The names carry the full version of the tag without `v`, for a
    pre-release e.g. `cmake-canonical-0.1.0-rc.1.tar.gz`; so does the
@@ -44,8 +44,15 @@ Only the job "Upload" may write to the release, and it runs nothing but
 the upload: the job that builds the assets, vcpkg's port builds included,
 has a read-only token, and the upload checks the assets against the
 digests the provenance names. A failed or missing upload is repeated with
-the workflow's manual run (input: the existing tag); it replaces the
-assets with identical bytes.
+a manual run from the tag, because the provenance names the ref the
+workflow ran from:
+
+```sh
+gh workflow run release.yml --ref vX.Y.Z -f tag=vX.Y.Z
+```
+
+It replaces the archive and the SBOM with identical bytes, and the
+provenance with a new one for them.
 
 ## Reproducibility {#reproducibility}
 
@@ -70,20 +77,26 @@ request ([QA-2](../spec/quality.md#qa-2), [quality guide](quality.md#reproducibl
 
 ## Verifying the provenance {#provenance}
 
-With [slsa-verifier](https://github.com/slsa-framework/slsa-verifier):
+With the [GitHub CLI](https://cli.github.com/):
 
 ```sh
-slsa-verifier verify-artifact cmake-canonical-X.Y.Z.tar.gz \
-  --provenance-path cmake-canonical-X.Y.Z.intoto.jsonl \
-  --source-uri github.com/dirkjink/cmake-canonical --source-tag vX.Y.Z
+gh attestation verify cmake-canonical-X.Y.Z.tar.gz \
+  --repo dirkjink/cmake-canonical --source-ref refs/tags/vX.Y.Z
 ```
+
+This asks GitHub for the provenance, which is stored in the repository as
+well. With `--bundle cmake-canonical-X.Y.Z.intoto.jsonl` it takes the
+release asset instead.
 
 The provenance lets a consumer verify that an asset was built by this
 repository's workflow from this tag, and is what the OpenSSF Scorecard
 check Signed-Releases looks for. Because the source archive is
 reproducible, it verifies every copy, not only the uploaded one.
 
-The SLSA generator is referenced by its tag, not by a commit SHA like
-every other action ([REL-7](../spec/release.md#rel-7)): its trusted
-builder supports only tag references. Scorecard's Pinned-Dependencies
-check flags this one reference on purpose.
+[actions/attest](https://github.com/actions/attest), GitHub's own action,
+signs it ([REL-7](../spec/release.md#rel-7)). That gives SLSA build level 2.
+The jobs are separate, so the build cannot sign, but they belong to one
+workflow; level 3 would need the build in a reusable workflow of its own.
+Up to v0.1.0-rc.1, the SLSA generator signed the provenance, at level 3;
+the project was archived in December 2026. Those releases are verified with
+[slsa-verifier](https://github.com/slsa-framework/slsa-verifier).

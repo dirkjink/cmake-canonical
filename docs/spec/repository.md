@@ -15,8 +15,7 @@ In the template, the template's adoption as well.
 
 Every `uses:` of an action or a reusable workflow, in a workflow or a
 composite action under `.github/actions/`, MUST name a full commit SHA,
-with the version it stands for as a comment. The only exception is the
-SLSA generator ([REL-7](release.md#rel-7)).
+with the version it stands for as a comment.
 
 - *Enforced by:* [OpenSSF Scorecard](enforcement.md#scorecard) (reports
   it); [review](enforcement.md#review)
