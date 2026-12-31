@@ -51,10 +51,9 @@ time for a fix before you disclose the vulnerability.
 - **Release assets carry SLSA provenance.** The Release workflow builds the
   source archive and the SBOM from the release tag, attaches them to the
   GitHub release and adds an SLSA provenance signed via Sigstore
-  (`*.intoto.jsonl`), verifiable with
-  [slsa-verifier](https://github.com/slsa-framework/slsa-verifier). The
-  source archive is reproducible, so the provenance holds for every rebuilt
-  copy (`docs/guide/releasing.md`).
+  (`*.intoto.jsonl`), verifiable with `gh attestation verify`. The source
+  archive is reproducible, so the provenance holds for every rebuilt copy
+  (`docs/guide/releasing.md`).
 - **Code that processes outside data is fuzzed.** Such code gets a libFuzzer
   target with its invariants (`docs/spec/testing.md`, TEST-8). The Fuzz workflow
   explores every target nightly with AddressSanitizer and
