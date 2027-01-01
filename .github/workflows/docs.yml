@@ -93,6 +93,9 @@ jobs:
       # generated into the build directory are not what the coverage is about.
       # One filter per package's source directory <path>/<name>/, from the
       # layout discovery, nested workspaces included.
+      # --exclude-throw-branches: GCC counts the exception edge of every call
+      # that can throw as a branch, which no test of the code's own decisions
+      # takes. Lines and functions count as before.
       - name: Coverage report
         run: |
           mkdir -p build/docs/coverage
@@ -101,7 +104,7 @@ jobs:
           test "${#filters[@]}" -gt 0
           gcovr --root . "${filters[@]}" \
             --exclude '.*\.test\.(c|cpp)$' --exclude '.*\.fuzz\.(c|cpp)$' \
-            --gcov-executable gcov-13 \
+            --gcov-executable gcov-13 --exclude-throw-branches \
             --html-details build/docs/coverage/index.html --html-title "cmake-canonical – Coverage" \
             --json-summary build/docs/coverage-summary.json \
             --print-summary \
