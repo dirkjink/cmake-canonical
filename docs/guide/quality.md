@@ -50,7 +50,8 @@ gcovr --root . --filter 'libhello/libhello/' --filter 'hello/hello/' \
       --filter 'workspaces/greet/phrasec/phrasec/' --filter 'workspaces/greet/libgreet/libgreet/' \
       --filter 'workspaces/greet/libtrim/libtrim/' --filter 'workspaces/greet/greet/greet/' \
       --exclude '.*\.test\.(c|cpp)$' --exclude '.*\.fuzz\.(c|cpp)$' \
-      --gcov-executable gcov-13 --html-details build/docs/coverage/index.html build/docs
+      --gcov-executable gcov-13 --exclude-throw-branches \
+      --html-details build/docs/coverage/index.html build/docs
 python3 .github/scripts/generate-test-catalog.py && python3 .github/scripts/generate-doc-pages.py
 zensical serve                                    # http://localhost:8000, links to coverage/API go to Pages
 
