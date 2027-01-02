@@ -4,8 +4,10 @@
 # SPDX-License-Identifier: MIT
 
 # Installs Debian packages on a GitHub runner, with time limits and retries:
-# an apt mirror that stalls must fail an attempt within minutes instead of
-# hanging the job until its timeout.
+# an apt mirror that stalls or is very slow must fail an attempt within minutes
+# instead of hanging the job until its timeout. A further attempt keeps what is
+# already downloaded. All attempts together take at most 37 minutes, so a job
+# that calls this script needs a limit of 45 minutes.
 
 set -euo pipefail
 
@@ -15,8 +17,10 @@ sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/m
 
 apt_options=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
 for attempt in 1 2 3; do
-	if timeout 300 sudo apt-get "${apt_options[@]}" update -qq \
-		&& timeout 900 sudo apt-get "${apt_options[@]}" install -y --no-install-recommends "$@"; then
+	# Only the download has a time limit: dpkg must not be interrupted.
+	if timeout 120 sudo apt-get "${apt_options[@]}" update -qq \
+		&& timeout 600 sudo apt-get "${apt_options[@]}" install -y --no-install-recommends --download-only "$@" \
+		&& sudo apt-get "${apt_options[@]}" install -y --no-install-recommends "$@"; then
 		exit 0
 	fi
 	echo "apt-get failed (attempt $attempt of 3)" >&2
