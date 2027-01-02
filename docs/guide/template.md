@@ -85,7 +85,8 @@ start, the [maintenance guide](maintenance.md) applies.
    The script is safe to run again; it stays in the project.
 
 5. **Check the first runs** of the Build, Docs, CodeQL and Scorecard
-   workflows on `main`, and the docs site at
+   workflows on `main`. Build runs there only at night; start the first run
+   with `gh workflow run build.yml`. Check also the docs site at
    `https://<owner>.github.io/<repo>/`. The README badges point to them.
 
 ## The documents stay in the template {#documents}

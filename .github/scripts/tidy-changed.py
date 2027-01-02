@@ -57,7 +57,7 @@ a "#" inside a quoted or bracket argument, such as an #include in the code
 of check_cxx_source_compiles(), is text, not a comment, and a change to
 the delimiters of a bracket comment changes which lines are comments.
 
-A push to main and the scheduled runs analyze every file (--all), so a finding
+The scheduled and manual runs analyze every file (--all), so a finding
 that only a full run sees (a header change that alters the findings in a
 file that does not include it) surfaces there.
 

@@ -229,8 +229,8 @@ or `*-config.cmake.in`) counts by where it is:
 
 A change to a `CMakeLists.txt` or `*.cmake` that touches only comments
 and blank lines is ignored. A line that opens a bracket comment (`#[[`) counts as code,
-because changing it can turn the lines below it into code. A push to
-`main`, the weekly and a manual run always analyze every file (`--all`), so a
+because changing it can turn the lines below it into code. The nightly run
+after a change of `main`, the one on Mondays and a manual run analyze every file (`--all`), so a
 finding the selection misses, such as one that a header change causes in
 a file that does not include that header, surfaces there at the latest.
 

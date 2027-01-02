@@ -1,6 +1,7 @@
 # CMake layout based on P1204R0 (Canonical Project Structure)
 
-<!-- The build badge shows the required check "Build" on main, not the
+<!-- main is checked at night, so a new commit has no result until then.
+     The build badge shows the required check "Build" on main, not the
      workflow: that also fails for a job on which "Build" does not depend,
      such as the dependency scan, or a macOS job that gets no runner in a
      project that has one and lets "Build" only warn about it (build.yml). -->
