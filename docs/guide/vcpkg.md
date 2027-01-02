@@ -193,7 +193,7 @@ helper ports (`vcpkg-cmake` ...) and host-only build tools are left out,
 and so are test-only features: install the manifest without them. The
 SBOM is deterministic: the same commit gives the same bytes *(tested)*.
 The Build workflow builds it on every pull request that changes more than
-documentation, on `main` and weekly, for the [vulnerability scan](#scan), and the release attaches it to every
+documentation, at night after a change of `main` and weekly, for the [vulnerability scan](#scan), and the release attaches it to every
 release ([releasing guide](releasing.md)).
 
 ```sh
@@ -208,7 +208,7 @@ python3 .github/scripts/osv-scan.py build/sbom/cmake-canonical.spdx.json
 database for the upstream source of every port in the SBOM (its git
 repository and tag or commit, as vcpkg records it) and fails on a known
 advisory *(tested with zlib)*. The Build workflow runs it on every pull
-request that changes more than documentation, on `main` and weekly ([QA-9](../spec/quality.md#qa-9)), in the
+request that changes more than documentation, at night after a change of `main` and weekly ([QA-9](../spec/quality.md#qa-9)), in the
 job "Dependency vulnerability scan". The job is outside the required
 check: a newly published advisory must be visible at once, but must not
 block unrelated pull requests.

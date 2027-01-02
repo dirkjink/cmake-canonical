@@ -20,9 +20,12 @@ are skipped and count as passed; the layout check, the formatting,
 spelling, license, gitlink and rationale checks and the documentation check still
 run.
 
-## Build workflow: every pull request and every push to `main`
+## Build workflow: every pull request, and `main` at night
 
-`.github/workflows/build.yml`; also weekly and on demand.
+`.github/workflows/build.yml`; also on demand. A nightly run skips the jobs
+that build, test or scan the code if an earlier run already checked the
+commit; on Mondays every job runs
+([why](../guide/repository.md#nightly)).
 
 ### Compiler warnings as errors {#compile}
 

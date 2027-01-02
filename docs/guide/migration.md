@@ -64,7 +64,7 @@ published pages ([how](#reference-docs)).
 
 The workflows (`branches: [main]`), the repository settings, the links and
 the badges name the default branch `main`. With another name, a push to it
-starts no Build, Docs, CodeQL or Scorecard run and reports no error, and
+starts no Docs, CodeQL or Scorecard run and reports no error, and
 the docs site is never deployed. A project whose default branch has another
 name, such as `master`, renames it before the migration:
 
@@ -350,6 +350,7 @@ address.
 - **Releases:** the next release goes through the template's release
   workflow ([releasing guide](releasing.md)). Existing tags and releases stay as
   they are.
-- **First runs:** check the Build, Docs, CodeQL and Scorecard workflows on
-  `main`, and the docs site.
+- **First runs:** start the Build workflow with `gh workflow run build.yml`,
+  because it runs on `main` only [at night](repository.md#nightly). Check it,
+  the Docs, CodeQL and Scorecard workflows on `main`, and the docs site.
 - **Delete** the old branches and the template's scratch copy.

@@ -34,6 +34,27 @@ can now fail the step through `SIGPIPE`; the workflows write such output
 to a file first, or let the producer stop by itself (`find … -print
 -quit`).
 
+### `main` is checked at night {#nightly}
+
+A change was checked in its pull request, so the Build workflow does not run again on every push to `main`.
+GitHub limits the concurrent jobs of a whole account (20 on GitHub Free), and
+a run on `main` would take the runners from open pull requests, also those of
+other repositories.
+
+- **Nights without a new commit** skip the jobs that build, test or scan:
+  `.github/scripts/already-checked.sh` looks for an earlier run whose job
+  "Build" succeeded for the same commit. On Mondays and in a manual run every
+  job runs, so that new runner images, packages and advisories are noticed.
+- **The price:** a conflict between two pull requests that pass on their own
+  is found up to a day after the merge, and the build badge has no result for
+  a new commit until then. `gh workflow run build.yml` checks `main` at once.
+- **The time** is the evening in UTC, because GitHub can start scheduled runs
+  late: in five repositories of one account, the nightly fuzzing started about
+  7 hours late at the median, and the weekly builds 8 to 17 hours *(measured)*.
+- **A workflow of a project's own** with many jobs, such as one for further
+  platforms, can do the same with its own job "Changes".
+- Docs, CodeQL and Scorecard have few jobs and still run on every push.
+
 ## Settings of `main` {#settings}
 
 [REPO-4](../spec/repository.md#repo-4) is held twice: by the classic
@@ -72,7 +93,7 @@ reason:
 | Finding | Why it stays |
 | --- | --- |
 | Code-Review | One maintainer: no second person approves a pull request ([settings](#settings)). |
-| Branch-Protection (partial) | Required approvals, code owner reviews, stale review dismissal and last push approval need a second reviewer, for the same reason. Branches need not be up to date before the merge: every push to `main` runs every check again (`configure-repository.sh`). |
+| Branch-Protection (partial) | Required approvals, code owner reviews, stale review dismissal and last push approval need a second reviewer, for the same reason. Branches need not be up to date before the merge: the nightly run checks `main` again after a change (`configure-repository.sh`). |
 | SAST (partial) | CodeQL skips pull requests that change only documentation ([QA-11](../spec/quality.md#qa-11)); there is no code to analyze. |
 | CII-Best-Practices | The repository applies for no OpenSSF best practices badge. |
 | Maintained | Reported for the first 90 days of a repository; it resolves itself. |

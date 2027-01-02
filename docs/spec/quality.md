@@ -52,8 +52,8 @@ by name, with its reason in the [quality guide](../guide/quality.md#disabled-che
 
 The preset `tidy` MUST analyze every translation unit of the workspace's
 own code. In a pull request, CI MAY analyze only the files that the change
-can affect, but never fewer; a push to `main`, the weekly and a manual run
-MUST analyze every file.
+can affect, but never fewer; every other run that analyzes code MUST analyze
+every file.
 
 - *Enforced by:* [clang-tidy](enforcement.md#clang-tidy)
 - *Rationale:* [clang-tidy in a pull request](../guide/quality.md#tidy-in-pr)
@@ -133,7 +133,7 @@ reason.
 
 The SBOM of the vcpkg ports that ship MUST be scanned against the OSV
 database on every pull request that changes more than documentation,
-every push to `main` and weekly; a known
+at night after a change of `main`, and weekly; a known
 advisory MUST fail the scan. The scan MUST NOT be part of the required
 check.
 
